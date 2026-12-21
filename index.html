@@ -251,8 +251,8 @@ body.viewing #expiryFab{display:none}
 #expiryFab[hidden]{display:none}
 
 /* smooth minimize / maximize */
-.expiry-home{transition:opacity .3s ease,transform .3s ease;transform-origin:bottom left}
-.expiry-home.eh-out{opacity:0;transform:translateY(14px) scale(.97);pointer-events:none}
+.expiry-home{transition:opacity .35s ease,transform .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1),margin .35s ease,padding .35s ease;transform-origin:bottom left;overflow:hidden}
+.expiry-home.eh-out{animation:none;opacity:0;transform:translateY(26px) scale(.94);pointer-events:none}
 .expiry-home.eh-in{animation:ehIn .32s ease both}
 @keyframes ehIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 #expiryFab{transition:opacity .25s ease,transform .25s ease,background .2s,color .2s}
@@ -263,6 +263,28 @@ color:var(--mut);cursor:pointer;font-size:14px;line-height:1;transition:.2s;padd
 .eh-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
 .eh-type{display:inline-block;border:1px solid var(--edge);border-radius:999px;
 padding:1px 9px;font-size:11px;font-weight:600;margin-right:4px}
+
+/* daily invoice reminder capsule (top-left, 7-10 PM) */
+#invoiceReminder{position:fixed;top:14px;left:14px;z-index:60;display:flex;align-items:center;
+height:44px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
+backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
+box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
+overflow:hidden;max-width:44px;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease;
+opacity:0;transform:translateY(-8px);pointer-events:none}
+#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto}
+#invoiceReminder:hover,#invoiceReminder.open{max-width:min(420px,calc(100vw - 28px))}
+#invoiceReminder .ir-cover{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+#invoiceReminder .ir-cover svg{width:22px;height:22px}
+#invoiceReminder .ir-text{white-space:nowrap;font-size:13px;font-weight:600;padding-right:6px;
+opacity:0;transition:opacity .25s ease .08s}
+#invoiceReminder:hover .ir-text,#invoiceReminder.open .ir-text{opacity:1}
+#invoiceReminder .ir-test{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+#invoiceReminder .ir-x{flex:none;width:28px;height:28px;margin-right:8px;border-radius:50%;
+border:1px solid var(--edge);background:var(--card1);color:var(--mut);cursor:pointer;
+font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,background .2s,color .2s;padding:0}
+#invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x{opacity:1}
+#invoiceReminder .ir-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
+body.viewing #invoiceReminder{display:none}
 
 /* embedded tool viewer */
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg1);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s;pointer-events:none}
@@ -404,6 +426,8 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   <div class="vframes" id="vframes"><div class="vload" id="vload">Loading…</div></div>
 </div>
 
+<div id="invoiceReminder" role="status"><span class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></span><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">\u00d7</button></div>
+
 <button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button>
 
 <script>
@@ -509,10 +533,10 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     rows.forEach(function(r){
       var parts=[],exp=parse(r.expiry),iq=parse(r.iqama);
       if(r.status==='Active'&&exp){var d=Math.round((exp-today)/86400000);
-        if(d<=30)parts.push({type:'Daman',date:exp,days:d})}
+        if(d>=0&&d<=30)parts.push({type:'Daman',date:exp,days:d})}
       if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'){
         var m=Math.round((iq-today)/86400000);
-        if(m<=30)parts.push({type:'Iqama',date:iq,days:m})}
+        if(m>=0&&m<=30)parts.push({type:'Iqama',date:iq,days:m})}
       if(!parts.length)return;
       parts.sort(function(a,b){return a.days-b.days});
       var key=(r.sponsor||'')+'|'+r.name+'|'+parts.map(function(x){
@@ -540,13 +564,21 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     else more.hidden=true;
     if(animate==='min'&&!home.hidden){
       ehAnimating=true;
+      home.classList.remove('eh-in');
+      home.style.height=home.offsetHeight+'px';
+      void home.offsetHeight;
       home.classList.add('eh-out');
+      home.style.height='0px';home.style.marginTop='0px';
+      home.style.paddingTop='0px';home.style.paddingBottom='0px';
       fab.hidden=false;fab.classList.remove('eh-pop');void fab.offsetWidth;
       fab.classList.add('eh-pop');
-      setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');ehAnimating=false},320);
+      setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');home.style.height='';home.style.marginTop='';home.style.paddingTop='';home.style.paddingBottom='';ehAnimating=false},370);
     }else if(animate==='max'){
-      ehAnimating=true;setTimeout(function(){ehAnimating=false},340);
+      ehAnimating=true;setTimeout(function(){ehAnimating=false},380);
       fab.hidden=false;home.hidden=false;
+      home.classList.remove('eh-out');
+      home.style.height='';home.style.marginTop='';
+      home.style.paddingTop='';home.style.paddingBottom='';
       home.classList.remove('eh-in');void home.offsetWidth;home.classList.add('eh-in');
     }else{home.hidden=minimized;fab.hidden=false}
   }
@@ -603,12 +635,38 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
       sync(e.data.palette)});
 })();
 </script>
+
+<script>
+/* daily invoice reminder: capsule top-left, 7-10 PM, removable for the day */
+(function(){
+  var TEST_PREVIEW=false;
+  var el=document.getElementById('invoiceReminder');
+  if(!el)return;
+  if(TEST_PREVIEW)document.getElementById('irTest').hidden=false;
+  function todayKey(){var n=new Date();
+    return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate()}
+  function dismissed(){try{return localStorage.getItem('aio-invoice-dismissed')===todayKey()}
+    catch(e){return false}}
+  function check(){
+    var h=new Date().getHours();
+    var inWindow=h>=19&&h<22;
+    el.classList.toggle('show',(TEST_PREVIEW||inWindow)&&!dismissed());
+  }
+  document.getElementById('irCover').addEventListener('click',function(){
+    el.classList.toggle('open')});
+  document.getElementById('irX').addEventListener('click',function(){
+    try{localStorage.setItem('aio-invoice-dismissed',todayKey())}catch(e){}
+    el.classList.remove('show','open');
+  });
+  check();setInterval(check,60000);
+})();
+</script>
 <script>
 window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=705f7a778a91");
+    var r=await fetch(n+"?v=0e443aae7688");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
