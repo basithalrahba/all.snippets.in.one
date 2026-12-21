@@ -269,22 +269,22 @@ padding:1px 9px;font-size:11px;font-weight:600;margin-right:4px}
 height:44px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
 box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
-overflow:hidden;max-width:44px;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease;
-opacity:0;transform:translateY(-8px);pointer-events:none}
-#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto}
-#invoiceReminder:hover,#invoiceReminder.open{max-width:min(420px,calc(100vw - 28px))}
-#invoiceReminder .ir-cover{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+overflow:hidden;max-width:44px;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s;
+opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden}
+#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s}
+#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(420px,calc(100vw - 28px))}
+#invoiceReminder .ir-cover{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;padding:0;font:inherit}
 #invoiceReminder .ir-cover svg{width:22px;height:22px}
 #invoiceReminder .ir-text{white-space:nowrap;font-size:13px;font-weight:600;padding-right:6px;
 opacity:0;transition:opacity .25s ease .08s}
-#invoiceReminder:hover .ir-text,#invoiceReminder.open .ir-text{opacity:1}
+#invoiceReminder:hover .ir-text,#invoiceReminder.open .ir-text,#invoiceReminder:focus-within .ir-text{opacity:1}
 #invoiceReminder .ir-test{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 #invoiceReminder .ir-x{flex:none;width:28px;height:28px;margin-right:8px;border-radius:50%;
 border:1px solid var(--edge);background:var(--card1);color:var(--mut);cursor:pointer;
 font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,background .2s,color .2s;padding:0}
-#invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x{opacity:1}
+#invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x,#invoiceReminder:focus-within .ir-x{opacity:1}
 #invoiceReminder .ir-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
-body.viewing #invoiceReminder{display:none}
+body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
 
 /* embedded tool viewer */
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg1);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s;pointer-events:none}
@@ -426,7 +426,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   <div class="vframes" id="vframes"><div class="vload" id="vload">Loading…</div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><span class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></span><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">\u00d7</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">\u00d7</button></div>
 
 <button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button>
 
@@ -647,18 +647,23 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate()}
   function dismissed(){try{return localStorage.getItem('aio-invoice-dismissed')===todayKey()}
     catch(e){return false}}
+  var cover=document.getElementById('irCover');
+  function setOpen(v){el.classList.toggle('open',v);cover.setAttribute('aria-expanded',v?'true':'false')}
   function check(){
     var h=new Date().getHours();
     var inWindow=h>=19&&h<22;
-    el.classList.toggle('show',(TEST_PREVIEW||inWindow)&&!dismissed());
+    var show=(TEST_PREVIEW||inWindow)&&!dismissed();
+    el.classList.toggle('show',show);
+    if(!show)setOpen(false);
   }
-  document.getElementById('irCover').addEventListener('click',function(){
-    el.classList.toggle('open')});
+  cover.addEventListener('click',function(){
+    setOpen(!el.classList.contains('open'))});
   document.getElementById('irX').addEventListener('click',function(){
     try{localStorage.setItem('aio-invoice-dismissed',todayKey())}catch(e){}
-    el.classList.remove('show','open');
+    el.classList.remove('show');setOpen(false);
   });
-  check();setInterval(check,60000);
+  check();
+  (function tick(){setTimeout(function(){check();tick()},60000-(Date.now()%60000)+200)})();
 })();
 </script>
 <script>
@@ -666,7 +671,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=0e443aae7688");
+    var r=await fetch(n+"?v=536962efa34a");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
