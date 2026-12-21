@@ -229,10 +229,11 @@ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);text-align:left}
 background:var(--card1);color:var(--tx);font-size:18px;line-height:1;cursor:pointer;transition:.2s}
 .eh-min:hover{background:var(--hover-bg);color:var(--hover-fg)}
 .eh-wrap{overflow:auto;border-radius:14px;border:1px solid var(--edge)}
-.eh-table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
+.eh-table{border-collapse:collapse;width:100%;font-size:13px}
 .eh-table th{text-align:left;padding:9px 12px;font-weight:600;white-space:nowrap;
 border-bottom:1px solid var(--edge);background:var(--card1)}
-.eh-table td{padding:8px 12px;border-bottom:1px solid var(--edge);white-space:nowrap;color:var(--tx)}
+.eh-table td{padding:8px 12px;border-bottom:1px solid var(--edge);color:var(--tx);vertical-align:middle}
+.eh-table td small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
 .eh-days{font-weight:700;border-radius:999px;padding:2px 10px;display:inline-block;min-width:42px;text-align:center}
 .eh-days.red{background:rgba(220,38,38,.16);color:#dc2626}
 .eh-days.amber{background:rgba(245,158,11,.18);color:#b45309}
@@ -412,7 +413,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     <div class="eh-head"><h2>Expiring soon <span class="eh-count" id="expiryCount"></span></h2>
     <button type="button" class="eh-min" id="expiryMin" title="Minimize" aria-label="Minimize expiry table">–</button></div>
     <div class="eh-wrap"><table class="eh-table">
-      <thead><tr><th>Name</th><th>Sponsor</th><th>Renewals</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Renewals</th><th></th></tr></thead>
       <tbody id="expiryBody"></tbody></table></div>
     <p class="eh-more" id="expiryMore" hidden></p>
   </section>
@@ -554,7 +555,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
       var renewals=it.parts.map(function(x){
         return '<span class="eh-type">'+x.type+'</span>'+fmt(x.date)+
         ' <span class="eh-days '+(x.days<=7?'red':'amber')+'">'+x.days+'</span>'}).join(' &nbsp; ');
-      return '<tr><td><b>'+esc(it.name)+'</b></td><td>'+esc(it.sponsor)+'</td><td>'+renewals+
+      return '<tr><td><b>'+esc(it.name)+'</b><small>'+esc(it.sponsor)+'</small></td><td>'+renewals+
       '</td><td><button type="button" class="eh-x" data-dismiss="'+esc(it.key)+
       '" title="Hide from home preview (stays in Expiry Reminder)" aria-label="Hide '+esc(it.name)+
       ' from home preview">\u00d7</button></td></tr>'}).join('');
