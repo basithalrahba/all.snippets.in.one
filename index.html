@@ -427,7 +427,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   <div class="vframes" id="vframes"><div class="vload" id="vload">Loading…</div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">\u00d7</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
 
 <button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button>
 
@@ -638,30 +638,27 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
 </script>
 
 <script>
-/* daily invoice reminder: capsule top-left, 7-10 PM, removable for the day */
+/* daily invoice reminder: capsule top-left, 7-10 PM, X rolls it into the icon */
 (function(){
   var TEST_PREVIEW=false;
   var el=document.getElementById('invoiceReminder');
   if(!el)return;
   if(TEST_PREVIEW)document.getElementById('irTest').hidden=false;
-  function todayKey(){var n=new Date();
-    return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate()}
-  function dismissed(){try{return localStorage.getItem('aio-invoice-dismissed')===todayKey()}
-    catch(e){return false}}
   var cover=document.getElementById('irCover');
+  var rolled=false; /* X rolls it into the icon; a refresh unrolls it again */
   function setOpen(v){el.classList.toggle('open',v);cover.setAttribute('aria-expanded',v?'true':'false')}
   function check(){
     var h=new Date().getHours();
     var inWindow=h>=19&&h<22;
-    var show=(TEST_PREVIEW||inWindow)&&!dismissed();
+    var show=TEST_PREVIEW||inWindow;
     el.classList.toggle('show',show);
-    if(!show)setOpen(false);
+    if(show&&!rolled)setOpen(true);       /* unrolls itself, stays open */
+    if(!show){setOpen(false);rolled=false}
   }
   cover.addEventListener('click',function(){
-    setOpen(!el.classList.contains('open'))});
+    rolled=el.classList.contains('open');check()});
   document.getElementById('irX').addEventListener('click',function(){
-    try{localStorage.setItem('aio-invoice-dismissed',todayKey())}catch(e){}
-    el.classList.remove('show');setOpen(false);
+    rolled=true;setOpen(false);           /* rolls into the icon, stays there */
   });
   check();
   (function tick(){setTimeout(function(){check();tick()},60000-(Date.now()%60000)+200)})();
