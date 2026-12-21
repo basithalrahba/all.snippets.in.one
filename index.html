@@ -454,7 +454,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=6c3d8809e3d7");
+    var r=await fetch(n+"?v=c0965c42d897");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
