@@ -285,6 +285,10 @@ border:1px solid var(--edge);background:var(--card1);color:var(--mut);cursor:poi
 font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,background .2s,color .2s;padding:0}
 #invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x,#invoiceReminder:focus-within .ir-x{opacity:1}
 #invoiceReminder .ir-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
+/* rolled into the icon via X: hover/focus must not keep it expanded */
+#invoiceReminder.rolled:hover,#invoiceReminder.rolled:focus-within{max-width:44px}
+#invoiceReminder.rolled:hover .ir-text,#invoiceReminder.rolled:focus-within .ir-text,
+#invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x{opacity:0}
 body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
 
 /* embedded tool viewer */
@@ -652,13 +656,16 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     var inWindow=h>=19&&h<22;
     var show=TEST_PREVIEW||inWindow;
     el.classList.toggle('show',show);
-    if(show&&!rolled)setOpen(true);       /* unrolls itself, stays open */
-    if(!show){setOpen(false);rolled=false}
+    if(show&&!rolled){el.classList.remove('rolled');setOpen(true)} /* unrolls itself, stays open */
+    if(!show){setOpen(false);rolled=false;el.classList.remove('rolled')}
   }
   cover.addEventListener('click',function(){
-    rolled=el.classList.contains('open');check()});
-  document.getElementById('irX').addEventListener('click',function(){
-    rolled=true;setOpen(false);           /* rolls into the icon, stays there */
+    rolled=el.classList.contains('open');
+    el.classList.toggle('rolled',rolled);
+    if(rolled){setOpen(false);cover.blur()}else check()});
+  document.getElementById('irX').addEventListener('click',function(e){
+    rolled=true;el.classList.add('rolled');setOpen(false);e.currentTarget.blur();
+    /* rolls into the icon at once, stays there; refresh unrolls it again */
   });
   check();
   (function tick(){setTimeout(function(){check();tick()},60000-(Date.now()%60000)+200)})();
