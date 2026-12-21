@@ -235,6 +235,69 @@ body.viewing .palettes{display:none}
 body.viewing{overflow:hidden}
 body.viewing .theme{display:none}
 </style>
+<style id="aio-switch-style">
+/* unified theme switch: segmented palette bar under a roll-out cover + sun/moon */
+/* reset against each tool's global button styles */
+.aio-sw,.aio-sw *{box-sizing:border-box;animation:none!important}
+.aio-sw button{margin:0!important;padding:0!important;min-height:0!important;
+ font:inherit;line-height:1;letter-spacing:normal;overflow:visible!important}
+.aio-seg button{width:32px!important;height:24px!important;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)!important}
+.aio-cover{width:32px!important;height:32px!important}
+.aio-mode{width:44px!important;height:44px!important}
+.aio-sw{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:60;
+ display:flex;align-items:center;gap:8px}
+body.viewing .aio-sw{display:none}
+.aio-bar{display:flex;align-items:center;gap:0;padding:4px;border-radius:999px;
+ border:1px solid var(--edge,rgba(128,128,128,.35));background:var(--card1,rgba(128,128,128,.14));
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ box-shadow:0 8px 22px var(--sh,rgba(0,0,0,.25));color:var(--tx,inherit);transition:gap .35s cubic-bezier(.2,.8,.2,1)}
+.aio-sw:hover .aio-bar,.aio-sw.open .aio-bar,.aio-sw:focus-within .aio-bar{gap:4px}
+.aio-seg{display:flex;gap:4px;max-width:0;opacity:0;overflow:hidden;pointer-events:none;
+ padding:4px 0;margin:-4px 0;transform:translateX(14px);
+ transition:max-width .42s cubic-bezier(.2,.8,.2,1),opacity .28s,transform .42s cubic-bezier(.2,.8,.2,1),padding .42s cubic-bezier(.2,.8,.2,1)}
+.aio-sw:hover .aio-seg,.aio-sw.open .aio-seg,.aio-sw:focus-within .aio-seg{
+ max-width:190px;opacity:1;pointer-events:auto;transform:none;padding:4px}
+.aio-seg button{flex:none;width:32px;height:24px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);border-radius:999px;padding:0;cursor:pointer;
+ border:1px solid var(--edge,rgba(128,128,128,.35));opacity:0;transform:translateX(12px) scale(.65);
+ transition:opacity .26s ease,transform .38s cubic-bezier(.34,1.4,.64,1)}
+.aio-sw:hover .aio-seg button,.aio-sw.open .aio-seg button,.aio-sw:focus-within .aio-seg button{
+ opacity:1;transform:none}
+.aio-seg button:nth-child(4){transition-delay:.04s}.aio-seg button:nth-child(3){transition-delay:.08s}
+.aio-seg button:nth-child(2){transition-delay:.12s}.aio-seg button:nth-child(1){transition-delay:.16s}
+.aio-seg button:hover{transform:scale(1.12)}
+.aio-seg button[aria-pressed="true"]{outline:2px solid var(--tx,currentColor);outline-offset:2px}
+.aio-seg [data-palette="mono"]{background:conic-gradient(#0a0a0a 50%,#fff 50%)}
+.aio-seg [data-palette="green"]{background:linear-gradient(135deg,#4ade80,#16a34a)}
+.aio-seg [data-palette="blue"]{background:linear-gradient(135deg,#60a5fa,#2563eb)}
+.aio-seg [data-palette="gold"]{background:linear-gradient(135deg,#f0cd72,#c99700)}
+.aio-seg [data-palette="red"]{background:linear-gradient(135deg,#f87171,#dc2626)}
+.aio-cover{flex:none;width:32px;height:32px;border-radius:50%;padding:0;cursor:pointer;
+ border:1px solid var(--edge,rgba(128,128,128,.35));background:var(--card1,rgba(128,128,128,.14));
+ color:var(--tx,inherit);display:grid;place-items:center;
+ transition:transform .55s cubic-bezier(.34,1.4,.64,1)}
+.aio-cover svg{width:20px;height:20px;display:block}
+.aio-sw:hover .aio-cover,.aio-sw.open .aio-cover{transform:rotate(40deg)}
+.aio-mode{position:relative;flex:none;width:44px;height:44px;border-radius:50%;padding:0;cursor:pointer;
+ border:1px solid var(--edge,rgba(128,128,128,.35));background:var(--card1,rgba(128,128,128,.14));
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ box-shadow:0 8px 22px var(--sh,rgba(0,0,0,.25));color:var(--tx,inherit);
+ transition:background .2s,color .2s,transform .2s}
+.aio-mode:hover{background:var(--hover-bg,var(--card1,rgba(128,128,128,.2)));
+ color:var(--hover-fg,var(--tx,inherit));transform:translateY(-2px)}
+.aio-sw #theme svg{position:absolute;inset:0;margin:auto;width:20px;height:20px;
+ transition:transform .55s cubic-bezier(.34,1.4,.64,1),opacity .3s}
+.aio-sw #theme .sun{opacity:1;transform:none}
+.aio-sw #theme .moon{opacity:0;transform:rotate(-100deg) scale(.35)}
+html[data-theme="dark"] .aio-sw #theme .sun,body.dark .aio-sw #theme .sun{
+ opacity:0;transform:rotate(100deg) scale(.35)}
+html[data-theme="dark"] .aio-sw #theme .moon,body.dark .aio-sw #theme .moon{opacity:1;transform:none}
+.aio-sw #theme:hover .sun{transform:rotate(45deg) scale(1.1)}
+html[data-theme="dark"] .aio-sw #theme:hover .sun,body.dark .aio-sw #theme:hover .sun{
+ transform:rotate(145deg) scale(.35)}
+html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hover .moon{
+ transform:rotate(-28deg) scale(1.1)}
+</style>
 </head>
 <body>
 <div class="orb o1"></div><div class="orb o2"></div>
@@ -357,69 +420,8 @@ body.viewing .theme{display:none}
 
 
 
-<style id="aio-switch-style">
-/* unified theme switch: segmented palette bar under a roll-out cover + sun/moon */
-/* reset against each tool's global button styles */
-.aio-sw,.aio-sw *{box-sizing:border-box;animation:none!important}
-.aio-sw button{margin:0!important;padding:0!important;min-height:0!important;
- font:inherit;line-height:1;letter-spacing:normal;overflow:visible!important}
-.aio-seg button{width:32px!important;height:24px!important;
- box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)!important}
-.aio-cover{width:32px!important;height:32px!important}
-.aio-mode{width:44px!important;height:44px!important}
-.aio-sw{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:60;
- display:flex;align-items:center;gap:8px}
-body.viewing .aio-sw{display:none}
-.aio-bar{display:flex;align-items:center;gap:0;padding:4px;border-radius:999px;
- border:1px solid var(--edge,rgba(128,128,128,.35));background:var(--card1,rgba(128,128,128,.14));
- backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
- box-shadow:0 8px 22px var(--sh,rgba(0,0,0,.25));color:var(--tx,inherit);transition:gap .35s cubic-bezier(.2,.8,.2,1)}
-.aio-sw:hover .aio-bar,.aio-sw.open .aio-bar,.aio-sw:focus-within .aio-bar{gap:4px}
-.aio-seg{display:flex;gap:4px;max-width:0;opacity:0;overflow:hidden;pointer-events:none;
- padding:4px 0;margin:-4px 0;transform:translateX(14px);
- transition:max-width .42s cubic-bezier(.2,.8,.2,1),opacity .28s,transform .42s cubic-bezier(.2,.8,.2,1),padding .42s cubic-bezier(.2,.8,.2,1)}
-.aio-sw:hover .aio-seg,.aio-sw.open .aio-seg,.aio-sw:focus-within .aio-seg{
- max-width:190px;opacity:1;pointer-events:auto;transform:none;padding:4px}
-.aio-seg button{flex:none;width:32px;height:24px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);border-radius:999px;padding:0;cursor:pointer;
- border:1px solid var(--edge,rgba(128,128,128,.35));opacity:0;transform:translateX(12px) scale(.65);
- transition:opacity .26s ease,transform .38s cubic-bezier(.34,1.4,.64,1)}
-.aio-sw:hover .aio-seg button,.aio-sw.open .aio-seg button,.aio-sw:focus-within .aio-seg button{
- opacity:1;transform:none}
-.aio-seg button:nth-child(4){transition-delay:.04s}.aio-seg button:nth-child(3){transition-delay:.08s}
-.aio-seg button:nth-child(2){transition-delay:.12s}.aio-seg button:nth-child(1){transition-delay:.16s}
-.aio-seg button:hover{transform:scale(1.12)}
-.aio-seg button[aria-pressed="true"]{outline:2px solid var(--tx,currentColor);outline-offset:2px}
-.aio-seg [data-palette="mono"]{background:conic-gradient(#0a0a0a 50%,#fff 50%)}
-.aio-seg [data-palette="green"]{background:linear-gradient(135deg,#4ade80,#16a34a)}
-.aio-seg [data-palette="blue"]{background:linear-gradient(135deg,#60a5fa,#2563eb)}
-.aio-seg [data-palette="gold"]{background:linear-gradient(135deg,#f0cd72,#c99700)}
-.aio-seg [data-palette="red"]{background:linear-gradient(135deg,#f87171,#dc2626)}
-.aio-cover{flex:none;width:32px;height:32px;border-radius:50%;padding:0;cursor:pointer;
- border:1px solid var(--edge,rgba(128,128,128,.35));background:var(--card1,rgba(128,128,128,.14));
- color:var(--tx,inherit);display:grid;place-items:center;
- transition:transform .55s cubic-bezier(.34,1.4,.64,1)}
-.aio-cover svg{width:20px;height:20px;display:block}
-.aio-sw:hover .aio-cover,.aio-sw.open .aio-cover{transform:rotate(40deg)}
-.aio-mode{position:relative;flex:none;width:44px;height:44px;border-radius:50%;padding:0;cursor:pointer;
- border:1px solid var(--edge,rgba(128,128,128,.35));background:var(--card1,rgba(128,128,128,.14));
- backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
- box-shadow:0 8px 22px var(--sh,rgba(0,0,0,.25));color:var(--tx,inherit);
- transition:background .2s,color .2s,transform .2s}
-.aio-mode:hover{background:var(--hover-bg,var(--card1,rgba(128,128,128,.2)));
- color:var(--hover-fg,var(--tx,inherit));transform:translateY(-2px)}
-.aio-sw #theme svg{position:absolute;inset:0;margin:auto;width:20px;height:20px;
- transition:transform .55s cubic-bezier(.34,1.4,.64,1),opacity .3s}
-.aio-sw #theme .sun{opacity:1;transform:none}
-.aio-sw #theme .moon{opacity:0;transform:rotate(-100deg) scale(.35)}
-html[data-theme="dark"] .aio-sw #theme .sun,body.dark .aio-sw #theme .sun{
- opacity:0;transform:rotate(100deg) scale(.35)}
-html[data-theme="dark"] .aio-sw #theme .moon,body.dark .aio-sw #theme .moon{opacity:1;transform:none}
-.aio-sw #theme:hover .sun{transform:rotate(45deg) scale(1.1)}
-html[data-theme="dark"] .aio-sw #theme:hover .sun,body.dark .aio-sw #theme:hover .sun{
- transform:rotate(145deg) scale(.35)}
-html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hover .moon{
- transform:rotate(-28deg) scale(1.1)}
-</style>
+
+
 <script id="aio-switch">
 (function(){
   var sw=document.querySelector('.aio-sw');if(!sw)return;
@@ -452,7 +454,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=b08f1d1c2b38");
+    var r=await fetch(n+"?v=6c3d8809e3d7");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
