@@ -265,8 +265,8 @@ color:var(--mut);cursor:pointer;font-size:14px;line-height:1;transition:.2s;padd
 padding:1px 9px;font-size:11px;font-weight:600;margin-right:4px}
 
 /* embedded tool viewer */
-.viewer{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:var(--bg1)}
-.viewer.on{display:flex}
+.viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg1);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s;pointer-events:none}
+.viewer.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s ease,transform .3s ease;pointer-events:auto}
 .vbar{flex:none;height:56px;display:flex;align-items:center;gap:12px;padding:0 14px;
  background:linear-gradient(145deg,var(--card1),var(--card2));border-bottom:1px solid var(--edge);
  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -499,7 +499,9 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   function fmt(d){var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     return String(d.getUTCDate()).padStart(2,'0')+'-'+M[d.getUTCMonth()]+'-'+d.getUTCFullYear()}
   function dismissed(){try{return JSON.parse(localStorage.getItem('aio-expiry-dismissed'))||[]}catch(e){return[]}}
+  var ehAnimating=false;
   function render(animate){
+    if(ehAnimating&&!animate)return;
     var rows;try{rows=JSON.parse(localStorage.getItem('aio-expiry-data-v1'))||null}catch(e){rows=null}
     if(!Array.isArray(rows))rows=SEED;
     var n=new Date(),today=new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));
@@ -537,11 +539,13 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
       more.textContent='+'+(items.length-shown.length)+' more in Expiry Reminder'}
     else more.hidden=true;
     if(animate==='min'&&!home.hidden){
+      ehAnimating=true;
       home.classList.add('eh-out');
       fab.hidden=false;fab.classList.remove('eh-pop');void fab.offsetWidth;
       fab.classList.add('eh-pop');
-      setTimeout(function(){home.hidden=true;home.classList.remove('eh-out')},300);
+      setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');ehAnimating=false},320);
     }else if(animate==='max'){
+      ehAnimating=true;setTimeout(function(){ehAnimating=false},340);
       fab.hidden=false;home.hidden=false;
       home.classList.remove('eh-in');void home.offsetWidth;home.classList.add('eh-in');
     }else{home.hidden=minimized;fab.hidden=false}
@@ -604,7 +608,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=c6ec51f33b32");
+    var r=await fetch(n+"?v=705f7a778a91");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
