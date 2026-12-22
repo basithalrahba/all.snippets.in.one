@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='2.0.1';
+window.AIO_VERSION='2.0.2';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',animations:true,tilt:true,
@@ -561,6 +561,44 @@ background:var(--hover-bg);transition:transform .32s cubic-bezier(.34,1.3,.64,1)
 #aioDock #stickyBtn,#aioDock #expiryFab{margin-bottom:0}
 #aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
 #aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){margin-bottom:4px}
+
+/* dock capsule: gear pinned, expansion never moves it (no layout shift) */
+#aioDock{width:56px;height:56px;padding:0;gap:0;display:block;
+transition:height .35s cubic-bezier(.4,0,.2,1),box-shadow .3s ease}
+#aioDock:hover,#aioDock:focus-within,#aioDock.open{height:160px}
+#aioDock:has(#expiryFab[hidden]):hover,#aioDock:has(#expiryFab[hidden]):focus-within,
+#aioDock:has(#expiryFab[hidden]).open{height:108px}
+#aioDock #settingsBtn{position:absolute;left:3px;bottom:3px;margin:0}
+#aioDock #expiryFab{position:absolute;left:3px;bottom:55px;margin:0!important;
+max-height:none;height:48px}
+#aioDock #stickyBtn{position:absolute;left:3px;bottom:107px;margin:0!important;
+max-height:none;height:48px}
+#aioDock:has(#expiryFab[hidden]) #stickyBtn{bottom:55px}
+
+/* no overshoot anywhere in the dock: overshoot = wiggle on mouse-leave */
+#aioDock #settingsBtn svg{transition:transform .35s ease}
+#aioDock #settingsBtn:hover svg{transform:rotate(45deg)}
+#aioDock #stickyBtn,#aioDock #expiryFab{
+transition:opacity .25s ease,transform .3s ease,background .2s,color .2s,visibility 0s linear .3s}
+#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),
+#aioDock.open #expiryFab:not([hidden]){transition:opacity .25s ease,transform .3s ease,background .2s,color .2s,visibility 0s}
+
+/* dock as ONE grouped unit: capsule + gear + badge animate together,
+   gear dead-centre, icons only fade/slide (no scale, no shift) */
+#aioDock{overflow:hidden}
+#aioDock #settingsBtn,#aioDock #stickyBtn,#aioDock #expiryFab{
+left:50%;transform:translateX(-50%)}
+#aioDock #stickyBtn,#aioDock #expiryFab{transform:translate(-50%,10px)}
+#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),
+#aioDock.open #expiryFab:not([hidden]){transform:translate(-50%,0)}
+#aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{
+transform:translateX(-50%)}
+#aioDock:hover #stickyBtn:hover,#aioDock:hover #expiryFab:hover{transform:translate(-50%,0)}
+
+
+
 
 
 
@@ -1331,7 +1369,9 @@ background:var(--hover-bg);transition:transform .32s cubic-bezier(.34,1.3,.64,1)
   var box=$(id);
   function paint(){var v=String(S.get(key));
    box.querySelectorAll('button').forEach(function(b){
-    b.classList.toggle('sel',b.dataset.v===v)})}
+    /* clock24 stores a boolean, buttons carry 12/24 */
+    b.classList.toggle('sel',key==='clock24'
+     ?(b.dataset.v==='24')===!!S.get(key):b.dataset.v===v)})}
   box.querySelectorAll('button').forEach(function(b){
    b.addEventListener('click',function(){
     S.set(key,cast?cast(b.dataset.v):b.dataset.v);paint();
@@ -1585,7 +1625,7 @@ background:var(--hover-bg);transition:transform .32s cubic-bezier(.34,1.3,.64,1)
   var inner=document.createElement('div');inner.className='set-sec-inner';
   while(h.nextSibling)inner.appendChild(h.nextSibling);
   body.appendChild(inner);sec.appendChild(body);
-  if(openState[name]===false)sec.classList.add('closed');
+  if(openState[name]!==true)sec.classList.add('closed'); /* closed by default */
   h.setAttribute('role','button');h.setAttribute('tabindex','0');
   h.setAttribute('aria-expanded',String(!sec.classList.contains('closed')));
   function toggle(){
