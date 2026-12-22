@@ -239,7 +239,7 @@ border-bottom:1px solid var(--edge);background:var(--card1)}
 .eh-days.amber{background:rgba(245,158,11,.18);color:#b45309}
 :root[data-theme="dark"] .eh-days.amber{color:#fbbf24}
 .eh-more{color:var(--mut);font-size:12px;margin:10px 2px 0}
-#expiryFab{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;
+#expiryFab{position:relative;z-index:60;
 width:52px;height:52px;border-radius:50%;border:1px solid var(--edge);background:var(--card1);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);cursor:pointer;
 display:grid;place-items:center;box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
@@ -247,8 +247,8 @@ transition:.2s;padding:0}
 #expiryFab:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
 #expiryFab svg{width:26px;height:26px}
 .eh-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;
-background:#dc2626;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
-body.viewing #expiryFab{display:none}
+background:var(--btn-bg);color:var(--btn-fg);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+body.viewing #expiryFab,body.viewing #aioDock,body.viewing #stickyNotes{display:none!important}
 #expiryFab[hidden]{display:none}
 
 /* smooth minimize / maximize */
@@ -290,6 +290,35 @@ font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,backgro
 #invoiceReminder.rolled:hover .ir-text,#invoiceReminder.rolled:focus-within .ir-text,
 #invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x{opacity:0}
 body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
+
+/* sticky notes + bottom-left dock (grouped with reminder bell) */
+#aioDock{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;
+display:flex;flex-direction:column;gap:10px;align-items:center}
+#stickyBtn{position:relative;width:52px;height:52px;border-radius:50%;border:1px solid var(--edge);
+background:var(--card1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
+cursor:pointer;display:grid;place-items:center;padding:0;
+box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);transition:.25s}
+#stickyBtn:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
+#stickyBtn svg{width:25px;height:25px}
+#stickyNotes{position:fixed;left:14px;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:59;
+display:flex;flex-direction:column-reverse;gap:10px;max-height:62vh;overflow:visible}
+.sticky{width:248px;border-radius:18px;border:1px solid var(--edge);
+background:linear-gradient(145deg,var(--card1),var(--card2));backdrop-filter:blur(16px);
+-webkit-backdrop-filter:blur(16px);box-shadow:0 14px 36px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
+padding:10px 12px;transition:transform .3s ease,opacity .3s ease;animation:ehIn .3s ease both}
+.sticky-head{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sticky-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--btn-bg)}
+.sticky-title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sticky-x{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--edge);
+background:transparent;color:var(--mut);cursor:pointer;font-size:14px;line-height:1;transition:.25s;padding:0}
+.sticky-x:hover{background:#dc2626;color:#fff;border-color:transparent}
+.sticky-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1),opacity .3s ease,margin .3s ease}
+.sticky.open .sticky-body{max-height:230px;opacity:1;margin-top:8px}
+.sticky textarea{width:100%;min-height:110px;resize:vertical;font:inherit;font-size:13.5px;line-height:1.5;
+color:var(--tx);background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:9px 11px;outline:none}
+.sticky textarea:focus{border-color:var(--tx)}
+.sticky-time{font-size:11px;color:var(--mut);margin-top:6px}
+@media(max-width:640px){.sticky{width:min(248px,72vw)}}
 
 /* embedded tool viewer */
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg1);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s;pointer-events:none}
@@ -438,7 +467,9 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
 
 <div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
 
-<button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button>
+<div id="aioDock"><button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
+<button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button></div>
+<div id="stickyNotes" aria-label="Sticky notes"></div>
 
 <script>
 (function(){
@@ -675,6 +706,58 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   addEventListener('message',function(e){
     if(e.data&&(e.data.type==='aio-palette'||e.data.type==='aio-theme')&&e.data.palette)
       sync(e.data.palette)});
+})();
+</script>
+
+<script>
+/* sticky notes: private per device/browser (localStorage only, never shared).
+   Minimizes when unused, maximizes on hover; stays until closed, refresh keeps it. */
+(function(){
+ var KEY='aio-sticky-notes',notes=[];
+ try{notes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){notes=[]}
+ if(!Array.isArray(notes))notes=[];
+ var box=document.getElementById('stickyNotes'),badge=document.getElementById('stickyBadge');
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){}
+  badge.hidden=!notes.length;badge.textContent=notes.length}
+ function title(t){var l=(t||'').split('\n').map(function(x){return x.trim()}).filter(Boolean)[0];
+  return l||'Sticky note'}
+ function render(focusId){
+  box.innerHTML='';
+  notes.forEach(function(n){
+   var el=document.createElement('div');el.className='sticky'+(n.id===focusId?' open':'');
+   var when=new Date(n.ts);
+   el.innerHTML='<div class="sticky-head"><span class="sticky-dot"></span>'
+    +'<span class="sticky-title"></span>'
+    +'<button type="button" class="sticky-x" title="Close note" aria-label="Close note">×</button></div>'
+    +'<div class="sticky-body"><textarea placeholder="Write a note…"></textarea>'
+    +'<div class="sticky-time">'+when.toLocaleDateString()+' '+when.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</div></div>';
+   var ta=el.querySelector('textarea'),ttl=el.querySelector('.sticky-title'),timer=null;
+   ta.value=n.text||'';ttl.textContent=title(n.text);
+   function open(){clearTimeout(timer);el.classList.add('open')}
+   function minimizeSoon(){clearTimeout(timer);timer=setTimeout(function(){
+     if(!el.contains(document.activeElement))el.classList.remove('open')},3500)}
+   el.addEventListener('mouseenter',open);
+   el.addEventListener('mouseleave',minimizeSoon);
+   el.addEventListener('focusin',open);
+   el.addEventListener('focusout',minimizeSoon);
+   el.querySelector('.sticky-head').addEventListener('click',function(e){
+     if(e.target.closest('.sticky-x'))return;
+     el.classList.toggle('open');if(el.classList.contains('open'))ta.focus()});
+   ta.addEventListener('input',function(){n.text=ta.value;ttl.textContent=title(n.text);save()});
+   el.querySelector('.sticky-x').addEventListener('click',function(){
+     el.style.opacity='0';el.style.transform='translateY(10px) scale(.96)';
+     setTimeout(function(){notes=notes.filter(function(x){return x.id!==n.id});save();render()},260)});
+   box.appendChild(el);
+   if(n.id===focusId)setTimeout(function(){ta.focus()},60);
+   else minimizeSoon();
+  });
+  save();
+ }
+ document.getElementById('stickyBtn').addEventListener('click',function(){
+  var n={id:Date.now()+''+Math.floor(Math.random()*999),text:'',ts:Date.now()};
+  notes.push(n);save();render(n.id);
+ });
+ render(null);
 })();
 </script>
 <script>
