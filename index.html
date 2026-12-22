@@ -11,6 +11,57 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* ============================================================
+   All in One — app version + settings core
+   VERSIONING (Scherzo's rule): minor updates bump the LAST digit
+   (2.0.1, 2.0.2 ...), bigger updates bump the MIDDLE (2.1.0),
+   major releases bump the FIRST (3.0.0). Bump AIO_VERSION here.
+   Settings live per device/browser in localStorage 'aio-settings'.
+   Defaults below exactly match the pre-settings behaviour, so
+   nothing changes until Scherzo changes a setting.
+   ============================================================ */
+window.AIO_VERSION='2.0.0';
+window.AIO_SETTINGS=(function(){
+  var DEFAULTS={
+    theme:'dark',palette:'mono',animations:true,tilt:true,
+    clock24:false,hijri:true,
+    invoiceOn:true,invoiceStart:'19:00',invoiceEnd:'22:00',
+    invoiceMsg:'Complete the invoice for the day',
+    previewDays:30,previewStart:'remembered',
+    stickyPaper:100,stickyOpen:'hover',
+    tilesHidden:[],tilesOrder:[],
+    printer:'canon',printerAsk:true,
+    memoFont:'MemoHand',memoFontScale:'1',
+    wifiSsid:'dlink-guest',wifiPass:''
+  };
+  var cur={};
+  try{cur=JSON.parse(localStorage.getItem('aio-settings')||'{}')||{}}catch(e){cur={}}
+  if(typeof cur!=='object'||Array.isArray(cur))cur={};
+  function all(){var o={},k;for(k in DEFAULTS)o[k]=(k in cur)?cur[k]:DEFAULTS[k];return o}
+  function get(k){return (k in cur)?cur[k]:DEFAULTS[k]}
+  function set(k,v){cur[k]=v;save();notify(k)}
+  function setMany(obj){for(var k in obj)cur[k]=obj[k];save();notify(null)}
+  function save(){try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}}
+  function notify(k){try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{key:k,settings:all()}}))}catch(e){}}
+  function reset(){cur={};try{localStorage.removeItem('aio-settings')}catch(e){}notify(null)}
+  /* fresh device: seed theme/palette from the saved defaults once;
+     an existing remembered choice always wins */
+  try{
+    if(!localStorage.getItem('aio-mode')&&cur.theme)localStorage.setItem('aio-mode',cur.theme);
+    if(!localStorage.getItem('aio-palette')&&cur.palette)localStorage.setItem('aio-palette',cur.palette);
+  }catch(e){}
+  addEventListener('storage',function(e){
+    if(e.key!=='aio-settings')return;
+    try{cur=JSON.parse(e.newValue||'{}')||{}}catch(err){cur={}}
+    if(typeof cur!=='object'||Array.isArray(cur))cur={};
+    document.documentElement.classList.toggle('aio-no-anim',!get('animations'));
+    notify(null);
+  });
+  if(!get('animations'))document.documentElement.classList.add('aio-no-anim');
+  return{get:get,set:set,setMany:setMany,all:all,reset:reset,defaults:DEFAULTS};
+})();
+</script>
 <style>
 :root{color-scheme:light;--bg1:#f6f6f7;--bg2:#ececee;--tx:#0a0a0a;--mut:#666;
 --card1:rgba(255,255,255,.75);--card2:rgba(255,255,255,.4);--edge:rgba(0,0,0,.12);--sh:rgba(0,0,0,.10);
@@ -431,6 +482,159 @@ html[data-theme="dark"] .aio-sw #theme:hover .sun,body.dark .aio-sw #theme:hover
 html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hover .moon{
  transform:rotate(-28deg) scale(1.1)}
 </style>
+<style id="aio-settings-style">
+/* settings: gear in dock + glass panel (monochrome-first, theme-aware) */
+html.aio-no-anim *,html.aio-no-anim *::before,html.aio-no-anim *::after{
+ animation:none!important;transition:none!important}
+#settingsBtn{position:relative;width:52px;height:52px;border-radius:50%;flex:none;
+ border:1px solid var(--edge);background:var(--card1);
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
+ cursor:pointer;display:grid;place-items:center;padding:0;
+ box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
+ transition:background .25s,color .25s,transform .25s}
+#settingsBtn:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
+#settingsBtn svg{width:25px;height:25px;transition:transform .5s cubic-bezier(.34,1.4,.64,1)}
+#settingsBtn:hover svg{transform:rotate(50deg)}
+body.viewing #settingsBtn{display:none}
+
+/* dock capsule: gear only, rolls out sticky + bell on hover/tap */
+#aioDock{flex-direction:column-reverse;gap:4px;padding:4px;border-radius:999px;
+border:1px solid var(--edge);background:var(--card1);
+backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
+transition:box-shadow .3s ease}
+#aioDock #settingsBtn,#aioDock #stickyBtn,#aioDock #expiryFab{
+width:48px;height:48px;border:none;background:transparent;box-shadow:none;
+backdrop-filter:none;-webkit-backdrop-filter:none;flex:none}
+#aioDock #settingsBtn svg{width:27px;height:27px}
+#aioDock #stickyBtn,#aioDock #expiryFab{
+max-height:0;opacity:0;transform:translateY(14px) scale(.7);pointer-events:none;overflow:visible;
+transition:max-height .35s cubic-bezier(.4,0,.2,1),opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){
+max-height:48px;opacity:1;transform:none;pointer-events:auto}
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){transition-delay:.05s}
+#aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{transform:none}
+#aioDock #settingsBtn:hover svg{transform:rotate(60deg)}
+#aioDock:hover #dockBadge,#aioDock:focus-within #dockBadge,#aioDock.open #dockBadge{display:none}
+
+.eh-badge[hidden]{display:none!important}
+#aioDock #stickyBtn,#aioDock #expiryFab{visibility:hidden}
+#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){visibility:visible}
+#aioDock .eh-badge{top:1px;right:1px}
+#aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{
+background:var(--hover-bg);color:var(--hover-fg)}
+
+#aioDock{width:58px;gap:0;align-items:center}
+#aioDock #stickyBtn,#aioDock #expiryFab{margin-bottom:0}
+#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){margin-bottom:4px}
+
+
+
+.sticky{--paper:color-mix(in srgb,var(--btn-bg) calc(var(--paper-mix-l,28)*1%),#ffec8a)}
+:root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-bg) calc(var(--paper-mix-d,32)*1%),#6e5c1d)}
+.tile.tile-hidden{display:none!important}
+
+#setOverlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;
+ background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+ opacity:0;pointer-events:none;transition:opacity .3s ease}
+#setOverlay.on{opacity:1;pointer-events:auto}
+#setPanel{width:min(560px,100%);max-height:min(88dvh,860px);display:flex;flex-direction:column;
+ border-radius:26px;border:1px solid var(--edge);color:var(--tx);
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ box-shadow:0 30px 80px var(--sh),0 0 24px -6px var(--edgeglow,transparent);
+ transform:translateY(16px) scale(.98);opacity:0;
+ transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .3s ease;overflow:hidden}
+#setOverlay.on #setPanel{transform:none;opacity:1}
+.set-head{flex:none;display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
+.set-head h2{margin:0;font-size:19px;font-weight:600;flex:1;min-width:0}
+.set-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);
+ background:var(--card1);color:var(--mut);cursor:pointer;font-size:16px;line-height:1;
+ transition:.25s;padding:0}
+.set-x:hover{background:var(--hover-bg);color:var(--hover-fg);transform:rotate(90deg)}
+.set-body{overflow-y:auto;padding:2px 20px 8px;overscroll-behavior:contain}
+.set-sec{margin:14px 0 4px}
+.set-sec>h3{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.12em;
+ text-transform:uppercase;color:var(--mut)}
+.set-row{display:flex;align-items:center;gap:12px;padding:9px 0;
+ border-top:1px solid var(--edge)}
+.set-row:first-of-type{border-top:none}
+.set-lab{flex:1;min-width:0;font-size:14px;font-weight:500;line-height:1.35}
+.set-lab small{display:block;color:var(--mut);font-size:12px;font-weight:400;margin-top:1px}
+.set-ctl{flex:none;display:flex;align-items:center;gap:8px;max-width:100%}
+.set-seg{display:flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--edge);
+ background:var(--card1)}
+.set-seg button{border:none;background:transparent;color:var(--mut);font:inherit;
+ font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;cursor:pointer;
+ transition:background .25s,color .25s;white-space:nowrap}
+.set-seg button.sel{background:var(--hover-bg);color:var(--hover-fg)}
+.set-sw{position:relative;flex:none;width:48px;height:28px;border-radius:999px;cursor:pointer;
+ border:1px solid var(--edge);background:var(--card1);padding:0;transition:background .3s}
+.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
+ border-radius:50%;background:var(--mut);transition:transform .3s cubic-bezier(.34,1.4,.64,1),background .3s}
+.set-sw[aria-checked="true"]{background:var(--hover-bg)}
+.set-sw[aria-checked="true"]::after{transform:translateX(20px);background:var(--hover-fg)}
+.set-in,.set-sel{font:inherit;font-size:13.5px;color:var(--tx);background:var(--card1);
+ border:1px solid var(--edge);border-radius:12px;padding:8px 10px;outline:none;
+ font-variant-numeric:lining-nums tabular-nums;transition:border-color .25s,box-shadow .25s}
+.set-in:focus,.set-sel:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
+.set-in[type="time"]{width:112px}
+.set-in.wide{width:min(230px,52vw)}
+.set-in.num{width:110px}
+.set-range{width:min(170px,42vw);accent-color:var(--tx)}
+.set-val{font-size:12.5px;color:var(--mut);min-width:42px;text-align:right;
+ font-variant-numeric:lining-nums tabular-nums}
+.set-btn{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;
+ border:1px solid var(--edge);background:var(--card1);color:var(--tx);cursor:pointer;
+ transition:.25s;white-space:nowrap}
+.set-btn:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-1px)}
+.set-btn.danger:hover{background:#dc2626;color:#fff;border-color:transparent}
+.set-note{font-size:12px;color:var(--mut);line-height:1.55;margin:6px 0 2px}
+.set-tile-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--edge)}
+.set-tile-row:first-of-type{border-top:none}
+.set-tile-name{flex:1;min-width:0;font-size:14px;font-weight:500;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.set-tile-name small{color:var(--mut);font-weight:400}
+.set-mini{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--edge);
+ background:var(--card1);color:var(--tx);cursor:pointer;font-size:14px;line-height:1;
+ transition:.25s;padding:0;display:grid;place-items:center}
+.set-mini:hover:not(:disabled){background:var(--hover-bg);color:var(--hover-fg)}
+.set-mini:disabled{opacity:.3;cursor:default}
+.set-foot{flex:none;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));
+ border-top:1px solid var(--edge);display:flex;align-items:center;gap:10px}
+#setVersion{flex:1;font-size:12px;color:var(--mut);cursor:default;user-select:none;
+ font-variant-numeric:lining-nums tabular-nums}
+#setConfirm{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;
+ background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+ opacity:0;pointer-events:none;transition:opacity .3s ease}
+#setConfirm.on{opacity:1;pointer-events:auto}
+.set-confirm-card{width:min(380px,100%);border-radius:24px;padding:22px;text-align:center;
+ border:1px solid var(--edge);color:var(--tx);
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ box-shadow:0 24px 60px var(--sh);
+ transform:translateY(12px) scale(.98);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#setConfirm.on .set-confirm-card{transform:none}
+.set-confirm-card h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.set-confirm-card p{margin:0 0 16px;font-size:13.5px;color:var(--mut);line-height:1.55}
+.set-confirm-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#setToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:96;
+ transform:translate(-50%,16px);opacity:0;pointer-events:none;
+ padding:11px 18px;border-radius:999px;border:1px solid var(--edge);
+ background:var(--hover-bg);color:var(--hover-fg);font-size:13.5px;font-weight:600;
+ box-shadow:0 16px 40px var(--sh);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1);
+ max-width:calc(100vw - 32px);text-align:center}
+#setToast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:560px){
+ .set-row{flex-wrap:wrap}
+ .set-ctl{margin-left:auto}
+ .set-in.wide{width:min(200px,60vw)}
+ #setPanel{border-radius:22px}
+}
+</style>
 </head>
 <body>
 <div class="orb o1"></div><div class="orb o2"></div>
@@ -492,9 +696,10 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   <div class="vframes" id="vframes"><div class="vload" id="vload">Loading…</div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text">Complete the invoice for the day <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Complete the invoice for the day</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
 
-<div id="aioDock"><button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
+<div id="aioDock"><button type="button" id="settingsBtn" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="eh-badge" id="dockBadge" hidden></span></button>
+<button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
 <button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button></div>
 <div id="stickyNotes" aria-label="Sticky notes"></div>
 
@@ -509,17 +714,25 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   function tick(){
     var n=new Date(),h=n.getHours();
     $('greet').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
-    $('hm').textContent=String(h%12||12).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
-    $('sec').textContent=' '+String(n.getSeconds()).padStart(2,'0')+' '+(h<12?'AM':'PM');
+    var c24=window.AIO_SETTINGS&&AIO_SETTINGS.get('clock24');
+    $('hm').textContent=String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+    $('sec').textContent=' '+String(n.getSeconds()).padStart(2,'0')+(c24?'':' '+(h<12?'AM':'PM'));
+    $('hijri').style.display=(window.AIO_SETTINGS&&!AIO_SETTINGS.get('hijri'))?'none':'';
     $('date').textContent=n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     try{$('hijri').textContent=new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n)}catch(e){}
   }
   tick();setInterval(tick,1000);
   var tiles=document.querySelectorAll('.tile');
-  addEventListener('keydown',function(e){var i=+e.key-1;if(tiles[i])tiles[i].click()});
+  addEventListener('keydown',function(e){
+    if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+    var so=document.getElementById('setOverlay');
+    if(so&&so.classList.contains('on'))return;
+    var list=window.__aioVisibleTiles?window.__aioVisibleTiles():tiles;
+    var i=+e.key-1;if(list[i])list[i].click()});
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
     tiles.forEach(function(t){
       t.addEventListener('pointermove',function(e){
+        if(window.AIO_SETTINGS&&!AIO_SETTINGS.get('tilt')){t.style.transform='';return}
         var r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
         t.style.setProperty('--mx',(x*100)+'%');t.style.setProperty('--my',(y*100)+'%');
         t.style.transform='perspective(700px) rotateX('+((.5-y)*8)+'deg) rotateY('+((x-.5)*8)+'deg) translateY(-4px)';
@@ -591,7 +804,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   function fmt(d){var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     return String(d.getUTCDate()).padStart(2,'0')+'-'+M[d.getUTCMonth()]+'-'+d.getUTCFullYear()}
   function dismissed(){try{return JSON.parse(localStorage.getItem('aio-expiry-dismissed'))||[]}catch(e){return[]}}
-  var ehAnimating=false;
+  var ehAnimating=false,ehSessionMin=null;
   function render(animate){
     if(ehAnimating&&!animate)return;
     var rows;try{rows=JSON.parse(localStorage.getItem('aio-expiry-data-v1'))||null}catch(e){rows=null}
@@ -610,11 +823,12 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     var gone=dismissed(),items=[];
     rows.forEach(function(r){
       var parts=[],exp=parse(r.expiry),iq=parse(r.iqama);
+      var win=(window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30)||30;
       if(r.status==='Active'&&exp){var d=Math.round((exp-today)/86400000);
-        if(d>=0&&d<=30)parts.push({type:'Daman',date:exp,days:d})}
+        if(d>=0&&d<=win)parts.push({type:'Daman',date:exp,days:d})}
       if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'){
         var m=Math.round((iq-today)/86400000);
-        if(m>=0&&m<=30)parts.push({type:'Iqama',date:iq,days:m})}
+        if(m>=0&&m<=win)parts.push({type:'Iqama',date:iq,days:m})}
       if(!parts.length)return;
       parts.sort(function(a,b){return a.days-b.days});
       var key=(r.sponsor||'')+'|'+r.name+'|'+parts.map(function(x){
@@ -624,8 +838,12 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     });
     items.sort(function(a,b){return a.min-b.min});
     var minimized=false;try{minimized=localStorage.getItem('aio-expiry-min')==='1'}catch(e){}
+    var startMode=window.AIO_SETTINGS?AIO_SETTINGS.get('previewStart'):'remembered';
+    if(ehSessionMin!==null)minimized=ehSessionMin;
+    else if(startMode==='open')minimized=false;
+    else if(startMode==='minimized')minimized=true;
     if(!items.length){home.hidden=true;fab.hidden=true;return}
-    document.getElementById('expiryCount').textContent='\u00b7 '+items.length+' people within 30 days';
+    document.getElementById('expiryCount').textContent='\u00b7 '+items.length+' people within '+((window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30)||30)+' days';
     document.getElementById('expiryBadge').textContent=items.length;
     var shown=items.slice(0,12);
     document.getElementById('expiryBody').innerHTML=shown.map(function(it){
@@ -661,10 +879,12 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     }else{home.hidden=minimized;fab.hidden=false}
   }
   document.getElementById('expiryMin').addEventListener('click',function(){
+    ehSessionMin=true;
     try{localStorage.setItem('aio-expiry-min','1')}catch(e){}render('min')});
   fab.addEventListener('click',function(){
-    var minimized=false;try{minimized=localStorage.getItem('aio-expiry-min')==='1'}catch(e){}
-    try{localStorage.setItem('aio-expiry-min',minimized?'0':'1')}catch(e){}
+    var minimized=ehSessionMin!==null?ehSessionMin:home.hidden;
+    ehSessionMin=!minimized;
+    try{localStorage.setItem('aio-expiry-min',ehSessionMin?'1':'0')}catch(e){}
     render(minimized?'max':'min')});
   document.getElementById('expiryBody').addEventListener('click',function(e){
     var k=e.target.dataset&&e.target.dataset.dismiss;
@@ -682,6 +902,9 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
        e.key==='aio-expiry-dismissed')render()});
   addEventListener('focus',function(){render()});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
+  addEventListener('aio-settings-change',function(e){
+    if(!e.detail||!e.detail.key||e.detail.key==='previewDays'||e.detail.key==='previewStart'){
+      ehSessionMin=null;render()}});
   render();
 })();
 </script>
@@ -698,9 +921,15 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   var cover=document.getElementById('irCover');
   var rolled=false; /* X rolls it into the icon; a refresh unrolls it again */
   function setOpen(v){el.classList.toggle('open',v);cover.setAttribute('aria-expanded',v?'true':'false')}
+  function toMin(v,fb){var p=String(v||'').split(':');
+    var m=(+p[0])*60+(+p[1]||0);return isNaN(m)?fb:m}
   function check(){
-    var h=new Date().getHours();
-    var inWindow=h>=19&&h<22;
+    var st=window.AIO_SETTINGS?AIO_SETTINGS.all():{};
+    var msg=document.getElementById('irMsg');
+    if(msg)msg.textContent=st.invoiceMsg||'Complete the invoice for the day';
+    var now=new Date(),mins=now.getHours()*60+now.getMinutes();
+    var a=toMin(st.invoiceStart,19*60),b=toMin(st.invoiceEnd,22*60);
+    var inWindow=st.invoiceOn!==false&&(a<=b?(mins>=a&&mins<b):(mins>=a||mins<b));
     var show=TEST_PREVIEW||inWindow;
     el.classList.toggle('show',show);
     if(show&&!rolled){el.classList.remove('rolled');setOpen(true)} /* unrolls itself, stays open */
@@ -715,6 +944,8 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
     /* rolls into the icon at once, stays there; refresh unrolls it again */
   });
   check();
+  addEventListener('aio-settings-change',function(e){
+    if(!e.detail||!e.detail.key||/^invoice/.test(e.detail.key))check()});
   (function tick(){setTimeout(function(){check();tick()},60000-(Date.now()%60000)+200)})();
 })();
 </script>
@@ -779,6 +1010,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
    ta.value=n.text||'';ttl.textContent=title(n.text);
    function open(){clearTimeout(timer);el.classList.add('open')}
    function minimizeSoon(){clearTimeout(timer);timer=setTimeout(function(){
+     if(el.dataset.pinned==='1')return;
      if(!el.contains(document.activeElement)&&!el.matches(':hover'))
        el.classList.remove('open')},200)}
    el.addEventListener('mouseenter',open);
@@ -787,6 +1019,11 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
    el.addEventListener('focusout',minimizeSoon);
    el.querySelector('.sticky-head').addEventListener('click',function(e){
      if(e.target.closest('.sticky-x'))return;
+     if(window.AIO_SETTINGS&&AIO_SETTINGS.get('stickyOpen')==='pin'){
+       if(el.dataset.pinned==='1'){el.dataset.pinned='';el.classList.remove('open')}
+       else{el.dataset.pinned='1';open();ta.focus()}
+       return;
+     }
      if(el.classList.contains('open'))ta.focus()});
    ta.addEventListener('input',function(){n.text=ta.value;ttl.textContent=title(n.text);save()});
    el.querySelector('.sticky-x').addEventListener('click',function(){
@@ -826,12 +1063,488 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
  render(null);
 })();
 </script>
+<div id="setOverlay" role="dialog" aria-modal="true" aria-label="Settings">
+ <div id="setPanel">
+  <div class="set-head"><h2>Settings</h2>
+   <button type="button" class="set-x" id="setClose" aria-label="Close settings">×</button></div>
+  <div class="set-body">
+
+   <section class="set-sec"><h3>Appearance</h3>
+    <div class="set-row"><div class="set-lab">Default theme<small>Applies now, and on a fresh device</small></div>
+     <div class="set-ctl"><div class="set-seg" id="setTheme">
+      <button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button>
+     </div></div></div>
+    <div class="set-row"><div class="set-lab">Default palette</div>
+     <div class="set-ctl"><select class="set-sel" id="setPalette">
+      <option value="mono">Monochrome</option><option value="green">Green</option>
+      <option value="blue">Blue</option><option value="gold">Light Golden</option>
+      <option value="red">Red</option></select></div></div>
+    <div class="set-row"><div class="set-lab">Animations<small>Smooth transitions everywhere</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setAnim" role="switch" aria-label="Animations"></button></div></div>
+    <div class="set-row"><div class="set-lab">Tile 3D tilt<small>On hover, small cards only</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setTilt" role="switch" aria-label="Tile 3D tilt"></button></div></div>
+    <div class="set-row"><div class="set-lab">Clock format</div>
+     <div class="set-ctl"><div class="set-seg" id="setClock">
+      <button type="button" data-v="12">12-hour</button><button type="button" data-v="24">24-hour</button>
+     </div></div></div>
+    <div class="set-row"><div class="set-lab">Hijri date</div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setHijri" role="switch" aria-label="Hijri date"></button></div></div>
+   </section>
+
+   <section class="set-sec"><h3>Home screen</h3>
+    <div class="set-row"><div class="set-lab">Invoice reminder</div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setInvOn" role="switch" aria-label="Invoice reminder"></button></div></div>
+    <div class="set-row"><div class="set-lab">Reminder window</div>
+     <div class="set-ctl"><input type="time" class="set-in" id="setInvStart" aria-label="Reminder start">
+      <span aria-hidden="true">–</span>
+      <input type="time" class="set-in" id="setInvEnd" aria-label="Reminder end"></div></div>
+    <div class="set-row"><div class="set-lab">Reminder message</div>
+     <div class="set-ctl"><input type="text" class="set-in wide" id="setInvMsg" maxlength="80"></div></div>
+    <div class="set-row"><div class="set-lab">Expiring soon window</div>
+     <div class="set-ctl"><div class="set-seg" id="setPreviewDays">
+      <button type="button" data-v="7">7 days</button><button type="button" data-v="14">14 days</button>
+      <button type="button" data-v="30">30 days</button></div></div></div>
+    <div class="set-row"><div class="set-lab">Preview starts</div>
+     <div class="set-ctl"><select class="set-sel" id="setPreviewStart">
+      <option value="remembered">As left last time</option>
+      <option value="open">Open</option><option value="minimized">Minimized</option>
+     </select></div></div>
+    <div class="set-row"><div class="set-lab">Sticky paper colour<small>Theme tint strength</small></div>
+     <div class="set-ctl"><input type="range" class="set-range" id="setPaper" min="0" max="160" step="5">
+      <span class="set-val" id="setPaperVal">100%</span></div></div>
+    <div class="set-row"><div class="set-lab">Sticky notes open</div>
+     <div class="set-ctl"><div class="set-seg" id="setStickyOpen">
+      <button type="button" data-v="hover">On hover</button>
+      <button type="button" data-v="pin">Click to pin</button></div></div></div>
+    <div class="set-row"><div class="set-lab">Tiles<small>Reorder or hide · WiFi QR always last</small></div></div>
+    <div id="setTiles"></div>
+   </section>
+
+   <section class="set-sec"><h3>Tools</h3>
+    <div class="set-row"><div class="set-lab">Tenancy printer<small>Canon = original spacing · HP = adjusted</small></div>
+     <div class="set-ctl"><div class="set-seg" id="setPrinter">
+      <button type="button" data-v="canon">Canon</button><button type="button" data-v="hp">HP</button>
+     </div></div></div>
+    <div class="set-row"><div class="set-lab">Ask printer each export</div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setPrinterAsk" role="switch" aria-label="Ask printer each export"></button></div></div>
+    <div class="set-row"><div class="set-lab">Cash Memo handwriting</div>
+     <div class="set-ctl"><select class="set-sel" id="setMemoFont">
+      <option value="MemoHand|1">Caveat</option>
+      <option value="MemoHomemade|0.78">Homemade Apple</option>
+      <option value="MemoReenie|1.15">Reenie Beanie</option>
+      <option value="MemoAurore|0.92">La Belle Aurore</option>
+      <option value="MemoArchitects|0.85">Architects Daughter</option>
+     </select></div></div>
+    <div class="set-row"><div class="set-lab">Next memo number</div>
+     <div class="set-ctl"><input type="number" class="set-in num" id="setMemoNext" min="1" step="1">
+      <button type="button" class="set-btn" id="setMemoNextBtn">Set</button></div></div>
+    <div class="set-row"><div class="set-lab">Guest WiFi preset<small>Network name (SSID)</small></div>
+     <div class="set-ctl"><input type="text" class="set-in wide" id="setWifiSsid" autocomplete="off"
+      autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>
+    <div class="set-row"><div class="set-lab">Guest WiFi password<small>Leave blank to keep the current one</small></div>
+     <div class="set-ctl"><input type="password" class="set-in wide" id="setWifiPass"
+      placeholder="Unchanged" autocomplete="new-password"
+      autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="button" class="set-btn" id="setWifiSave">Save preset</button></div></div>
+   </section>
+
+   <section class="set-sec"><h3>Data</h3>
+    <div class="set-row"><div class="set-lab">Backup<small>Expiry list, sticky notes, memo number, settings &amp; theme — one file</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setBackup">Export backup</button></div></div>
+    <div class="set-row"><div class="set-lab">Restore<small>Replaces this browser's saved data</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setRestoreBtn">Import backup</button>
+      <input type="file" id="setRestoreFile" accept=".json,application/json" hidden></div></div>
+    <p class="set-note">The backup file contains your saved WiFi details — keep it private, like a key.</p>
+    <div class="set-row"><div class="set-lab">Clear sticky notes</div>
+     <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="sticky">Clear</button></div></div>
+    <div class="set-row"><div class="set-lab">Reset expiry list<small>Back to the original seeded people</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="expiry">Reset</button></div></div>
+    <div class="set-row"><div class="set-lab">Reset memo number<small>Next memo starts from a fresh random number</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="memo">Reset</button></div></div>
+    <div class="set-row"><div class="set-lab">Reset guest WiFi preset<small>Back to the office guest network</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="wifi">Reset</button></div></div>
+    <div class="set-row"><div class="set-lab">Reset tiles<small>All shown, original order</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="tiles">Reset</button></div></div>
+    <div class="set-row"><div class="set-lab">Reset all settings<small>Defaults everywhere · your data stays</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="settings">Reset</button></div></div>
+   </section>
+  </div>
+  <div class="set-foot"><span id="setVersion" title="All in One"></span>
+   <button type="button" class="set-btn" id="setDone">Done</button></div>
+ </div>
+</div>
+<div id="setConfirm" role="alertdialog" aria-modal="true" aria-label="Confirm">
+ <div class="set-confirm-card"><h3 id="setConfirmTitle">Are you sure?</h3>
+  <p id="setConfirmText"></p>
+  <div class="set-confirm-row">
+   <button type="button" class="set-btn" id="setConfirmNo">Cancel</button>
+   <button type="button" class="set-btn danger" id="setConfirmYes">Yes, do it</button>
+  </div></div>
+</div>
+<div id="setToast" role="status"></div>
+<script>
+/* settings panel: gear in the dock, grouped controls, backup/restore.
+   Every control writes through AIO_SETTINGS and applies immediately. */
+(function(){
+ var S=window.AIO_SETTINGS;if(!S)return;
+ var $=function(i){return document.getElementById(i)};
+ var overlay=$('setOverlay'),toastEl=$('setToast'),toastT=null;
+ function toast(m){toastEl.textContent=m;toastEl.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('on')},2400)}
+ /* ---- confirm dialog ---- */
+ var confirmCb=null;
+ function confirmBox(title,text,cb){
+  $('setConfirmTitle').textContent=title;$('setConfirmText').textContent=text;
+  confirmCb=cb;$('setConfirm').classList.add('on');
+ }
+ function closeConfirm(){$('setConfirm').classList.remove('on');confirmCb=null}
+ $('setConfirmNo').addEventListener('click',closeConfirm);
+ $('setConfirm').addEventListener('click',function(e){if(e.target===this)closeConfirm()});
+ $('setConfirmYes').addEventListener('click',function(){
+  var cb=confirmCb;closeConfirm();if(cb)cb()});
+
+ /* ---- tiles: identity, order, hidden (WiFi QR always last) ---- */
+ var FILE2ID={'daman-filler.html':'daman-filler',
+  'daman-submission-generator.html':'daman-submission',
+  'tenancy-contract-filler.html':'tenancy','cv-creator.html':'cv-creator',
+  'expiry-reminder.html':'expiry-reminder','cash-memo.html':'cash-memo',
+  'wifi-qr.html':'wifi-qr'};
+ var tileEls=[].slice.call(document.querySelectorAll('.tiles .tile'));
+ tileEls.forEach(function(t){
+  var id=t.getAttribute('data-tool')||FILE2ID[(t.getAttribute('href')||'').split('/').pop()]||'';
+  t.dataset.tileId=id;
+ });
+ var DEFAULT_ORDER=tileEls.map(function(t){return t.dataset.tileId});
+ function tileName(t){var el=t.querySelector('.tl');
+  return el?el.childNodes[0].textContent.trim():t.dataset.tileId}
+ function effectiveOrder(){
+  var saved=(S.get('tilesOrder')||[]).filter(function(id){return DEFAULT_ORDER.indexOf(id)>=0});
+  var rest=DEFAULT_ORDER.filter(function(id){return saved.indexOf(id)<0});
+  var order=saved.concat(rest).filter(function(id){return id!=='wifi-qr'});
+  order.push('wifi-qr'); /* WiFi QR always last, enforced */
+  return order;
+ }
+ function applyTiles(){
+  var order=effectiveOrder(),hidden=S.get('tilesHidden')||[],visible=0;
+  tileEls.forEach(function(t){
+   var id=t.dataset.tileId;
+   t.style.order=order.indexOf(id);
+   var hide=hidden.indexOf(id)>=0;
+   t.classList.toggle('tile-hidden',hide);
+   if(!hide)visible++;
+  });
+  var sub=document.querySelector('.sub');
+  if(sub)sub.textContent=visible>1?'Your tools, one place. Press 1–'+visible+' to open.'
+   :visible===1?'Your tools, one place. Press 1 to open.'
+   :'Your tools, one place. All tiles are hidden in Settings.';
+ }
+ window.__aioVisibleTiles=function(){
+  var order=effectiveOrder(),hidden=S.get('tilesHidden')||[];
+  return order.filter(function(id){return hidden.indexOf(id)<0})
+   .map(function(id){return tileEls.filter(function(t){return t.dataset.tileId===id})[0]})
+   .filter(Boolean);
+ };
+ function renderTileRows(){
+  var order=effectiveOrder(),hidden=S.get('tilesHidden')||[],box=$('setTiles');
+  box.innerHTML='';
+  order.forEach(function(id,idx){
+   var t=tileEls.filter(function(x){return x.dataset.tileId===id})[0];
+   if(!t)return;
+   var row=document.createElement('div');row.className='set-tile-row';
+   var isWifi=id==='wifi-qr',isHidden=hidden.indexOf(id)>=0;
+   row.innerHTML='<span class="set-tile-name"></span>'
+    +'<button type="button" class="set-mini" data-act="up" aria-label="Move up">↑</button>'
+    +'<button type="button" class="set-mini" data-act="down" aria-label="Move down">↓</button>'
+    +'<button type="button" class="set-mini" data-act="hide" aria-label="Show or hide"></button>';
+   row.querySelector('.set-tile-name').innerHTML='';
+   row.querySelector('.set-tile-name').textContent=tileName(t);
+   if(isWifi){var sm=document.createElement('small');sm.textContent=' · always last';
+    row.querySelector('.set-tile-name').appendChild(sm)}
+   var up=row.querySelector('[data-act="up"]'),down=row.querySelector('[data-act="down"]'),
+       hideBtn=row.querySelector('[data-act="hide"]');
+   up.disabled=isWifi||idx===0;
+   down.disabled=isWifi||idx>=order.length-2;
+   hideBtn.textContent=isHidden?'○':'●';
+   hideBtn.title=isHidden?'Show tile':'Hide tile';
+   up.addEventListener('click',function(){moveTile(id,-1)});
+   down.addEventListener('click',function(){moveTile(id,1)});
+   hideBtn.addEventListener('click',function(){
+    var h=(S.get('tilesHidden')||[]).slice(),i=h.indexOf(id);
+    if(i>=0)h.splice(i,1);else h.push(id);
+    S.set('tilesHidden',h);applyTiles();renderTileRows();
+   });
+   box.appendChild(row);
+  });
+ }
+ function moveTile(id,dir){
+  var order=effectiveOrder(),i=order.indexOf(id),j=i+dir;
+  if(i<0||j<0||j>=order.length||order[j]==='wifi-qr')return;
+  var tmp=order[i];order[i]=order[j];order[j]=tmp;
+  S.set('tilesOrder',order);applyTiles();renderTileRows();
+ }
+
+ /* ---- paper colour strength ---- */
+ function applyPaper(){
+  var v=+S.get('stickyPaper');if(isNaN(v))v=100;
+  var root=document.documentElement;
+  root.style.setProperty('--paper-mix-l',Math.min(70,Math.round(28*v/100)));
+  root.style.setProperty('--paper-mix-d',Math.min(75,Math.round(32*v/100)));
+  $('setPaperVal').textContent=v+'%';
+ }
+ function applyAnim(){
+  document.documentElement.classList.toggle('aio-no-anim',!S.get('animations'));
+ }
+
+ /* ---- generic control binders ---- */
+ function seg(id,key,cast,after){
+  var box=$(id);
+  function paint(){var v=String(S.get(key));
+   box.querySelectorAll('button').forEach(function(b){
+    b.classList.toggle('sel',b.dataset.v===v)})}
+  box.querySelectorAll('button').forEach(function(b){
+   b.addEventListener('click',function(){
+    S.set(key,cast?cast(b.dataset.v):b.dataset.v);paint();
+    if(after)after(b.dataset.v);
+   })});
+  return paint;
+ }
+ function sw(id,key,after){
+  var el=$(id);
+  function paint(){el.setAttribute('aria-checked',S.get(key)?'true':'false')}
+  el.addEventListener('click',function(){
+   S.set(key,!S.get(key));paint();if(after)after(S.get(key))});
+  return paint;
+ }
+ var painters=[];
+ painters.push(seg('setTheme','theme',null,function(v){
+  if(window.__aioSetMode)window.__aioSetMode(v);
+  else{try{localStorage.setItem('aio-mode',v)}catch(e){}
+   document.documentElement.setAttribute('data-theme',v)}
+ }));
+ painters.push(seg('setClock','clock24',function(v){return v==='24'}));
+ /* clock seg stores boolean; paint by boolean string */
+ (function(){var box=$('setClock');
+  painters[painters.length-1]=function(){
+   box.querySelectorAll('button').forEach(function(b){
+    b.classList.toggle('sel',(b.dataset.v==='24')===!!S.get('clock24'))})};
+ })();
+ painters.push(seg('setPreviewDays','previewDays',function(v){return +v}));
+ painters.push(seg('setStickyOpen','stickyOpen'));
+ painters.push(seg('setPrinter','printer',null,function(v){
+  try{localStorage.setItem('tf-printer',v)}catch(e){}}));
+ painters.push(sw('setAnim','animations',applyAnim));
+ painters.push(sw('setTilt','tilt',function(on){
+  if(!on)tileEls.forEach(function(t){t.style.transform=''})}));
+ painters.push(sw('setHijri','hijri'));
+ painters.push(sw('setInvOn','invoiceOn'));
+ painters.push(sw('setPrinterAsk','printerAsk'));
+
+ function refresh(){
+  /* theme/palette changed with the top switch (or inside a tool) are the
+     current choice — Settings must show those, not a stale default */
+  try{
+   var m=localStorage.getItem('aio-mode'),p=localStorage.getItem('aio-palette'),sync={};
+   if((m==='dark'||m==='light')&&m!==S.get('theme'))sync.theme=m;
+   if(['mono','green','blue','gold','red'].indexOf(p)>=0&&p!==S.get('palette'))sync.palette=p;
+   if(Object.keys(sync).length)S.setMany(sync);
+  }catch(e){}
+  painters.forEach(function(p){p()});
+  $('setPalette').value=S.get('palette');
+  $('setInvStart').value=S.get('invoiceStart');
+  $('setInvEnd').value=S.get('invoiceEnd');
+  $('setInvMsg').value=S.get('invoiceMsg');
+  $('setPreviewStart').value=S.get('previewStart');
+  $('setPaper').value=S.get('stickyPaper');applyPaper();
+  $('setMemoFont').value=S.get('memoFont')+'|'+S.get('memoFontScale');
+  var nxt='';try{nxt=localStorage.getItem('aio-memo-next')||''}catch(e){}
+  $('setMemoNext').value=nxt;
+  $('setMemoNext').placeholder=nxt?'':'Random on first memo';
+  $('setWifiSsid').value=S.get('wifiSsid');
+  $('setWifiPass').value='';
+  renderTileRows();
+ }
+ $('setPalette').addEventListener('change',function(){
+  S.set('palette',this.value);
+  if(window.__aioSetPalette)window.__aioSetPalette(this.value);
+  else{try{localStorage.setItem('aio-palette',this.value)}catch(e){}
+   document.documentElement.setAttribute('data-palette',this.value)}
+ });
+ $('setInvStart').addEventListener('change',function(){if(this.value)S.set('invoiceStart',this.value)});
+ $('setInvEnd').addEventListener('change',function(){if(this.value)S.set('invoiceEnd',this.value)});
+ $('setInvMsg').addEventListener('input',function(){S.set('invoiceMsg',this.value)});
+ $('setPreviewStart').addEventListener('change',function(){S.set('previewStart',this.value)});
+ $('setPaper').addEventListener('input',function(){
+  S.set('stickyPaper',+this.value);applyPaper()});
+ $('setMemoFont').addEventListener('change',function(){
+  var p=this.value.split('|');
+  S.setMany({memoFont:p[0],memoFontScale:p[1]||'1'});
+  try{localStorage.setItem('aio-memo-font',JSON.stringify({n:p[0],s:p[1]||'1'}))}catch(e){}
+  toast('Cash Memo handwriting updated');
+ });
+ $('setMemoNextBtn').addEventListener('click',function(){
+  var n=parseInt($('setMemoNext').value,10);
+  if(isNaN(n)||n<1){toast('Enter a memo number first');return}
+  try{localStorage.setItem('aio-memo-next',String(n))}catch(e){}
+  toast('Next memo will be No. '+n);
+ });
+ $('setWifiSave').addEventListener('click',function(){
+  var ssid=$('setWifiSsid').value.trim(),pass=$('setWifiPass').value;
+  if(!ssid){toast('Enter the network name first');return}
+  var obj={wifiSsid:ssid};
+  if(pass)obj.wifiPass=pass;
+  S.setMany(obj);
+  /* let the new preset win once over a remembered network */
+  try{localStorage.removeItem('wq-preset-v1')}catch(e){}
+  $('setWifiPass').value='';
+  toast('Guest WiFi preset saved');
+ });
+
+ /* ---- backup / restore ---- */
+ var KEY_RE=/^(aio-|tf-|wq-|daman-|dsg-|cvtheme$)/;
+ function collectKeys(){
+  var out=[];
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+   if(k&&KEY_RE.test(k))out.push(k)}}catch(e){}
+  return out.sort();
+ }
+ $('setBackup').addEventListener('click',function(){
+  var data={};
+  collectKeys().forEach(function(k){
+   try{data[k]=localStorage.getItem(k)}catch(e){}});
+  var payload={app:'All in One',version:window.AIO_VERSION,
+   exportedAt:new Date().toISOString(),data:data};
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='all-in-one-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast('Backup exported ('+Object.keys(data).length+' items)');
+ });
+ $('setRestoreBtn').addEventListener('click',function(){$('setRestoreFile').click()});
+ $('setRestoreFile').addEventListener('change',function(){
+  var f=this.files&&this.files[0];this.value='';
+  if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+   var payload=null;
+   try{payload=JSON.parse(String(reader.result||''))}catch(e){}
+   if(!payload||payload.app!=='All in One'||!payload.data||
+      typeof payload.data!=='object'){
+    toast('That file is not an All in One backup');return}
+   var keys=Object.keys(payload.data).filter(function(k){return KEY_RE.test(k)});
+   confirmBox('Restore backup?',
+    'This replaces this browser\u2019s saved All in One data ('+keys.length+
+    ' items from '+(payload.exportedAt?String(payload.exportedAt).slice(0,10):'the backup')+
+    '). The page will reload.',
+    function(){
+     collectKeys().forEach(function(k){
+      try{localStorage.removeItem(k)}catch(e){}});
+     keys.forEach(function(k){
+      try{localStorage.setItem(k,String(payload.data[k]))}catch(e){}});
+     location.reload();
+    });
+  };
+  reader.readAsText(f);
+ });
+
+ /* ---- resets ---- */
+ function fireStorage(key,newValue){
+  try{dispatchEvent(new StorageEvent('storage',{key:key,newValue:newValue}))}catch(e){}
+ }
+ var RESETS={
+  sticky:['Clear sticky notes?','All sticky notes on this device will be deleted.',function(){
+   try{localStorage.removeItem('aio-sticky-notes')}catch(e){}
+   fireStorage('aio-sticky-notes','[]');toast('Sticky notes cleared')}],
+  expiry:['Reset expiry list?','Your expiry edits on this device will be replaced by the original seeded people.',function(){
+   ['aio-expiry-data-v1','aio-expiry-dismissed','aio-expiry-seed-merged','aio-expiry-min']
+    .forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
+   fireStorage('aio-expiry-data-v1',null);toast('Expiry list reset to seed')}],
+  memo:['Reset memo number?','The next Cash Memo will start from a fresh random number.',function(){
+   try{localStorage.removeItem('aio-memo-next')}catch(e){}
+   refresh();toast('Memo number reset')}],
+  wifi:['Reset guest WiFi preset?','Back to the office guest network; the remembered network on this device is cleared too.',function(){
+   S.setMany({wifiSsid:S.defaults.wifiSsid,wifiPass:''});
+   try{localStorage.removeItem('wq-saved');localStorage.removeItem('wq-preset-v1')}catch(e){}
+   refresh();toast('Guest WiFi preset reset')}],
+  tiles:['Reset tiles?','All tiles shown again, in the original order (WiFi QR last).',function(){
+   S.setMany({tilesHidden:[],tilesOrder:[]});
+   applyTiles();renderTileRows();toast('Tiles reset')}],
+  settings:['Reset all settings?','Every setting goes back to its default. Your expiry list, notes and memo number stay.',function(){
+   S.reset();
+   try{localStorage.setItem('tf-printer','canon')}catch(e){}
+   try{localStorage.setItem('aio-memo-font',JSON.stringify({n:'MemoHand',s:'1'}))}catch(e){}
+   if(window.__aioSetMode)window.__aioSetMode('dark');
+   if(window.__aioSetPalette)window.__aioSetPalette('mono');
+   applyAnim();applyTiles();refresh();toast('Settings reset to defaults')}]
+ };
+ document.querySelectorAll('[data-reset]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var r=RESETS[b.dataset.reset];if(r)confirmBox(r[0],r[1],r[2])});
+ });
+
+ /* ---- open / close ---- */
+ function open(){refresh();overlay.classList.add('on');
+  document.body.style.overflow='hidden';
+  setTimeout(function(){$('setClose').focus()},60)}
+ function close(){overlay.classList.remove('on');
+  document.body.style.overflow=''}
+ $('settingsBtn').addEventListener('click',open);
+
+/* dock capsule: tap expands on touch, second tap opens settings;
+   combined badge on the gear while collapsed */
+(function(){
+ var dock=document.getElementById('aioDock'),gear=document.getElementById('settingsBtn');
+ var badge=document.getElementById('dockBadge');
+ function syncBadge(){
+  var total=0;
+  ['stickyBadge','expiryBadge'].forEach(function(id){
+   var b=document.getElementById(id);
+   if(b&&!b.hidden)total+=parseInt(b.textContent,10)||0});
+  /* only write on change: writing unconditionally re-triggers the
+     observer below (badge lives inside dock) -> infinite loop freeze */
+  if(badge.hidden===!total&&badge.textContent===String(total))return;
+  badge.hidden=!total;badge.textContent=total;
+ }
+ syncBadge();setInterval(syncBadge,1000);
+ gear.addEventListener('click',function(e){
+  if(matchMedia('(hover:none)').matches&&!dock.classList.contains('open')){
+   e.stopImmediatePropagation();e.preventDefault();
+   dock.classList.add('open');gear.setAttribute('aria-expanded','true');
+  }
+ },true);
+ document.addEventListener('click',function(e){
+  if(!dock.contains(e.target)){dock.classList.remove('open');gear.setAttribute('aria-expanded','false')}
+ });
+ dock.addEventListener('mouseenter',function(){gear.setAttribute('aria-expanded','true')});
+ dock.addEventListener('mouseleave',function(){
+  dock.classList.remove('open');gear.setAttribute('aria-expanded','false')});
+})();
+
+ $('setClose').addEventListener('click',close);
+ $('setDone').addEventListener('click',close);
+ overlay.addEventListener('click',function(e){if(e.target===overlay)close()});
+ addEventListener('keydown',function(e){
+  if(e.key==='Escape'){if($('setConfirm').classList.contains('on'))closeConfirm();
+   else if(overlay.classList.contains('on'))close()}});
+ /* version easter egg */
+ $('setVersion').textContent='All in One · Version '+window.AIO_VERSION;
+ var taps=0;
+ $('setVersion').addEventListener('click',function(){
+  if(++taps>=7){taps=0;toast('Version 1 final is safely snapshotted ✦')}});
+ /* another tab changed settings: reflect here */
+ addEventListener('storage',function(e){
+  if(e.key==='aio-settings'){applyAnim();applyTiles();applyPaper();
+   if(overlay.classList.contains('on'))refresh()}});
+ applyAnim();applyTiles();applyPaper();
+})();
+</script>
 <script>
 window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=0775b422d90a");
+    var r=await fetch(n+"?v=1bb367b2863e");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
