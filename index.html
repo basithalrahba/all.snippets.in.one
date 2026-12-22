@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='2.0.2';
+window.AIO_VERSION='2.1.0';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',animations:true,tilt:true,
@@ -551,6 +551,26 @@ transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
 border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
 transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1);vertical-align:2px}
 .set-tiles-head.open .set-chev{transform:rotate(45deg)}
+
+#setStickyHist{display:grid;grid-template-rows:0fr;opacity:0;
+transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
+#setStickyHist.open{grid-template-rows:1fr;opacity:1}
+#setStickyHist>div{overflow:hidden;min-height:0}
+.hist-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--edge)}
+.hist-txt{flex:1;min-width:0;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.hist-txt small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+
+#setResetWrap{display:grid;grid-template-rows:0fr;opacity:0;
+transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
+#setResetWrap.open{grid-template-rows:1fr;opacity:1}
+#setResetWrap>div{overflow:hidden;min-height:0}
+.set-reset-head{cursor:pointer;user-select:none}
+.set-reset-head .set-chev{flex:none;width:8px;height:8px;margin-right:4px;
+border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
+transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.set-reset-head.open .set-chev{transform:rotate(45deg)}
+
+
 /* sliding pill for segmented buttons */
 .set-seg{position:relative}
 .set-seg-thumb{position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:999px;
@@ -596,6 +616,12 @@ left:50%;transform:translateX(-50%)}
 #aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{
 transform:translateX(-50%)}
 #aioDock:hover #stickyBtn:hover,#aioDock:hover #expiryFab:hover{transform:translate(-50%,0)}
+
+/* bell pop animation must not override capsule centring */
+#aioDock #expiryFab{animation:none!important}
+#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),
+#aioDock.open #expiryFab:not([hidden]){transform:translate(-50%,0)!important}
+
 
 
 
@@ -1097,7 +1123,16 @@ transform:translateX(-50%)}
    ta.addEventListener('input',function(){n.text=ta.value;ttl.textContent=title(n.text);save()});
    el.querySelector('.sticky-x').addEventListener('click',function(){
      el.style.opacity='0';el.style.transform='translateY(10px) scale(.96)';
-     setTimeout(function(){notes=notes.filter(function(x){return x.id!==n.id});save();render()},110)});
+     setTimeout(function(){
+      /* closed notes go to history (Settings > Home) so an accidental
+         close can be restored; empty notes are not kept */
+      if((n.text||'').trim()){
+       try{var hist=JSON.parse(localStorage.getItem('aio-sticky-history')||'[]');
+        if(!Array.isArray(hist))hist=[];
+        hist.unshift({id:n.id,text:n.text,ts:n.ts,closed:Date.now()});
+        localStorage.setItem('aio-sticky-history',JSON.stringify(hist.slice(0,50)));
+       }catch(e){}}
+      notes=notes.filter(function(x){return x.id!==n.id});save();render()},110)});
    box.appendChild(el);
    if(n.id===focusId)setTimeout(function(){ta.focus();
      if(sel)try{ta.setSelectionRange(sel[0],sel[1])}catch(e){}},60);
@@ -1185,6 +1220,9 @@ transform:translateX(-50%)}
      <div class="set-ctl"><div class="set-seg" id="setStickyOpen">
       <button type="button" data-v="hover">On hover</button>
       <button type="button" data-v="pin">Click to pin</button></div></div></div>
+    <div class="set-row"><div class="set-lab">Sticky note history<small>Closed notes, kept on this device</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setStickyHistBtn">Show history</button></div></div>
+    <div id="setStickyHist"></div>
     <div class="set-row"><div class="set-lab">Tiles<small>Reorder or hide · WiFi QR always last</small></div></div>
     <div id="setTiles"></div>
    </section>
@@ -1224,6 +1262,11 @@ transform:translateX(-50%)}
      <div class="set-ctl"><button type="button" class="set-btn" id="setRestoreBtn">Import backup</button>
       <input type="file" id="setRestoreFile" accept=".json,application/json" hidden></div></div>
     <p class="set-note">The backup file contains your saved WiFi details — keep it private, like a key.</p>
+    <div class="set-row set-reset-head" id="setResetHead" role="button" tabindex="0" aria-expanded="false"><div class="set-lab">Reset<small>Clear or reset individual things</small></div><span class="set-chev"></span></div>
+    <div id="setResetWrap"><div>
+    <p class="set-note" style="color:#f87171">Warning: resets take effect immediately and cannot be undone. The reset buttons stay locked until you activate them.</p>
+    <div class="set-row"><div class="set-lab">Activate reset buttons<small>Unlocks the resets below</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setEnableResets">Activate</button></div></div>
     <div class="set-row"><div class="set-lab">Clear sticky notes</div>
      <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="sticky">Clear</button></div></div>
     <div class="set-row"><div class="set-lab">Reset expiry list<small>Back to the original seeded people</small></div>
@@ -1236,6 +1279,7 @@ transform:translateX(-50%)}
      <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="tiles">Reset</button></div></div>
     <div class="set-row"><div class="set-lab">Reset all settings<small>Defaults everywhere · your data stays</small></div>
      <div class="set-ctl"><button type="button" class="set-btn danger" data-reset="settings">Reset</button></div></div>
+    </div></div>
    </section>
   </div>
   <div class="set-foot"><span id="setVersion" title="All in One"></span>
@@ -1683,6 +1727,110 @@ transform:translateX(-50%)}
   setTimeout(placeThumbs,80);setTimeout(placeThumbs,380)});
  addEventListener('resize',placeThumbs);
  placeThumbs();
+})();
+</script>
+
+<script>
+/* sticky note history (v2.1.0): restore / delete closed notes */
+(function(){
+ var btn=document.getElementById('setStickyHistBtn'),
+     box=document.getElementById('setStickyHist');
+ if(!btn||!box)return;
+ function load(){try{var h=JSON.parse(localStorage.getItem('aio-sticky-history')||'[]');
+  return Array.isArray(h)?h:[]}catch(e){return[]}}
+ function store(h){try{localStorage.setItem('aio-sticky-history',JSON.stringify(h))}catch(e){}}
+ function renderHist(){
+  var hist=load();box.innerHTML='';
+  var inner=document.createElement('div');box.appendChild(inner);
+  if(!hist.length){
+   inner.innerHTML='<p class="set-note">No closed notes yet. When you close a sticky note with its \u00d7, it lands here so you can bring it back.</p>';
+   return}
+  hist.forEach(function(h,i){
+   var row=document.createElement('div');row.className='hist-row';
+   var txt=document.createElement('div');txt.className='hist-txt';
+   txt.textContent=h.text;
+   var when=document.createElement('small');
+   when.textContent='Closed '+new Date(h.closed||h.ts).toLocaleDateString()+' '+
+    new Date(h.closed||h.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+   txt.appendChild(when);row.appendChild(txt);
+   var restore=document.createElement('button');
+   restore.type='button';restore.className='set-btn';restore.textContent='Restore';
+   restore.addEventListener('click',function(){
+    var notes=[];try{notes=JSON.parse(localStorage.getItem('aio-sticky-notes')||'[]')}catch(e){}
+    if(!Array.isArray(notes))notes=[];
+    notes.push({id:Date.now()+''+Math.floor(Math.random()*999),text:h.text,ts:Date.now()});
+    try{localStorage.setItem('aio-sticky-notes',JSON.stringify(notes))}catch(e){}
+    dispatchEvent(new StorageEvent('storage',{key:'aio-sticky-notes',
+     newValue:JSON.stringify(notes)}));
+    var cur=load();cur.splice(i,1);store(cur);renderHist();
+   });
+   var del=document.createElement('button');
+   del.type='button';del.className='set-mini';del.textContent='\u00d7';
+   del.title='Delete from history';del.setAttribute('aria-label','Delete from history');
+   del.addEventListener('click',function(){
+    var cur=load();cur.splice(i,1);store(cur);renderHist()});
+   row.appendChild(restore);row.appendChild(del);inner.appendChild(row);
+  });
+  var clear=document.createElement('button');
+  clear.type='button';clear.className='set-btn danger';clear.textContent='Clear history';
+  clear.style.margin='10px 0 4px';
+  clear.addEventListener('click',function(){store([]);renderHist()});
+  inner.appendChild(clear);
+ }
+ btn.addEventListener('click',function(){
+  var open=box.classList.toggle('open');
+  btn.textContent=open?'Hide history':'Show history';
+  if(open)renderHist();
+ });
+})();
+</script>
+
+<script>
+/* Reset subsection collapse (v2.1.0) */
+(function(){
+ var head=document.getElementById('setResetHead'),
+     wrap=document.getElementById('setResetWrap');
+ if(!head||!wrap)return;
+ function toggle(){
+  var open=wrap.classList.toggle('open');
+  head.classList.toggle('open',open);
+  head.setAttribute('aria-expanded',String(open));
+ }
+ head.addEventListener('click',toggle);
+ head.addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+})();
+</script>
+
+<script>
+/* Reset lock (v2.1.0): reset buttons disabled until activated;
+   they lock again after any reset is used */
+(function(){
+ var btn=document.getElementById('setEnableResets');
+ var resets=document.querySelectorAll('[data-reset]');
+ function lock(on){
+  resets.forEach(function(b){b.disabled=!on;
+   b.style.opacity=on?'':'0.35';b.style.pointerEvents=on?'':'none'});
+  if(btn)btn.textContent=on?'Deactivate':'Activate';
+ }
+ lock(false);
+ var pending=false;
+ if(btn)btn.addEventListener('click',function(){
+  if(btn.textContent!=='Activate'){lock(false);return}
+  /* warning popup before unlocking */
+  pending=true;
+  document.getElementById('setConfirmTitle').textContent='Activate reset buttons?';
+  document.getElementById('setConfirmText').textContent=
+   'Warning: this unlocks all reset buttons. Resets take effect immediately and cannot be undone. Only continue if you really mean to reset something.';
+  document.getElementById('setConfirm').classList.add('on');
+ });
+ var yes=document.getElementById('setConfirmYes'),
+     no=document.getElementById('setConfirmNo');
+ if(yes)yes.addEventListener('click',function(){
+  if(pending){pending=false;lock(true)}});
+ if(no)no.addEventListener('click',function(){pending=false});
+ resets.forEach(function(b){
+  b.addEventListener('click',function(){setTimeout(function(){lock(false)},50)})});
 })();
 </script>
 <script>
