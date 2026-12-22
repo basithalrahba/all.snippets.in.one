@@ -323,20 +323,21 @@ color:var(--tx);background:var(--field);border:1px solid var(--edge);border-radi
 @media(max-width:640px){.sticky{width:min(248px,72vw)}}
 
 /* sticky notes look like paper; tint follows the working theme */
-.sticky{--paper:color-mix(in srgb,var(--btn-bg) 16%,#fff6d8);--paper-ink:#2b2b26;
-background:linear-gradient(175deg,var(--paper),color-mix(in srgb,var(--paper) 82%,#d8c98f));
+.sticky{--paper:color-mix(in srgb,var(--btn-bg) 28%,#ffec8a);--paper-ink:#2b2b26;
+background:linear-gradient(175deg,var(--paper),color-mix(in srgb,var(--paper) 78%,#e8c93f));
 color:var(--paper-ink);border:none;border-radius:3px 3px 14px 3px;transform:rotate(-1.1deg);
 box-shadow:0 16px 30px -8px rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.25)}
 .sticky:nth-child(even){transform:rotate(.9deg)}
 .sticky:hover,.sticky.open{transform:rotate(0deg) translateY(-2px)}
 .sticky::before{content:"";position:absolute;top:-11px;left:50%;transform:translateX(-50%) rotate(-2deg);
-width:74px;height:22px;background:color-mix(in srgb,var(--btn-bg) 28%,rgba(255,255,255,.55));
+width:74px;height:22px;background:color-mix(in srgb,var(--btn-bg) 45%,rgba(255,255,255,.55));
 border-left:1px dashed rgba(0,0,0,.12);border-right:1px dashed rgba(0,0,0,.12);
 box-shadow:0 2px 5px rgba(0,0,0,.18);opacity:.9;pointer-events:none}
 .sticky::after{content:"";position:absolute;right:0;bottom:0;width:20px;height:20px;
 background:linear-gradient(315deg,transparent 49%,rgba(0,0,0,.16) 50%,color-mix(in srgb,var(--paper) 70%,#fff) 52%);
 border-radius:0 0 14px 0;pointer-events:none}
-:root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-bg) 22%,#3a3627);--paper-ink:#f3ecd8}
+:root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-bg) 32%,#6e5c1d);--paper-ink:#fff6d8;
+background:linear-gradient(175deg,var(--paper),color-mix(in srgb,var(--paper) 80%,#4a3e12))}
 .sticky .sticky-dot{background:var(--paper-ink)}
 .sticky .sticky-x{border-color:rgba(0,0,0,.25);color:var(--paper-ink)}
 :root[data-theme="dark"] .sticky .sticky-x{border-color:rgba(255,255,255,.35)}
@@ -766,7 +767,7 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
   box.innerHTML='';
   notes.forEach(function(n){
    var el=document.createElement('div');
-   el.className='sticky'+((n.id===focusId||openIds[n.id])?' open':'')+(n.id===newId?' new':'');
+   el.className='sticky'+(n.id===focusId?' open':'')+(n.id===newId?' new':'');
    el.dataset.id=n.id;
    var when=new Date(n.ts);
    el.innerHTML='<div class="sticky-head"><span class="sticky-dot"></span>'
@@ -779,14 +780,14 @@ html[data-theme="dark"] .aio-sw #theme:hover .moon,body.dark .aio-sw #theme:hove
    function open(){clearTimeout(timer);el.classList.add('open')}
    function minimizeSoon(){clearTimeout(timer);timer=setTimeout(function(){
      if(!el.contains(document.activeElement)&&!el.matches(':hover'))
-       el.classList.remove('open')},1500)}
+       el.classList.remove('open')},200)}
    el.addEventListener('mouseenter',open);
    el.addEventListener('mouseleave',minimizeSoon);
    el.addEventListener('focusin',open);
    el.addEventListener('focusout',minimizeSoon);
    el.querySelector('.sticky-head').addEventListener('click',function(e){
      if(e.target.closest('.sticky-x'))return;
-     el.classList.toggle('open');if(el.classList.contains('open'))ta.focus()});
+     if(el.classList.contains('open'))ta.focus()});
    ta.addEventListener('input',function(){n.text=ta.value;ttl.textContent=title(n.text);save()});
    el.querySelector('.sticky-x').addEventListener('click',function(){
      el.style.opacity='0';el.style.transform='translateY(10px) scale(.96)';
