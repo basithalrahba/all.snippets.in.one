@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.4.1.3';
+window.AIO_VERSION='3.4.2.1';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -369,7 +369,7 @@ box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
 overflow:hidden;max-width:44px;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s;
 opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden}
 #invoiceReminder.show{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s}
-#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(420px,calc(100vw - 28px))}
+#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(560px,calc(100vw - 28px))}
 #invoiceReminder .ir-cover{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;padding:0;font:inherit}
 #invoiceReminder .ir-cover svg{width:22px;height:22px}
 #invoiceReminder .ir-text{white-space:nowrap;font-size:13px;font-weight:600;padding-right:6px;
@@ -381,10 +381,19 @@ border:1px solid var(--edge);background:var(--card1);color:var(--mut);cursor:poi
 font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,background .2s,color .2s;padding:0}
 #invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x,#invoiceReminder:focus-within .ir-x{opacity:1}
 #invoiceReminder .ir-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-open{flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;
+margin:0 6px 0 2px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);
+background:var(--card1);color:var(--tx);cursor:pointer;text-decoration:none;white-space:nowrap;
+font-size:12px;font-weight:600;line-height:1;opacity:0;
+transition:opacity .25s ease .08s,background .2s,color .2s,transform .2s}
+#invoiceReminder:hover .ir-open,#invoiceReminder.open .ir-open,#invoiceReminder:focus-within .ir-open{opacity:1}
+#invoiceReminder .ir-open:hover{background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-open:active{transform:scale(.96)}
 /* rolled into the icon via X: hover/focus must not keep it expanded */
 #invoiceReminder.rolled:hover,#invoiceReminder.rolled:focus-within{max-width:44px}
 #invoiceReminder.rolled:hover .ir-text,#invoiceReminder.rolled:focus-within .ir-text,
-#invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x{opacity:0}
+#invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x,
+#invoiceReminder.rolled:hover .ir-open,#invoiceReminder.rolled:focus-within .ir-open{opacity:0;pointer-events:none}
 body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
 
 /* sticky notes + bottom-left dock (grouped with reminder bell) */
@@ -892,7 +901,7 @@ select option:disabled{color:var(--mut,#888)}
   <div class="vframes" id="vframes"><div class="vload" id="vload" role="status" aria-label="Loading"></div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Complete the invoice for the day</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Complete the invoice for the day</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Badr Type in a new tab">Open Badr Type <span aria-hidden="true">↗</span></a><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
 
 <div id="aioDock"><button type="button" id="settingsBtn" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="eh-badge" id="dockBadge" hidden></span></button>
 <button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
@@ -2074,7 +2083,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=06619053cc61");
+    var r=await fetch(n+"?v=2f01e8eaa8dc");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
