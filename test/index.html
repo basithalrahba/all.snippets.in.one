@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.1.1';
+window.AIO_VERSION='3.2.0';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -513,6 +513,9 @@ body{transition:background .35s ease,color .3s ease} .tile{transition:border-rad
 .vframes iframe.on{display:block}
 .vload{position:absolute;inset:0;z-index:2;display:none;place-items:center;text-align:center;padding:24px;background:var(--bg1);color:var(--mut);font-size:14px;font-weight:500}
 .vload.on{display:grid}
+.vload.on:not(.err)::after{content:;width:34px;height:34px;border-radius:50%;border:3px solid var(--edge);border-top-color:var(--mut);animation:vspin .8s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.vload.on:not(.err)::after{animation:none}}
 body.viewing{overflow:hidden}
 body.viewing .theme{display:none}
 </style>
@@ -834,7 +837,7 @@ transform:translateX(-50%)}
     <span class="vtitle" id="vtitle"></span>
     <button class="vbtn" id="vnew" type="button">Open in new tab</button>
   </div>
-  <div class="vframes" id="vframes"><div class="vload" id="vload">Loading…</div></div>
+  <div class="vframes" id="vframes"><div class="vload" id="vload" role="status" aria-label="Loading"></div></div>
 </div>
 
 <div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Complete the invoice for the day</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
@@ -1876,7 +1879,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=fa0a5607c7d3");
+    var r=await fetch(n+"?v=9b2de9021fc6");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
@@ -1890,6 +1893,10 @@ window.__aioToolsReady=(async function(){
   var viewer=document.getElementById('viewer'),frames=document.getElementById('vframes'),
       vtitle=document.getElementById('vtitle'),vload=document.getElementById('vload');
   var cache={},current=null;
+  /* Loading state is a wordless spinner (Scherzo, v3.1.2); only a
+     genuine failure shows text, so a broken tool is never silent. */
+  function showLoad(){vload.textContent='';vload.setAttribute('aria-label','Loading');vload.classList.remove('err');vload.classList.add('on')}
+  function showErr(msg){vload.textContent=msg;vload.removeAttribute('aria-label');vload.classList.add('err');vload.classList.add('on')}
   /* Tools run in an iframe. Blob-URL frames are blocked inside sandboxed
      preview panels (opaque origin), leaving a silent black screen, so the
      unpacked HTML is loaded via srcdoc first, with blob as fallback.
@@ -2011,13 +2018,13 @@ window.__aioToolsReady=(async function(){
        built (expiry reset, guest preset, memo font/number...): remount
        so it cannot show or re-save stale data. Theme-only changes keep
        the cached frame, preserving unsaved work. */
-    vload.textContent='Loading '+tool.title+'…';vload.classList.add('on');
+    showLoad();
     try{
       entry=await decode(tool);
       if(current!==id)return;
       entry.dirty=false;
       mount(id,tool,entry,entry.mode||'srcdoc');
-    }catch(err){ vload.textContent=err.message||'Could not load this tool.';vload.classList.add('on'); }
+    }catch(err){ showErr(err.message||'Could not load this tool.'); }
   }
   function close(){
     current=null;document.title='All in One';
@@ -2043,8 +2050,8 @@ window.__aioToolsReady=(async function(){
         w=window.open('','_blank');
         if(w){w.document.open();w.document.write(entry.html);w.document.close()}
       }
-      if(!w){vload.textContent='This preview blocked the new tab. Open the All in One file in your browser instead.';vload.classList.add('on')}
-    }catch(e){vload.textContent=e.message;vload.classList.add('on')}
+      if(!w){showErr('This preview blocked the new tab. Open the All in One file in your browser instead.')}
+    }catch(e){showErr(e.message)}
   };
   addEventListener('aio-palette-change',function(){frames.querySelectorAll('iframe').forEach(sendPalette)});
   addEventListener('aio-mode-change',function(){frames.querySelectorAll('iframe').forEach(sendPalette)});
@@ -2083,8 +2090,14 @@ window.__aioToolsReady=(async function(){
   });
   addEventListener('hashchange',sync);
   addEventListener('keydown',function(e){if(e.key==='Escape'&&current)back()});
-  if(location.hash&&location.hash.length>1){vload.textContent='Loading…';vload.classList.add('on');viewer.classList.add('on');document.body.classList.add('viewing')}
-  window.__aioToolsReady.then(function(){vload.classList.remove('on');sync()}).catch(function(err){vload.textContent=err.message||'Could not load the tools.';vload.classList.add('on')});
+  if(location.hash&&location.hash.length>1){showLoad();viewer.classList.add('on');viewer.setAttribute('aria-hidden','false');document.body.classList.add('viewing')}
+  window.__aioToolsReady.then(function(){vload.classList.remove('on');sync()}).catch(function(err){
+    /* payload failed: surface it even on the home screen (no hash),
+       otherwise the error sits in the hidden viewer and every tile
+       silently does nothing */
+    viewer.classList.add('on');viewer.setAttribute('aria-hidden','false');
+    document.body.classList.add('viewing');
+    showErr(err.message||'Could not load the tools.')});
 })();
 </script>
 </body>
