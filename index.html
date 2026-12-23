@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.2.0.1';
+window.AIO_VERSION='3.3.0.3';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -33,13 +33,20 @@ window.AIO_SETTINGS=(function(){
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:''
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,
+    /* v3.3.0 User: name null = not set yet (device-derived default
+       shown); '' = user cleared it on purpose. Greeting name opt-in. */
+    user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
+      useNameInGreeting:false,showAvatar:false}
   };
   var cur={};
   try{cur=JSON.parse(localStorage.getItem('aio-settings')||'{}')||{}}catch(e){cur={}}
   if(typeof cur!=='object'||Array.isArray(cur))cur={};
   function all(){var o={},k;for(k in DEFAULTS)o[k]=(k in cur)?cur[k]:DEFAULTS[k];return o}
-  function get(k){return (k in cur)?cur[k]:DEFAULTS[k]}
+  function get(k){
+    if(k==='user'){var u=(cur.user&&typeof cur.user==='object'&&!Array.isArray(cur.user))?cur.user:{};
+      var o={},kk;for(kk in DEFAULTS.user)o[kk]=(kk in u)?u[kk]:DEFAULTS.user[kk];return o}
+    return (k in cur)?cur[k]:DEFAULTS[k]}
   function set(k,v){cur[k]=v;save();notify(k)}
   function setMany(obj){for(var k in obj)cur[k]=obj[k];save();notify(null)}
   function save(){try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}}
@@ -94,6 +101,34 @@ color:var(--tx);font-size:18px;cursor:pointer;box-shadow:0 8px 22px var(--sh);tr
 .theme:hover{background:var(--hover-bg);color:var(--hover-fg)}
 main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:64px 18px 56px}
 .clock{text-align:center;margin-bottom:34px;animation:pop .7s cubic-bezier(.2,.9,.3,1) backwards}
+
+/* v3.3.0 User: theme-based avatar (initials / person / emoji / photo) */
+:root{--aio-av-bg:var(--btn-bg,#111);--aio-av-fg:var(--btn-fg,#fff)}
+:root[data-ui="beige"]{--aio-av-bg:linear-gradient(145deg,#d9b47c,#b08a5a);--aio-av-fg:#fff8ec}
+:root[data-ui="planner"]{--aio-av-bg:linear-gradient(145deg,#7ea6d8,#4a6fa5);--aio-av-fg:#fff}
+:root[data-ui="mauve"]{--aio-av-bg:linear-gradient(145deg,#d8a7cf,#a55d99);--aio-av-fg:#fff}
+:root[data-ui="gradient"]{--aio-av-bg:linear-gradient(135deg,#5b8def,#9c5fd0 55%,#e06a9a);--aio-av-fg:#fff}
+:root[data-ui="verdant"]{--aio-av-bg:linear-gradient(145deg,#b7e26b,#4c7a30);--aio-av-fg:#10240a}
+.aio-avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+ overflow:hidden;border:1px solid var(--edge);background:var(--aio-av-bg);color:var(--aio-av-fg);
+ font-weight:700;font-size:16px;letter-spacing:.02em;line-height:1;user-select:none;
+ font-variant-numeric:lining-nums;transition:background .3s ease,color .3s ease,opacity .3s ease,transform .3s ease}
+.aio-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.aio-avatar svg{width:58%;height:58%}
+.aio-avatar.big{width:64px;height:64px;font-size:23px}
+.greet-row{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px}
+#homeAvatar{cursor:pointer;padding:0;font:inherit}
+#homeAvatar:hover{transform:translateY(-1px)}
+#homeAvatar[hidden]{display:none}
+.set-user-head{display:flex;align-items:center;gap:14px;padding:4px 0 10px}
+.set-user-head .who{flex:1;min-width:0}
+.set-user-head .who b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-user-head .who small{display:block;color:var(--mut);font-size:12px;margin-top:1px}
+.set-emoji-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.set-emoji-row button{width:36px;height:36px;border-radius:50%;border:1px solid var(--edge);
+ background:var(--card1);cursor:pointer;font-size:18px;line-height:1;padding:0;transition:.25s}
+.set-emoji-row button:hover{transform:translateY(-1px)}
+.set-emoji-row button.sel{background:var(--hover-bg);border-color:transparent}
 .greet{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .time{font-size:clamp(56px,14vw,92px);font-weight:600;letter-spacing:-.04em;line-height:1.05}
 .time .sec{font-size:.3em;color:var(--mut);letter-spacing:0}
@@ -778,7 +813,7 @@ transform:translateX(-50%)}
 
 <main>
   <div class="clock">
-    <div class="greet" id="greet">Hello</div>
+    <div class="greet-row"><button type="button" class="aio-avatar" id="homeAvatar" title="User settings" aria-label="User settings"></button><div class="greet" id="greet">Hello</div></div>
     <div class="time"><span id="hm">--:--</span><span class="sec" id="sec"></span></div>
     <div class="dates"><span id="date"></span><span class="hij" id="hijri"></span></div>
   </div>
@@ -857,7 +892,11 @@ transform:translateX(-50%)}
   $('theme') && ($('theme').onclick=function(){smooth(function(){th=th==='dark'?'light':'dark';setTheme(th);try{localStorage.setItem('aio-theme',th)}catch(e){}})});
   function tick(){
     var n=new Date(),h=n.getHours();
-    $('greet').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+    var greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+    try{var uu=window.AIO_SETTINGS?AIO_SETTINGS.get('user'):null;
+     if(uu&&uu.useNameInGreeting&&uu.name&&String(uu.name).trim())
+      greet+=', '+String(uu.name).trim().split(/\s+/)[0]}catch(e){}
+    $('greet').textContent=greet;
     var c24=window.AIO_SETTINGS&&AIO_SETTINGS.get('clock24');
     $('hm').textContent=String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
     $('sec').textContent=' '+String(n.getSeconds()).padStart(2,'0')+(c24?'':' '+(h<12?'AM':'PM'));
@@ -1195,6 +1234,26 @@ transform:translateX(-50%)}
    <button type="button" class="set-x" id="setClose" aria-label="Close settings">×</button></div>
   <div class="set-body">
 
+   <section class="set-sec"><h3>User</h3>
+    <div class="set-user-head"><span class="aio-avatar big" id="setUserAvatar" aria-hidden="true"></span>
+     <div class="who"><b id="setUserWho">This device</b><small>Personal to this device &amp; browser</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setUserPhotoBtn">Add photo</button>
+      <button type="button" class="set-btn" id="setUserPhotoRemove" hidden>Remove</button>
+      <input type="file" id="setUserPhotoFile" accept="image/*" hidden></div></div>
+    <div class="set-row"><div class="set-lab">Your name<small id="setUserNameHint">Shown in Settings and your avatar</small></div>
+     <div class="set-ctl"><input type="text" class="set-in wide" id="setUserName" maxlength="40" autocomplete="name" placeholder="Your name"></div></div>
+    <div class="set-row"><div class="set-lab">Avatar style<small>Photo replaces this when set</small></div>
+     <div class="set-ctl"><div class="set-seg" id="setUserAvatarStyle">
+      <button type="button" data-v="initials">Initials</button><button type="button" data-v="person">Person</button>
+      <button type="button" data-v="emoji">Emoji</button></div></div></div>
+    <div class="set-row" id="setUserEmojiRow"><div class="set-lab">Emoji</div>
+     <div class="set-ctl"><div class="set-emoji-row" id="setUserEmoji"></div></div></div>
+    <div class="set-row"><div class="set-lab">Use my name in greeting<small>“Good afternoon, …” on the home screen</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setUserGreet" role="switch" aria-label="Use my name in greeting"></button></div></div>
+    <div class="set-row"><div class="set-lab">Show avatar on home<small>Beside the greeting · tap it for Settings</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setUserShowAvatar" role="switch" aria-label="Show avatar on home"></button></div></div>
+   </section>
+
    <section class="set-sec"><h3>Appearance</h3>
     <div class="set-row"><div class="set-lab">UI style<small>Original is the classic look · others have dark/light only</small></div>
      <div class="set-ctl"><select class="set-sel" id="setUiStyle">
@@ -1223,6 +1282,8 @@ transform:translateX(-50%)}
      </div></div></div>
     <div class="set-row"><div class="set-lab">Hijri date</div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setHijri" role="switch" aria-label="Hijri date"></button></div></div>
+    <div class="set-row"><div class="set-lab">QR matches theme<small>WiFi QR in theme colour · off = black</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setQrTheme" role="switch" aria-label="QR matches theme"></button></div></div>
    </section>
 
    <section class="set-sec"><h3>Home screen</h3>
@@ -1483,6 +1544,106 @@ transform:translateX(-50%)}
  painters.push(sw('setHijri','hijri'));
  painters.push(sw('setInvOn','invoiceOn'));
  painters.push(sw('setPrinterAsk','printerAsk'));
+ painters.push(sw('setQrTheme','qrTheme'));
+
+
+ /* ---- User (v3.3.0): name, theme avatar, photo, greeting ---- */
+ function deviceDefaultName(){
+  var ua=navigator.userAgent||'',plat=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+  if(/iPhone/i.test(ua))return 'iPhone';
+  if(/iPad/i.test(ua))return 'iPad';
+  if(/Android/i.test(ua))return 'Android Phone';
+  if(/Windows/i.test(plat)||/Windows/i.test(ua))return 'Windows PC';
+  if(/Mac/i.test(plat)||/Macintosh/i.test(ua))return 'Mac';
+  if(/CrOS/i.test(ua))return 'Chromebook';
+  if(/Linux/i.test(plat)||/Linux/i.test(ua))return 'Linux PC';
+  return 'This Device';
+ }
+ function userCfg(){return S.get('user')}
+ function userName(u){return (u.name===null||u.name===undefined)?deviceDefaultName():String(u.name)}
+ function userInitials(u){
+  var n=userName(u).trim();if(!n)return '';
+  var parts=n.split(/\s+/).filter(Boolean);
+  var a=parts[0].charAt(0),b=parts.length>1?parts[parts.length-1].charAt(0):'';
+  return (a+b).toUpperCase();
+ }
+ var PERSON_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>';
+ function paintAvatar(el,u){
+  if(!el)return;
+  el.innerHTML='';
+  if(u.photo&&/^data:image\//.test(u.photo)){
+   var img=document.createElement('img');img.src=u.photo;img.alt='';el.appendChild(img);return}
+  if(u.avatarStyle==='emoji'){el.textContent=u.emoji||'😀';return}
+  if(u.avatarStyle==='person'||!userInitials(u)){el.innerHTML=PERSON_SVG;return}
+  el.textContent=userInitials(u);
+ }
+ var USER_EMOJIS=['😀','😎','🦊','🐼','🌿','⭐','🚀','🎧'];
+ (function buildEmojiRow(){
+  var row=$('setUserEmoji');if(!row)return;
+  USER_EMOJIS.forEach(function(em){
+   var b=document.createElement('button');b.type='button';b.textContent=em;
+   b.setAttribute('aria-label','Avatar emoji '+em);
+   b.addEventListener('click',function(){
+    var u=userCfg();u.emoji=em;u.avatarStyle='emoji';S.set('user',u);paintUser()});
+   row.appendChild(b)});
+ })();
+ function paintUser(){
+  var u=userCfg(),name=userName(u);
+  paintAvatar($('setUserAvatar'),u);
+  paintAvatar($('homeAvatar'),u);
+  var home=$('homeAvatar');if(home)home.hidden=!u.showAvatar;
+  $('setUserWho').textContent=name||'No name set';
+  var inp=$('setUserName');
+  if(document.activeElement!==inp)inp.value=name;
+  $('setUserNameHint').textContent=(u.name===null||u.name===undefined)
+   ?'Default from this device — browsers can’t read its real name. Make it yours.'
+   :'Shown in Settings and your avatar';
+  $('setUserPhotoBtn').textContent=u.photo?'Change photo':'Add photo';
+  $('setUserPhotoRemove').hidden=!u.photo;
+  $('setUserAvatarStyle').querySelectorAll('button').forEach(function(b){
+   b.classList.toggle('sel',b.dataset.v===u.avatarStyle)});
+  $('setUserEmojiRow').style.display=u.avatarStyle==='emoji'?'':'none';
+  $('setUserEmoji').querySelectorAll('button').forEach(function(b){
+   b.classList.toggle('sel',b.textContent===u.emoji)});
+  $('setUserGreet').setAttribute('aria-checked',u.useNameInGreeting?'true':'false');
+  $('setUserShowAvatar').setAttribute('aria-checked',u.showAvatar?'true':'false');
+ }
+ function setUser(patch){var u=userCfg();for(var k in patch)u[k]=patch[k];
+  S.set('user',u);paintUser()}
+ $('setUserName').addEventListener('input',function(){setUser({name:this.value})});
+ $('setUserAvatarStyle').querySelectorAll('button').forEach(function(b){
+  b.addEventListener('click',function(){setUser({avatarStyle:b.dataset.v})})});
+ $('setUserGreet').addEventListener('click',function(){
+  setUser({useNameInGreeting:!userCfg().useNameInGreeting})});
+ $('setUserShowAvatar').addEventListener('click',function(){
+  setUser({showAvatar:!userCfg().showAvatar})});
+ $('setUserPhotoBtn').addEventListener('click',function(){$('setUserPhotoFile').click()});
+ $('setUserPhotoRemove').addEventListener('click',function(){
+  setUser({photo:''});toast('Photo removed')});
+ $('setUserPhotoFile').addEventListener('change',function(){
+  var f=this.files&&this.files[0];this.value='';if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+   var img=new Image();
+   img.onload=function(){
+    try{
+     var size=256,side=Math.min(img.width,img.height);
+     var c=document.createElement('canvas');c.width=size;c.height=size;
+     c.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+     setUser({photo:c.toDataURL('image/jpeg',0.85)});toast('Photo set');
+    }catch(e){toast('That photo could not be used')}};
+   img.onerror=function(){toast('That photo could not be used')};
+   img.src=String(reader.result||'')};
+  reader.readAsDataURL(f)});
+ var homeAv=$('homeAvatar');
+ if(homeAv)homeAv.addEventListener('click',function(){
+  open();
+  var sec=document.querySelector('.set-sec');
+  if(sec&&sec.classList.contains('closed')){
+   var h=sec.querySelector('h3');if(h)h.click()}});
+ paintUser();
+ addEventListener('aio-settings-change',function(e){
+  if(!e.detail||!e.detail.key||e.detail.key==='user')paintUser()});
 
  function refresh(){
   /* theme/palette changed with the top switch (or inside a tool) are the
@@ -1510,7 +1671,7 @@ transform:translateX(-50%)}
   $('setMemoNext').placeholder=nxt?'':'Random on first memo';
   $('setWifiSsid').value=S.get('wifiSsid');
   $('setWifiPass').value='';
-  renderTileRows();
+  renderTileRows();paintUser();
  }
  $('setUiStyle').addEventListener('change',function(){
   var v=S.applyUiStyle?S.applyUiStyle(this.value):this.value;
@@ -1690,7 +1851,7 @@ transform:translateX(-50%)}
   if(++taps>=7){taps=0;toast('Version 1 final is safely snapshotted ✦')}});
  /* another tab changed settings: reflect here */
  addEventListener('storage',function(e){
-  if(e.key==='aio-settings'){applyAnim();applyTiles();applyPaper();
+  if(e.key==='aio-settings'){applyAnim();applyTiles();applyPaper();paintUser();
    if(overlay.classList.contains('on'))refresh()}});
  applyAnim();applyTiles();applyPaper();
 })();
@@ -1879,7 +2040,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=fb98156c4d35");
+    var r=await fetch(n+"?v=25e9df908b94");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
