@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.4.0';
+window.AIO_VERSION='3.4.0.1';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -911,6 +911,7 @@ transform:translateX(-50%)}
   tick();setInterval(tick,1000);
   var tiles=document.querySelectorAll('.tile');
   addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
     if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
     var so=document.getElementById('setOverlay');
     if(so&&so.classList.contains('on'))return;
@@ -1443,8 +1444,11 @@ transform:translateX(-50%)}
    t.classList.toggle('tile-hidden',hide);
    if(!hide)visible++;
   });
-  try{var qp=JSON.parse(localStorage.getItem('aio-quran-pos')||'null'),qs=document.getElementById('quranTileSub');
-   if(qs&&qp&&qp.surah)qs.textContent='Continue · surah '+qp.surah+(qp.ayah?' · ayah '+qp.ayah:'')}catch(e){}
+   try{var qp=JSON.parse(localStorage.getItem('aio-quran-pos')||'null'),qs=document.getElementById('quranTileSub');
+    if(qs){var qok=qp&&isFinite(qp.surah)&&qp.surah>=1&&qp.surah<=114;
+     qs.textContent=qok?'Continue · surah '+Math.round(qp.surah)
+      +(qp.ayah>=1?' · ayah '+Math.min(286,Math.round(qp.ayah)):'')
+      :'Read · meanings'}}catch(e){}
   var sub=document.querySelector('.sub');
   if(sub)sub.textContent=visible>1?'Your tools, one place. Press 1–'+visible+' to open.'
    :visible===1?'Your tools, one place. Press 1 to open.'
@@ -1795,10 +1799,11 @@ transform:translateX(-50%)}
    try{localStorage.removeItem('wq-saved');localStorage.removeItem('wq-preset-v1')}catch(e){}
    refresh();toast('Guest WiFi preset reset')}],
   tiles:['Reset tiles?','All tiles shown again, in the original order (WiFi QR last).',function(){
-   S.setMany({tilesHidden:[],tilesOrder:[]});
-   applyTiles();renderTileRows();toast('Tiles reset')}],
+   S.setMany({tilesHidden:[],tilesOrder:[],showQuran:true});
+   applyTiles();renderTileRows();refresh();toast('Tiles reset')}],
   settings:['Reset all settings?','Every setting goes back to its default. Your expiry list, notes and memo number stay.',function(){
    S.reset();
+   try{localStorage.removeItem('aio-quran-prefs')}catch(e){}
    try{localStorage.setItem('tf-printer','canon')}catch(e){}
    try{localStorage.setItem('aio-memo-font',JSON.stringify({n:'MemoHand',s:'1'}))}catch(e){}
    if(window.__aioSetMode)window.__aioSetMode('dark');
@@ -1861,8 +1866,14 @@ transform:translateX(-50%)}
   if(++taps>=7){taps=0;toast('Version 1 final is safely snapshotted ✦')}});
  /* another tab changed settings: reflect here */
  addEventListener('storage',function(e){
+  if(e.key==='aio-quran-pos')applyTiles();
   if(e.key==='aio-settings'){applyAnim();applyTiles();applyPaper();paintUser();
    if(overlay.classList.contains('on'))refresh()}});
+ /* returning from a tool (standalone hash, back button, refocus)
+    must show the fresh Quran resume subtitle, not the stale one */
+ addEventListener('hashchange',applyTiles);
+ addEventListener('pageshow',applyTiles);
+ addEventListener('focus',applyTiles);
  applyAnim();applyTiles();applyPaper();
 })();
 </script>
@@ -2050,7 +2061,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=d697d0330c0c");
+    var r=await fetch(n+"?v=27d9f64ee9af");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
@@ -2212,6 +2223,8 @@ window.__aioToolsReady=(async function(){
   }
   async function open(id){
     var tool=EMBEDDED_TOOLS[id];if(!tool){close();return}
+    if(id==='quran'){try{var st=JSON.parse(localStorage.getItem('aio-settings')||'{}');
+     if(st&&st.showQuran===false){close();return}}catch(e){}}
     tool.id=id;current=id;
     document.title=tool.title+' · All in One';
     vtitle.textContent=tool.title;
@@ -2292,7 +2305,8 @@ window.__aioToolsReady=(async function(){
   addEventListener('aio-mode-change',function(){frames.querySelectorAll('iframe').forEach(sendPalette)});
   var lastDataKeys=null;
   function dataKeys(st){st=st||{};return JSON.stringify([st.wifiSsid,st.wifiPass,
-    st.memoFont,st.memoFontScale,st.printer,st.tilesHidden,st.tilesOrder])}
+    st.memoFont,st.memoFontScale,st.printer,st.tilesHidden,st.tilesOrder,
+    st.showQuran])}
   addEventListener('aio-settings-change',function(e){
     frames.querySelectorAll('iframe').forEach(sendPalette);
     var dk=dataKeys(e.detail&&e.detail.settings);
@@ -2322,6 +2336,7 @@ window.__aioToolsReady=(async function(){
     lastDataKeys=dataKeys(e.data.settings);
     try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{settings:e.data.settings}}))}catch(err){}
     frames.querySelectorAll('iframe').forEach(sendPalette);
+    if(current==='quran'&&e.data.settings&&e.data.settings.showQuran===false)back();
   });
   addEventListener('hashchange',sync);
   addEventListener('keydown',function(e){if(e.key==='Escape'&&current)back()});
