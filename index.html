@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.1.2';
+window.AIO_VERSION='3.2.0.1';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -1879,7 +1879,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=1bdcde75a165");
+    var r=await fetch(n+"?v=fb98156c4d35");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
@@ -1903,28 +1903,50 @@ window.__aioToolsReady=(async function(){
      A storage shim is injected so tools never crash where localStorage
      throws (sandboxed/opaque origins); real storage is used when allowed. */
   var SHIM='<scr'+'ipt>(function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}'+"['localStorage','sessionStorage'].forEach(function(n){try{var s=window[n];s.setItem('__aio_probe__','1');s.removeItem('__aio_probe__')}catch(e){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e2){}}})})();"+'</scr'+'ipt>';
-  var READY='<scr'+'ipt>(function(){function r(){try{parent.postMessage({type:"aio-tool-ready"},"*")}catch(e){}}if(document.readyState!=="loading")r();else addEventListener("DOMContentLoaded",r);addEventListener("load",r)})();'+'</scr'+'ipt>';
+  /* READY pings twice: 'head' the moment the frame starts parsing
+     (drops the spinner only) and 'dom' at DOMContentLoaded/load
+     (proves the tool rendered; settles the preview fallback timer).
+     A head-only ping must never settle that timer: a preview that
+     runs scripts but paints blank would lose its same-document
+     fallback and stay a black screen. */
+  var READY='<scr'+'ipt>(function(){function r(p){try{parent.postMessage({type:"aio-tool-ready",phase:p},"*")}catch(e){}}r("head");if(document.readyState!=="loading")r("dom");else addEventListener("DOMContentLoaded",function(){r("dom")});addEventListener("load",function(){r("dom")})})();'+'</scr'+'ipt>';
   function withShim(html){
+    /* SHIM+READY go in <head> (v3.2.0.1): the storage shim must run
+       before any tool script touches localStorage, and the head ping
+       stops the spinner gating display while a large tool (Domestic
+       Daman ~9MB) is still parsing/painting. */
     var i=html.search(/<head[^>]*>/i);
-    if(i>=0){var j=html.indexOf('>',i)+1;html=html.slice(0,j)+SHIM+html.slice(j)}
-    else html=SHIM+html;
-    var k=html.toLowerCase().lastIndexOf('</body>');
-    return k>=0?html.slice(0,k)+READY+html.slice(k):html+READY;
+    if(i>=0){var j=html.indexOf('>',i)+1;return html.slice(0,j)+SHIM+READY+html.slice(j)}
+    return SHIM+READY+html;
   }
   function decode(tool){
     if(cache[tool.id]&&cache[tool.id].promise)return cache[tool.id].promise;
     var entry=cache[tool.id]={};
-    entry.promise=(async function(){
+    /* Outer timeout covers the base64 fetch too: a hung decode must
+       reject (clearing the cache below) instead of poisoning it with
+       a promise that never settles, which would hang every retry. */
+    entry.promise=Promise.race([(async function(){
       if(!window.DecompressionStream)throw new Error('This browser is too old to unpack the embedded tools. Please use a current Chrome, Edge, Safari or Firefox.');
-      var b64=tool.data.join(''),bin=atob(b64),bytes=new Uint8Array(bin.length);
-      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      var b64=tool.data.join(''),bytes=null;
+      /* Native base64 decode (v3.2.0.1): the old per-byte JS loop ran
+         ~6M iterations for Domestic Daman on first open. */
+      try{bytes=new Uint8Array(await (await fetch(
+        'data:application/octet-stream;base64,'+b64)).arrayBuffer())}catch(e){}
+      if(!bytes){var bin=atob(b64);bytes=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)}
       var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       var buf=await Promise.race([new Response(stream).arrayBuffer(),
         new Promise(function(_,rej){setTimeout(function(){
           rej(new Error('Unpacking '+tool.title+' timed out in this preview. Open the All in One file in your browser instead.'))},25000)})]);
       entry.html=withShim(new TextDecoder('utf-8').decode(buf));
+      /* Free the base64 payload (~11.5M chars across all tools) once
+         decoded; the cached HTML is all later opens need. Guarded by
+         cache identity: if this attempt already timed out and was
+         evicted, a retry still needs the payload. */
+      if(cache[tool.id]===entry)tool.data=[];
       return entry;
-    })();
+    })(),new Promise(function(_,rej){setTimeout(function(){
+      rej(new Error('Unpacking '+tool.title+' timed out in this preview. Open the All in One file in your browser instead.'))},30000)})]);
     entry.promise.catch(function(){delete cache[tool.id]});
     return entry.promise;
   }
@@ -1973,16 +1995,29 @@ window.__aioToolsReady=(async function(){
     var f=document.createElement('iframe');
     f.title=tool.title;
     var settled=false;
+    entry.ready=false;entry.frameFailed=false;
     function fail(){
       if(settled)return;settled=true;
+      clearTimeout(timer);removeEventListener('message',onMsg);
+      /* Remember the failure: if the user had already gone home when
+         the timer fired, reopening must remount (and re-arm the
+         fallback), not show this blank frame forever. */
+      entry.frameFailed=true;
       if(current===id)sameDoc(tool,entry);
     }
     function onMsg(e){
-      if(e.data&&e.data.type==='aio-tool-ready'&&e.source===f.contentWindow){
-        settled=true;clearTimeout(timer);removeEventListener('message',onMsg);
+      if(!(e.data&&e.data.type==='aio-tool-ready'&&e.source===f.contentWindow))return;
+      if(e.data.phase==='head'){
+        /* Frame is parsing: drop the spinner, but keep the fallback
+           timer running until the dom ping proves it rendered. */
         if(current===id)vload.classList.remove('on');
-        sendPalette(f);setTimeout(function(){sendPalette(f)},350);
+        return;
       }
+      if(settled)return;
+      settled=true;entry.ready=true;
+      clearTimeout(timer);removeEventListener('message',onMsg);
+      if(current===id)vload.classList.remove('on');
+      sendPalette(f);setTimeout(function(){sendPalette(f)},350);
     }
     addEventListener('message',onMsg);
     /* No ready handshake within 3.5s = frame blocked/blank in this
@@ -1991,6 +2026,9 @@ window.__aioToolsReady=(async function(){
     var timer=setTimeout(fail,3500);
     f.addEventListener('load',function(){
       if(frameRendered(f)===false){clearTimeout(timer);fail();return}
+      /* Frame painted: never let the spinner gate display (v3.2.0.1).
+         The handshake timer still decides the preview fallback. */
+      if(current===id)vload.classList.remove('on');
       sendPalette(f);
       try{f.contentWindow.addEventListener('keydown',function(e){if(e.key==='Escape')back()})}catch(e){}
     });
@@ -2009,7 +2047,7 @@ window.__aioToolsReady=(async function(){
     viewer.classList.add('on');viewer.setAttribute('aria-hidden','false');
     document.body.classList.add('viewing');
     var entry=cache[id]||{};
-    if(entry.frame&&!entry.dirty){
+    if(entry.frame&&!entry.dirty&&!entry.frameFailed){
       sendPalette(entry.frame);
       frames.querySelectorAll('iframe').forEach(function(f){f.classList.toggle('on',f===entry.frame)});
       vload.classList.remove('on');return;
@@ -2024,21 +2062,45 @@ window.__aioToolsReady=(async function(){
       if(current!==id)return;
       entry.dirty=false;
       mount(id,tool,entry,entry.mode||'srcdoc');
-    }catch(err){ showErr(err.message||'Could not load this tool.'); }
+    }catch(err){
+      /* Only surface the error if this tool is still the open one;
+         a failure landing after navigating elsewhere must not paint
+         an error over that screen. Cache was already evicted by
+         decode(), so going back and retrying re-decodes fresh. */
+      if(current===id)showErr(err.message||'Could not load this tool.');
+    }
   }
+  /* Landed directly on #tool: there is no in-app history entry to go
+     back to, so 'All tools' must strip the hash and close instead of
+     history.back() leaving the app (or doing nothing in a fresh tab). */
+  var enteredWithHash=!!location.hash;
   function close(){
-    current=null;document.title='All in One';
+    current=null;enteredWithHash=false;document.title='All in One';
     viewer.classList.remove('on');viewer.setAttribute('aria-hidden','true');
     document.body.classList.remove('viewing');
   }
   function back(){
-    if(location.hash){
+    if(location.hash&&!enteredWithHash){
       try{history.back();return}catch(e){}
-      try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    }
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    close();
+  }
+  function sync(){
+    var id=location.hash.replace('#','');
+    if(EMBEDDED_TOOLS[id]){open(id);return}
+    /* Split build, payload still downloading: a tile click (or direct
+       hash) before it lands shows the spinner in the viewer instead
+       of closing silently and popping open when the payload arrives.
+       The split loader calls sync() again once tools are ready. */
+    if(id&&/^[a-z][a-z-]*$/.test(id)&&window.__aioToolsReady&&
+       document.querySelector('[data-tool="'+id+'"]')){
+      current=id;vtitle.textContent='';
+      viewer.classList.add('on');viewer.setAttribute('aria-hidden','false');
+      document.body.classList.add('viewing');showLoad();return;
     }
     close();
   }
-  function sync(){var id=location.hash.replace('#','');if(EMBEDDED_TOOLS[id])open(id);else close()}
   document.getElementById('vback').onclick=back;
   document.getElementById('vnew').onclick=async function(){
     if(!current)return;var tool=EMBEDDED_TOOLS[current];tool.id=current;
@@ -2050,8 +2112,8 @@ window.__aioToolsReady=(async function(){
         w=window.open('','_blank');
         if(w){w.document.open();w.document.write(entry.html);w.document.close()}
       }
-      if(!w){showErr('This preview blocked the new tab. Open the All in One file in your browser instead.')}
-    }catch(e){showErr(e.message)}
+      if(!w&&current===tool.id){showErr('This preview blocked the new tab. Open the All in One file in your browser instead.')}
+    }catch(e){if(current===tool.id)showErr(e.message)}
   };
   addEventListener('aio-palette-change',function(){frames.querySelectorAll('iframe').forEach(sendPalette)});
   addEventListener('aio-mode-change',function(){frames.querySelectorAll('iframe').forEach(sendPalette)});
@@ -2090,6 +2152,60 @@ window.__aioToolsReady=(async function(){
   });
   addEventListener('hashchange',sync);
   addEventListener('keydown',function(e){if(e.key==='Escape'&&current)back()});
+  /* v3.2.0.1: unpack tools before first click. Hover/focus on a tile
+     starts that tool; idle time unpacks the rest, smallest first,
+     one per idle slice so home stays smooth. Decode only — frames
+     are not mounted, so no tool scripts run in the background. */
+  function preload(id){
+    var tool=EMBEDDED_TOOLS[id];
+    if(!tool){
+      /* Split build before the payload lands: queue the hover/focus
+         intent instead of dropping it; decode() dedupes repeats. */
+      if(window.__aioToolsReady)
+        window.__aioToolsReady.then(function(){preload(id)}).catch(function(){});
+      return;
+    }
+    tool.id=id;decode(tool).catch(function(){});
+  }
+  document.querySelectorAll('[data-tool]').forEach(function(a){
+    var id=a.getAttribute('data-tool');
+    a.addEventListener('pointerenter',function(){preload(id)},{passive:true});
+    a.addEventListener('focus',function(){preload(id)});
+    a.addEventListener('touchstart',function(){preload(id)},{passive:true});
+  });
+  function idlePreload(){
+    var conn=navigator.connection;
+    if(conn&&(conn.saveData||conn.effectiveType==='slow-2g'||conn.effectiveType==='2g'))return;
+    /* Holding every decoded tool is ~15M chars; on a very low-memory
+       device leave unpacking to hover/click intent only. */
+    if(navigator.deviceMemory&&navigator.deviceMemory<=1)return;
+    /* Sizes from chunk lengths only: joining the payload to measure
+       it re-allocated Domestic Daman's 8.3M-char string on every
+       sort comparison, janking the home screen it meant to speed up. */
+    var sizes={};
+    Object.keys(EMBEDDED_TOOLS).forEach(function(id){
+      sizes[id]=EMBEDDED_TOOLS[id].data.reduce(function(n,c){return n+c.length},0)});
+    var ids=Object.keys(EMBEDDED_TOOLS).sort(function(a,b){return sizes[a]-sizes[b]});
+    function schedule(){
+      /* No timeout: a forced idle callback fires mid-typing after a
+         few seconds, which is exactly the competition to avoid. */
+      if(window.requestIdleCallback)requestIdleCallback(next);
+      else setTimeout(next,600);
+    }
+    var next=function(){
+      if(!ids.length)return;
+      /* Pause while a tool is open or the page is hidden; resume on
+         the home screen. Hover/click preload is never paused. */
+      if(current||document.hidden){setTimeout(next,1000);return}
+      var id=ids.shift();
+      var tool=EMBEDDED_TOOLS[id];tool.id=id;
+      decode(tool).catch(function(){}).then(schedule);
+    };
+    if(window.requestIdleCallback)requestIdleCallback(next);
+    else setTimeout(next,1200);
+  }
+  if(window.__aioToolsReady)window.__aioToolsReady.then(idlePreload).catch(function(){});
+  else idlePreload();
   if(location.hash&&location.hash.length>1){showLoad();viewer.classList.add('on');viewer.setAttribute('aria-hidden','false');document.body.classList.add('viewing')}
   window.__aioToolsReady.then(function(){vload.classList.remove('on');sync()}).catch(function(err){
     /* payload failed: surface it even on the home screen (no hash),
