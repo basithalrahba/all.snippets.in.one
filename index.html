@@ -21,13 +21,13 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.4.2.3';
+window.AIO_VERSION='3.4.2.5';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
     clock24:false,hijri:true,
     invoiceOn:true,invoiceStart:'19:00',invoiceEnd:'22:00',
-    invoiceMsg:'Complete the invoice for the day',
+    invoiceMsg:'Do invoice :',
     previewDays:30,previewStart:'remembered',
     stickyPaper:100,stickyOpen:'hover',
     tilesHidden:[],tilesOrder:[],
@@ -42,6 +42,13 @@ window.AIO_SETTINGS=(function(){
   var cur={};
   try{cur=JSON.parse(localStorage.getItem('aio-settings')||'{}')||{}}catch(e){cur={}}
   if(typeof cur!=='object'||Array.isArray(cur))cur={};
+  function migrateInvoiceMsg(){
+    if(cur.invoiceMsg==='Complete the invoice for the day'){
+      cur.invoiceMsg='Do invoice :';
+      try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}
+    }
+  }
+  migrateInvoiceMsg();
   function all(){var o={},k;for(k in DEFAULTS)o[k]=(k in cur)?cur[k]:DEFAULTS[k];return o}
   function get(k){
     if(k==='user'){var u=(cur.user&&typeof cur.user==='object'&&!Array.isArray(cur.user))?cur.user:{};
@@ -62,6 +69,7 @@ window.AIO_SETTINGS=(function(){
     if(e.key!==null&&e.key!=='aio-settings')return;
     try{cur=JSON.parse(e.newValue||'{}')||{}}catch(err){cur={}}
     if(typeof cur!=='object'||Array.isArray(cur))cur={};
+    migrateInvoiceMsg();
     document.documentElement.classList.toggle('aio-no-anim',!get('animations'));
     applyUiStyle(get('uiStyle'));
     notify(null);
@@ -362,39 +370,61 @@ color:var(--mut);cursor:pointer;font-size:14px;line-height:1;transition:.2s;padd
 padding:1px 9px;font-size:11px;font-weight:600;margin-right:4px}
 
 /* daily invoice reminder capsule (top-left, 7-10 PM) */
-#invoiceReminder{position:fixed;top:14px;left:14px;z-index:60;display:flex;align-items:center;
-height:44px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
+#invoiceReminder{position:fixed;top:12px;left:12px;z-index:60;display:flex;align-items:center;
+height:40px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
-box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
-overflow:hidden;max-width:44px;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s;
+box-shadow:0 10px 24px var(--sh),0 0 14px -4px var(--edgeglow,transparent);
+overflow:hidden;max-width:38px;transition:max-width .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s;
 opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden}
-#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s}
-#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(560px,calc(100vw - 28px))}
-#invoiceReminder .ir-cover{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;padding:0;font:inherit}
-#invoiceReminder .ir-cover svg{width:22px;height:22px}
-#invoiceReminder .ir-text{white-space:nowrap;font-size:13px;font-weight:600;padding-right:6px;
+#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:max-width .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s}
+#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(330px,calc(100vw - 24px))}
+/* revealed state morphs within (and below) the normal footprint: the
+   Open button collapses as Close-for-the-day expands in its slot */
+#invoiceReminder.day-reveal:hover,#invoiceReminder.day-reveal.open,#invoiceReminder.day-reveal:focus-within{max-width:min(330px,calc(100vw - 24px))}
+#invoiceReminder .ir-cover{flex:none;width:38px;height:40px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;padding:0;font:inherit}
+#invoiceReminder .ir-cover svg{width:20px;height:20px}
+#invoiceReminder .ir-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;padding-right:5px;max-width:120px;
 opacity:0;transition:opacity .25s ease .08s}
 #invoiceReminder:hover .ir-text,#invoiceReminder.open .ir-text,#invoiceReminder:focus-within .ir-text{opacity:1}
 #invoiceReminder .ir-test{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
-#invoiceReminder .ir-x{flex:none;width:28px;height:28px;margin-right:8px;border-radius:50%;
+#invoiceReminder .ir-x{position:relative;flex:none;width:26px;height:26px;margin-right:6px;border-radius:50%;
 border:1px solid var(--edge);background:var(--card1);color:var(--mut);cursor:pointer;
-font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,background .2s,color .2s;padding:0}
+font-size:14px;line-height:1;opacity:0;padding:0;user-select:none;-webkit-user-select:none;
+-webkit-touch-callout:none;touch-action:none;
+transition:opacity .25s ease .08s,background .2s,color .2s,transform .18s ease}
+#invoiceReminder .ir-x::before{content:'';position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
+background:conic-gradient(currentColor calc(var(--hold,0)*1turn),transparent 0);
+-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));opacity:0;transition:opacity .15s ease}
+#invoiceReminder .ir-x.holding{transform:scale(.92);background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-x.holding::before{opacity:1}
 #invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x,#invoiceReminder:focus-within .ir-x{opacity:1}
 #invoiceReminder .ir-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
-#invoiceReminder .ir-open{flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;
-margin:0 6px 0 2px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);
-background:var(--card1);color:var(--tx);cursor:pointer;text-decoration:none;white-space:nowrap;
-font-size:12px;font-weight:600;line-height:1;opacity:0;
-transition:opacity .25s ease .08s,background .2s,color .2s,transform .2s}
+#invoiceReminder .ir-day{flex:none;display:inline-flex;align-items:center;justify-content:center;height:26px;width:0;margin:0;
+padding:0;border:0 solid var(--edge);border-radius:999px;background:var(--card1);color:var(--tx);
+cursor:pointer;white-space:nowrap;overflow:hidden;opacity:0;pointer-events:none;visibility:hidden;
+font:inherit;font-size:11.5px;font-weight:600;line-height:1;letter-spacing:-.01em;
+transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .22s ease .08s,visibility 0s linear .35s,background .2s,color .2s,transform .2s}
+#invoiceReminder.day-reveal .ir-day{width:130px;margin:0 6px 0 2px;padding:0 10px;border-width:1px;opacity:1;pointer-events:auto;visibility:visible;transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .22s ease .08s,visibility 0s,background .2s,color .2s,transform .2s}
+#invoiceReminder .ir-day:hover{background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-day:active{transform:scale(.96)}
+#invoiceReminder .ir-open{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:26px;width:158px;
+margin:0 6px 0 2px;padding:0 10px;border-radius:999px;border:1px solid var(--edge);
+background:var(--card1);color:var(--tx);cursor:pointer;text-decoration:none;white-space:nowrap;overflow:hidden;
+font-size:11.5px;font-weight:600;line-height:1;letter-spacing:-.01em;opacity:0;
+transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .18s ease,visibility 0s,background .2s,color .2s,transform .2s}
 #invoiceReminder:hover .ir-open,#invoiceReminder.open .ir-open,#invoiceReminder:focus-within .ir-open{opacity:1}
+#invoiceReminder.day-reveal .ir-open{width:0;margin:0;padding:0;border-width:0;opacity:0;pointer-events:none;visibility:hidden;
+transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .18s ease,visibility 0s linear .35s,background .2s,color .2s,transform .2s}
 #invoiceReminder .ir-open:hover{background:var(--hover-bg);color:var(--hover-fg)}
 #invoiceReminder .ir-open:active{transform:scale(.96)}
 /* rolled into the icon via X: hover/focus must not keep it expanded */
-#invoiceReminder.rolled:hover,#invoiceReminder.rolled:focus-within{max-width:44px}
+#invoiceReminder.rolled:hover,#invoiceReminder.rolled:focus-within{max-width:38px}
 #invoiceReminder.rolled:hover .ir-text,#invoiceReminder.rolled:focus-within .ir-text,
 #invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x,
-#invoiceReminder.rolled:hover .ir-open,#invoiceReminder.rolled:focus-within .ir-open{opacity:0;pointer-events:none}
-body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
+#invoiceReminder.rolled:hover .ir-open,#invoiceReminder.rolled:focus-within .ir-open,
+#invoiceReminder.rolled .ir-day{opacity:0;pointer-events:none}
+body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
 
 /* sticky notes + bottom-left dock (grouped with reminder bell) */
 #aioDock{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;
@@ -901,7 +931,7 @@ select option:disabled{color:var(--mut,#888)}
   <div class="vframes" id="vframes"><div class="vload" id="vload" role="status" aria-label="Loading"></div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Complete the invoice for the day</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Invoice System in a new tab">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Invoice System in a new tab">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
 
 <div id="aioDock"><button type="button" id="settingsBtn" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="eh-badge" id="dockBadge" hidden></span></button>
 <button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
@@ -1122,36 +1152,139 @@ select option:disabled{color:var(--mut,#888)}
 
 
 <script>
-/* daily invoice reminder: capsule top-left, 7-10 PM, X rolls it into the icon */
+/* daily invoice reminder: capsule top-left, 7-10 PM, X rolls it into the icon.
+   Holding X reveals "Close for the day" (this device, this calendar day). */
 (function(){
   var TEST_PREVIEW=false;
   var el=document.getElementById('invoiceReminder');
   if(!el)return;
   if(TEST_PREVIEW)document.getElementById('irTest').hidden=false;
   var cover=document.getElementById('irCover');
+  var x=document.getElementById('irX');
+  var dayBtn=document.getElementById('irDay');
   var rolled=false; /* X rolls it into the icon; a refresh unrolls it again */
+  var revealed=false,revealTimer=null;
+  var holdTimer=null,holdFrame=null,holdStart=0,suppressClick=false,longPressFired=false;
+  var HOLD_MS=550,REVEAL_MS=5000,CLOSED_KEY='aio-invoice-closed';
   function setOpen(v){el.classList.toggle('open',v);cover.setAttribute('aria-expanded',v?'true':'false')}
+  function todayKey(d){d=d||new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
+      String(d.getDate()).padStart(2,'0')}
+  function closedToday(){
+    try{return localStorage.getItem(CLOSED_KEY)===todayKey()}catch(e){return false}}
+  function hideReveal(){
+    revealed=false;
+    el.classList.remove('day-reveal');
+    if(dayBtn){dayBtn.tabIndex=-1;dayBtn.setAttribute('aria-hidden','true')}
+    if(x)x.setAttribute('aria-expanded','false');
+    if(revealTimer){clearTimeout(revealTimer);revealTimer=null}
+  }
+  function armRevealTimer(){
+    if(revealTimer)clearTimeout(revealTimer);
+    revealTimer=setTimeout(hideReveal,REVEAL_MS);
+  }
+  function showReveal(){
+    if(!el.classList.contains('show')||rolled)return;
+    revealed=true;
+    el.classList.add('day-reveal');
+    if(dayBtn){dayBtn.tabIndex=0;dayBtn.removeAttribute('aria-hidden')}
+    if(x)x.setAttribute('aria-expanded','true');
+    armRevealTimer();
+  }
   function toMin(v,fb){var p=String(v||'').split(':');
     var m=(+p[0])*60+(+p[1]||0);return isNaN(m)?fb:m}
   function check(){
     var st=window.AIO_SETTINGS?AIO_SETTINGS.all():{};
     var msg=document.getElementById('irMsg');
-    if(msg)msg.textContent=st.invoiceMsg||'Complete the invoice for the day';
+    if(msg)msg.textContent=st.invoiceMsg||'Do invoice :';
     var now=new Date(),mins=now.getHours()*60+now.getMinutes();
     var a=toMin(st.invoiceStart,19*60),b=toMin(st.invoiceEnd,22*60);
     var inWindow=st.invoiceOn!==false&&(a<=b?(mins>=a&&mins<b):(mins>=a||mins<b));
-    var show=TEST_PREVIEW||inWindow;
+    var show=!closedToday()&&(TEST_PREVIEW||inWindow);
     el.classList.toggle('show',show);
     if(show&&!rolled){el.classList.remove('rolled');setOpen(true)} /* unrolls itself, stays open */
-    if(!show){setOpen(false);rolled=false;el.classList.remove('rolled')}
+    if(!show){hideReveal();setOpen(false);rolled=false;el.classList.remove('rolled')}
+  }
+  function cancelHold(){
+    if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+    if(holdFrame){cancelAnimationFrame(holdFrame);holdFrame=null}
+    if(x){x.classList.remove('holding');x.style.setProperty('--hold','0')}
+  }
+  function holdStep(now){
+    var p=Math.min(1,(now-holdStart)/HOLD_MS);
+    if(x)x.style.setProperty('--hold',String(p));
+    if(p<1&&holdTimer)holdFrame=requestAnimationFrame(holdStep);
+  }
+  function startHold(e){
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(!el.classList.contains('show')||rolled)return;
+    cancelHold();
+    longPressFired=false;suppressClick=false;
+    holdStart=performance.now();
+    x.classList.add('holding');
+    x.style.setProperty('--hold','0');
+    holdFrame=requestAnimationFrame(holdStep);
+    holdTimer=setTimeout(function(){
+      holdTimer=null;
+      if(holdFrame){cancelAnimationFrame(holdFrame);holdFrame=null}
+      x.classList.remove('holding');
+      x.style.setProperty('--hold','0');
+      longPressFired=true;suppressClick=true;
+      showReveal();
+    },HOLD_MS);
+  }
+  function endHold(){
+    /* A completed long-press has already revealed the button and set
+       suppressClick; releasing must not roll the capsule up, however
+       long the press was held. Clear suppression shortly after release
+       in case no click follows (release outside the button). */
+    if(holdTimer)cancelHold();
+    if(longPressFired){
+      longPressFired=false;
+      setTimeout(function(){suppressClick=false},400);
+    }
   }
   cover.addEventListener('click',function(){
+    hideReveal();
     rolled=el.classList.contains('open');
     el.classList.toggle('rolled',rolled);
     if(rolled){setOpen(false);cover.blur()}else check()});
-  document.getElementById('irX').addEventListener('click',function(e){
-    rolled=true;el.classList.add('rolled');setOpen(false);e.currentTarget.blur();
-    /* rolls into the icon at once, stays there; refresh unrolls it again */
+  if(x){
+    x.addEventListener('pointerdown',startHold);
+    x.addEventListener('pointerup',endHold);
+    x.addEventListener('pointercancel',endHold);
+    x.addEventListener('pointerleave',endHold);
+    x.addEventListener('contextmenu',function(e){e.preventDefault()});
+    x.addEventListener('keydown',function(e){
+      if(e.shiftKey&&e.key==='Enter'){
+        e.preventDefault();showReveal();
+        if(dayBtn)dayBtn.focus();
+      }
+    });
+    x.addEventListener('click',function(e){
+      if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation();return}
+      if(revealed){hideReveal();return} /* tap X again: just hide the extra button */
+      rolled=true;el.classList.add('rolled');setOpen(false);e.currentTarget.blur();
+      /* rolls into the icon at once, stays there; refresh unrolls it again */
+    });
+  }
+  if(dayBtn){
+    dayBtn.addEventListener('pointerenter',armRevealTimer);
+    dayBtn.addEventListener('focus',armRevealTimer);
+    dayBtn.addEventListener('click',function(){
+      try{localStorage.setItem(CLOSED_KEY,todayKey())}catch(e){}
+      hideReveal();rolled=false;el.classList.remove('rolled');
+      setOpen(false);el.classList.remove('show');dayBtn.blur();
+    });
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(revealed&&!el.contains(e.target))hideReveal();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(revealed&&e.key==='Escape')hideReveal();
+  });
+  addEventListener('storage',function(e){
+    if(e.key===CLOSED_KEY)check();
   });
   check();
   addEventListener('aio-settings-change',function(e){
@@ -2083,7 +2216,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=ce39943b7cb7");
+    var r=await fetch(n+"?v=b600412be61f");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
