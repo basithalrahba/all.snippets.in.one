@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.5.0.2';
+window.AIO_VERSION='3.5.0.3';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -909,6 +909,20 @@ html[data-channel="main"] [data-celeb-test]{display:none!important}
 html[data-celeb] .tile{box-shadow:0 12px 30px var(--sh),0 0 18px -6px var(--edgeglow,transparent)}
 html[data-celeb] .tile:hover{box-shadow:0 20px 44px var(--sh),0 0 16px -4px var(--edgeglow,transparent)}
 @media print{html[data-celeb] .tile{box-shadow:none}}
+/* v3.5.0.3: quiet days (Ashura, Laylat al-Qadr) barely glow;
+   Environment Day forces Verdant Moss with an exit chip;
+   Arabic Day numerals stay lining + legible */
+#aioCelebGlow.quiet.on{opacity:.14}
+html[data-arabic-numerals] .time,html[data-arabic-numerals] .dates,
+html[data-arabic-numerals] .sub{font-variant-numeric:lining-nums tabular-nums}
+#aioCelebBanner .cb-title[dir="rtl"]{text-align:right}
+#aioEnvExit{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:86;
+ display:none;font:inherit;font-size:12.5px;font-weight:600;padding:9px 15px;border-radius:999px;cursor:pointer;
+ border:1px solid var(--edge);color:var(--tx);background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+ box-shadow:0 14px 34px var(--sh);transition:.25s}
+html[data-env-forced] #aioEnvExit{display:block}
+#aioEnvExit:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
 /* ---- v3.5.0.1 Ramadan countdown (top-right, one month out) ---- */
 :root{--rm-acc:#b8860b;--rm-acc2:#059669}
 :root[data-theme="dark"]{--rm-acc:#f0c75e;--rm-acc2:#34d399}
@@ -1131,11 +1145,15 @@ html.aio-2027 #aio2027Exit{display:block}
       greet+=', '+String(uu.name).trim().split(/\s+/)[0]}catch(e){}
     $('greet').textContent=greet;
     var c24=window.AIO_SETTINGS&&AIO_SETTINGS.get('clock24');
-    $('hm').textContent=String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
-    $('sec').textContent=' '+String(n.getSeconds()).padStart(2,'0')+(c24?'':' '+(h<12?'AM':'PM'));
+    /* v3.5.0.3 Arabic Language Day: numbers in Arabic-Indic
+       numerals (lining, legible) while the day/test is active */
+    var arNum=document.documentElement.hasAttribute('data-arabic-numerals');
+    var num=function(t){return arNum?String(t).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]}):String(t)};
+    $('hm').textContent=num(String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'));
+    $('sec').textContent=num(' '+String(n.getSeconds()).padStart(2,'0'))+(c24?'':' '+(h<12?'AM':'PM'));
     $('hijri').style.display=(window.AIO_SETTINGS&&!AIO_SETTINGS.get('hijri'))?'none':'';
-    $('date').textContent=n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    try{$('hijri').textContent=new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n)}catch(e){}
+    $('date').textContent=num(n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    try{$('hijri').textContent=num(new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n))}catch(e){}
   }
   tick();setInterval(tick,1000);
   var tiles=document.querySelectorAll('.tile');
@@ -1621,9 +1639,9 @@ html.aio-2027 #aio2027Exit{display:block}
      <div class="set-ctl"><button type="button" class="set-sw" id="setHijri" role="switch" aria-label="Hijri date"></button></div></div>
     <div class="set-row"><div class="set-lab">QR matches theme<small>WiFi QR in theme colour · off = black</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setQrTheme" role="switch" aria-label="QR matches theme"></button></div></div>
-    <div class="set-row"><div class="set-lab">Celebrations<small>Special days: Christmas, New Year, Eid &amp; more · main show on first 3 loads</small></div>
+    <div class="set-row"><div class="set-lab">Celebrations<small>Special days: Christmas, New Year, Eid, Arabic Day &amp; more · main show on first 3 loads</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setCelebrations" role="switch" aria-label="Celebrations"></button></div></div>
-    <div class="set-row" data-celeb-test><div class="set-lab">Test celebration<small>Play the Christmas celebration now</small></div>
+    <div class="set-row" data-celeb-test><div class="set-lab">Test celebration<small>Tap again to cycle through the days</small></div>
      <div class="set-ctl"><button type="button" class="set-btn" id="setCelebTest">Test · Christmas</button>
       <button type="button" class="set-btn" id="set2027Preview">Preview 2027</button></div></div>
    </section>
@@ -2397,6 +2415,9 @@ html.aio-2027 #aio2027Exit{display:block}
 /* ============================================================
    v3.5.0.0 Celebrations — special days on the home screen.
    v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
+   v3.5.0.3 Arabic Language Day (Arabic-Indic numerals),
+   Environment Day (Verdant Moss forced), more Islamic days
+   (quiet Ashura / Laylat al-Qadr: no confetti) + normal days.
    Main celebration (confetti + gradient wash + greeting) only on
    the first 3 loads of the day per device; after that, very
    subtle ambient particles + edge glow. Settings -> Appearance
@@ -2489,27 +2510,91 @@ var EVENTS={
   shapes:['egg','circle','rect'],mode:'fall',flash:['#f9a8d4','#93c5fd']},
  halloween:{id:'halloween',edge:['rgba(234,110,20,.70)','rgba(251,146,60,.82)'],title:'Happy Halloween',sub:'A spooky little celebration',
   icon:'\u263E',colors:['#f97316','#fb923c','#7c3aed','#a78bfa','#111827'],
-  shapes:['bat','circle','rect'],mode:'fall',flash:['#f97316','#7c3aed']}
+  shapes:['bat','circle','rect'],mode:'fall',flash:['#f97316','#7c3aed']},
+ /* v3.5.0.3 additions */
+ arabicDay:{id:'arabicDay',edge:['rgba(13,148,136,.65)','rgba(45,212,191,.78)'],
+  title:'\u0627\u0644\u064A\u0648\u0645 \u0627\u0644\u0639\u0627\u0644\u0645\u064A \u0644\u0644\u063A\u0629 \u0627\u0644\u0639\u0631\u0628\u064A\u0629',
+  sub:'UN Arabic Language Day \u00B7 numbers in Arabic-Indic numerals today',
+  icon:'\u0639',colors:['#0d9488','#14b8a6','#f59e0b','#fbbf24','#ffffff'],
+  shapes:['glyph','star','circle'],mode:'fall',flash:['#0d9488','#f59e0b'],arabicNumerals:true},
+ environment:{id:'environment',edge:['rgba(77,124,15,.65)','rgba(163,230,53,.78)'],
+  title:'World Environment Day',sub:'Verdant Moss for the day \u00B7 leaves in the air',
+  icon:'\u2766',colors:['#4d7c0f','#65a30d','#84cc16','#a3e635','#fef9c3'],
+  shapes:['leaf','circle','rect'],mode:'fall',flash:['#65a30d','#a3e635'],forceVerdant:true},
+ islamicNewYear:{id:'islamicNewYear',edge:['rgba(5,150,105,.55)','rgba(52,211,153,.68)'],
+  title:'Islamic New Year',sub:'1 Muharram \u00B7 a blessed year ahead',
+  icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',gentle:true,flash:['#059669','#f59e0b']},
+ ashura:{id:'ashura',edge:['rgba(100,116,139,.45)','rgba(148,163,184,.55)'],
+  title:'Ashura',sub:'10 Muharram \u00B7 a day of remembrance',
+  icon:'\u263E',colors:['#94a3b8','#cbd5e1'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,quiet:true,flash:['#64748b','#94a3b8']},
+ mawlid:{id:'mawlid',edge:['rgba(5,150,105,.60)','rgba(52,211,153,.72)'],
+  title:'Mawlid al-Nabi',sub:'12 Rabi al-Awwal \u00B7 blessings of the day',
+  icon:'\u263E',colors:['#059669','#10b981','#fbbf24','#ffffff'],
+  shapes:['crescent','star','circle'],mode:'fall',gentle:true,flash:['#059669','#f59e0b']},
+ israMiraj:{id:'israMiraj',edge:['rgba(37,64,175,.60)','rgba(147,197,253,.75)'],
+  title:"Isra and Mi'raj",sub:'27 Rajab \u00B7 a night of light',
+  icon:'\u263E',colors:['#1e40af','#3b82f6','#c0c8d8','#ffffff'],
+  shapes:['crescent','star'],mode:'fall',gentle:true,flash:['#1e40af','#93c5fd']},
+ laylatQadr:{id:'laylatQadr',edge:['rgba(67,56,202,.50)','rgba(165,180,252,.62)'],
+  title:'Laylat al-Qadr',sub:'27 Ramadan, commonly observed \u00B7 a blessed night',
+  icon:'\u263E',colors:['#a5b4fc','#e0e7ff','#fbbf24'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,quiet:true,flash:['#4338ca','#a5b4fc']},
+ midShaban:{id:'midShaban',edge:['rgba(13,148,136,.50)','rgba(94,234,212,.62)'],
+  title:"Mid-Sha'ban",sub:"15 Sha'ban \u00B7 a night of blessings",
+  icon:'\u263E',colors:['#0d9488','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,flash:['#0d9488','#f59e0b']},
+ labourDay:{id:'labourDay',edge:['rgba(37,99,235,.58)','rgba(147,197,253,.72)'],
+  title:'Labour Day',sub:'Honouring every pair of working hands',
+  icon:'\u2726',colors:['#2563eb','#60a5fa','#f59e0b','#ffffff'],
+  shapes:['rect','circle','star'],mode:'fall',gentle:true,flash:['#2563eb','#f59e0b']},
+ womensDay:{id:'womensDay',edge:['rgba(219,39,119,.58)','rgba(249,168,212,.72)'],
+  title:"International Women's Day",sub:'Celebrating women everywhere',
+  icon:'\u2726',colors:['#db2777','#f9a8d4','#c4b5fd','#ffffff'],
+  shapes:['circle','star','rect'],mode:'fall',gentle:true,flash:['#db2777','#c4b5fd']},
+ teachersDay:{id:'teachersDay',edge:['rgba(217,119,6,.60)','rgba(251,191,36,.75)'],
+  title:"World Teachers' Day",sub:'Thank you to every teacher',
+  icon:'\u2726',colors:['#d97706','#fbbf24','#93c5fd','#ffffff'],
+  shapes:['star','rect','circle'],mode:'fall',gentle:true,flash:['#d97706','#93c5fd']},
+ bookDay:{id:'bookDay',edge:['rgba(124,58,237,.58)','rgba(196,181,253,.72)'],
+  title:'World Book Day',sub:'A good day to open a book',
+  icon:'\u2726',colors:['#7c3aed','#a78bfa','#fbbf24','#ffffff'],
+  shapes:['rect','star','circle'],mode:'fall',gentle:true,flash:['#7c3aed','#fbbf24']}
 };
 function detect(date){
  date=date||new Date();
  var m=date.getMonth()+1,d=date.getDate(),y=date.getFullYear(),h=date.getHours();
  if(m===1&&d===1){var ny=Object.assign({},EVENTS.newYear);
-  ny.title='Happy New Year '+y;ny.sub='Welcome to '+y+' — a bright new year begins';return ny}
+  ny.title='Happy New Year '+y;ny.sub='Welcome to '+y+' \u2014 a bright new year begins';return ny}
  if(m===12&&d===31)return EVENTS.newYearsEve;
  if(m===12&&d===25)return EVENTS.christmas;
  if(m===12&&d===24)return EVENTS.christmasEve;
  if(m===12&&d===26)return EVENTS.boxingDay;
- if(m===12&&d===2)return EVENTS.uaeDay;
- if(m===10&&d===31)return EVENTS.halloween;
- var e=easterSunday(y);
- if(m===e.month&&d===e.day)return EVENTS.easter;
  var hj=hijriParts(date);
  if(hj){
   if(hj.month===10&&hj.day===1)return EVENTS.eidFitr;
   if(hj.month===12&&hj.day===10)return EVENTS.eidAdha;
+  if(hj.month===9&&hj.day===27)return EVENTS.laylatQadr;
+  if(hj.month===1&&hj.day===10)return EVENTS.ashura;
   if(hj.month===9&&hj.day<=3)return EVENTS.ramadan;
  }
+ if(m===12&&d===18)return EVENTS.arabicDay;
+ if(m===6&&d===5)return EVENTS.environment;
+ if(m===12&&d===2)return EVENTS.uaeDay;
+ if(hj){
+  if(hj.month===1&&hj.day===1)return EVENTS.islamicNewYear;
+  if(hj.month===3&&hj.day===12)return EVENTS.mawlid;
+  if(hj.month===7&&hj.day===27)return EVENTS.israMiraj;
+  if(hj.month===8&&hj.day===15)return EVENTS.midShaban;
+ }
+ if(m===10&&d===31)return EVENTS.halloween;
+ var e=easterSunday(y);
+ if(m===e.month&&d===e.day)return EVENTS.easter;
+ if(m===5&&d===1)return EVENTS.labourDay;
+ if(m===3&&d===8)return EVENTS.womensDay;
+ if(m===10&&d===5)return EVENTS.teachersDay;
+ if(m===4&&d===23)return EVENTS.bookDay;
  return null;
 }
 function dateKey(date){
@@ -2542,7 +2627,8 @@ document.body.appendChild(canvas);document.body.appendChild(banner);
 var bannerTimer=null;
 function showBanner(ev,ms){
  banner.querySelector('.cb-ico').textContent=ev.icon||'\u2726';
- banner.querySelector('.cb-title').textContent=ev.title;
+ var bt=banner.querySelector('.cb-title');bt.textContent=ev.title;
+ if(ev.arabicNumerals)bt.setAttribute('dir','rtl');else bt.removeAttribute('dir');
  banner.querySelector('.cb-sub').textContent=ev.sub||'';
  banner.style.setProperty('--celeb-a',ev.flash[0]);
  banner.style.setProperty('--celeb-b',ev.flash[1]);
@@ -2601,6 +2687,18 @@ function drawShape(p){
   ctx.beginPath();ctx.ellipse(0,0,s*.55,s*.75,0,0,Math.PI*2);ctx.fill();
   ctx.globalAlpha*=.55;ctx.fillStyle='#fff';
   ctx.fillRect(-s*.55,-s*.12,s*1.1,s*.24)}
+ else if(p.shape==='leaf'){
+  ctx.beginPath();ctx.moveTo(0,-s*.85);
+  ctx.quadraticCurveTo(s*.85,-s*.35,s*.55,s*.55);
+  ctx.quadraticCurveTo(s*.3,s*.95,-s*.1,s*.85);
+  ctx.quadraticCurveTo(-s*.75,s*.25,-s*.45,-s*.45);
+  ctx.quadraticCurveTo(-s*.3,-s*.8,0,-s*.85);ctx.fill();
+  ctx.globalAlpha*=.5;ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,s*.09);
+  ctx.beginPath();ctx.moveTo(0,-s*.8);ctx.quadraticCurveTo(s*.12,0,-s*.05,s*.82);ctx.stroke()}
+ else if(p.shape==='glyph'){
+  ctx.font='700 '+Math.round(s*1.7)+'px Georgia,"Times New Roman",serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(pick(['\u0639','\u0636','\u0644','\u0645','\u0646','\u0633']),0,0)}
  else if(p.shape==='bat'){
   ctx.beginPath();ctx.moveTo(0,0);
   ctx.quadraticCurveTo(-s*.7,-s*.75,-s*1.25,-s*.1);
@@ -2615,7 +2713,7 @@ function tickParts(){
  if(document.hidden){raf=requestAnimationFrame(tickParts);return}
  ctx.clearRect(0,0,canvas.width,canvas.height);
  var now=performance.now();
- if(ambientEv&&parts.length<26&&Math.random()<.25)spawnFall(ambientEv,1,true);
+ if(ambientEv&&parts.length<(ambientEv.quiet?8:26)&&Math.random()<(ambientEv.quiet?.1:.25))spawnFall(ambientEv,1,true);
  parts=parts.filter(function(p){
   p.life++;p.sway+=p.swaySp;
   p.x+=p.vx+Math.sin(p.sway)*.7;p.y+=p.vy;p.vy+=p.g;p.rot+=p.vr;
@@ -2629,11 +2727,12 @@ function tickParts(){
 }
 function ensureLoop(){if(!raf)raf=requestAnimationFrame(tickParts)}
 function stopAmbient(){
- ambientEv=null;glow.classList.remove('on');
+ ambientEv=null;glow.classList.remove('on');glow.classList.remove('quiet');
  parts=parts.filter(function(p){return p.max<1e8});
 }
 function play(ev,main){
  if(!ev)return;
+ if(ev.quiet)main=false; /* Ashura / Laylat al-Qadr: never confetti */
  applyEdges(ev);
  document.documentElement.style.setProperty('--celeb-a',ev.flash[0]);
  document.documentElement.style.setProperty('--celeb-b',ev.flash[1]);
@@ -2650,6 +2749,7 @@ function play(ev,main){
   setTimeout(function(){flash.classList.remove('on')},900);
   showBanner(ev,7000);
   var cap=Math.min(190,Math.max(90,Math.floor(canvas.width/7)));
+  if(ev.gentle)cap=Math.floor(cap*.45); /* gentle days: softer show */
   if(ev.mode==='burst'){
    burst(ev,canvas.width*.5,canvas.height*.34,cap*.55);
    setTimeout(function(){burst(ev,canvas.width*.22,canvas.height*.28,cap*.35)},380);
@@ -2669,10 +2769,53 @@ function play(ev,main){
 function startAmbient(ev){
  if(animOff()||!enabled())return;
  ambientEv=ev;glow.classList.add('on');
- if(parts.length<14)spawnFall(ev,14,true);
+ glow.classList.toggle('quiet',!!ev.quiet);
+ var n=ev.quiet?6:14;
+ if(parts.length<n)spawnFall(ev,n-parts.length,true);
  ensureLoop();
 }
 
+/* ---------- v3.5.0.3 day effects: Arabic numerals / Verdant ---------- */
+var effectTestUntil=0,effectTestEv=null,envForced=false;
+function toArabicDigits(t){return String(t).replace(/[0-9]/g,function(d){
+ return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'[+d]})}
+function applyArabicNumerals(on){
+ var root=document.documentElement;
+ if(on)root.setAttribute('data-arabic-numerals','1');
+ else root.removeAttribute('data-arabic-numerals');
+ document.querySelectorAll('.sub,.tile small').forEach(function(el){
+  if(on){if(!el.dataset.aioOrig||(/[0-9]/.test(el.textContent)&&
+    el.textContent!==toArabicDigits(el.dataset.aioOrig)))
+    el.dataset.aioOrig=el.textContent;
+   el.textContent=toArabicDigits(el.dataset.aioOrig)}
+  else if(el.dataset.aioOrig){el.textContent=el.dataset.aioOrig;
+   delete el.dataset.aioOrig}});
+}
+var envExit=document.createElement('button');envExit.type='button';envExit.id='aioEnvExit';
+envExit.textContent='Exit Verdant Moss';document.body.appendChild(envExit);
+function restoreUiStyle(){
+ if(S&&S.applyUiStyle)S.applyUiStyle(S.get('uiStyle'));
+ document.documentElement.removeAttribute('data-env-forced');envForced=false;
+}
+function applyEnvForced(){
+ document.documentElement.setAttribute('data-ui','verdant');
+ document.documentElement.setAttribute('data-env-forced','1');envForced=true;
+}
+envExit.addEventListener('click',function(){
+ if(Date.now()<effectTestUntil){effectTestUntil=0;effectTestEv=null}
+ else lsSet('aio-env-exit',dateKey(new Date()));
+ refreshDayEffects();
+});
+function refreshDayEffects(){
+ var now=new Date(),ev=null;
+ if(Date.now()<effectTestUntil&&effectTestEv)ev=effectTestEv;
+ else if(enabled())ev=detect(now);
+ applyArabicNumerals(!!(ev&&ev.arabicNumerals));
+ var wantEnv=!!(ev&&ev.forceVerdant)&&
+  (Date.now()<effectTestUntil||lsGet('aio-env-exit')!==dateKey(now));
+ if(wantEnv)applyEnvForced();
+ else if(envForced)restoreUiStyle();
+}
 /* ---------- 2027 special UI ---------- */
 var ui2027={active:false,preview:false,incoming:null,timer:null,midnightDone:false};
 var bg=document.createElement('div');bg.id='aio2027bg';document.body.appendChild(bg);
@@ -2835,13 +2978,32 @@ document.addEventListener('keydown',function(e){
 function closeSettings(){
  var o=$('setOverlay');if(o)o.classList.remove('on');
 }
-function testChristmas(){
+/* test keys (test channel only): tap cycles through the days,
+   Christmas first. Day effects (Arabic numerals, Verdant Moss)
+   preview too, then the real day's state is restored. */
+var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','newYear',
+ 'uaeDay','islamicNewYear','mawlid','israMiraj','easter','labourDay',
+ 'womensDay','teachersDay','bookDay','halloween'];
+var testIdx=0;
+function paintTestBtn(){
+ var b=$('setCelebTest');if(!b)return;
+ var ev=EVENTS[TEST_CYCLE[testIdx]];
+ b.textContent='Test \u00B7 '+(ev.id==='christmas'?'Christmas':
+  ev.id==='arabicDay'?'Arabic Day':ev.id==='environment'?'Environment':
+  ev.title.replace(/^Happy /,'').replace(/^World /,''));
+}
+function testCelebration(){
  if(window.AIO_CHANNEL==='main')return;
  closeSettings();
- edgeTestUntil=Date.now()+9000; /* red edges preview, then restore */
- setTimeout(function(){play(EVENTS.christmas,true);
-  setTimeout(refreshEdges,9200)},260);
+ var ev=EVENTS[TEST_CYCLE[testIdx]];
+ testIdx=(testIdx+1)%TEST_CYCLE.length;paintTestBtn();
+ edgeTestUntil=Date.now()+9000; /* day-color edges preview */
+ effectTestUntil=Date.now()+9000;effectTestEv=ev;
+ refreshDayEffects();
+ setTimeout(function(){play(ev,true);
+  setTimeout(function(){refreshEdges();refreshDayEffects()},9200)},260);
 }
+function testChristmas(){testIdx=0;paintTestBtn();testCelebration()}
 function preview2027(){
  if(window.AIO_CHANNEL==='main')return;
  closeSettings();
@@ -2851,16 +3013,16 @@ var swEl=$('setCelebrations');
 function paintSw(){if(swEl)swEl.setAttribute('aria-checked',enabled()?'true':'false')}
 if(swEl)swEl.addEventListener('click',function(){
  var on=!enabled();if(S)S.set('celebrations',on);paintSw();
- if(!on){stopAmbient();hideBanner();edgeTestUntil=0;clearEdges();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
+ if(!on){stopAmbient();hideBanner();edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;clearEdges();refreshDayEffects();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
  else boot(true);
 });
 paintSw();
 if(window.AIO_CHANNEL==='main'){
  var tr=document.querySelector('[data-celeb-test]');
  if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);}
-var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testChristmas);
+var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testCelebration);
 var prevBtn=$('set2027Preview');if(prevBtn)prevBtn.addEventListener('click',preview2027);
-addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true)});
+addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);refreshDayEffects()});
 /* test / preview requested from a tool's Settings */
 addEventListener('message',function(e){
  if(!e.data||e.data.type!=='aio-celebrate')return;
@@ -2868,13 +3030,15 @@ addEventListener('message',function(e){
  if(v)v.classList.remove('on');
  document.body.classList.remove('viewing');
  try{history.replaceState(null,'',location.pathname+location.search)}catch(err){}
- if(e.data.action==='preview-2027')preview2027();else testChristmas();
+ if(e.data.action==='preview-2027')preview2027();
+ else if(e.data.action==='test-christmas')testChristmas();
+ else testCelebration();
 });
 
 /* ---------- boot ---------- */
 var booted=false;
 function boot(fromToggle){
- check2027();refreshEdges();
+ check2027();refreshEdges();refreshDayEffects();
  if(!enabled())return;
  var now=new Date(),ev=detect(now);
  if(!ev)return;
@@ -2886,24 +3050,27 @@ function boot(fromToggle){
 }
 function hashAction(){
  var h=location.hash;
- if(h==='#celebrate-christmas'||h==='#preview-2027'){
+ if(h==='#celebrate-christmas'||h==='#celebrate-test'||h==='#preview-2027'){
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  if(h==='#preview-2027')preview2027();else testChristmas();
+  if(h==='#preview-2027')preview2027();
+  else if(h==='#celebrate-test')testCelebration();else testChristmas();
   return true;
  }
  return false;
 }
-renderRamadan(true);
+renderRamadan(true);refreshDayEffects();paintTestBtn();
 if(!hashAction())setTimeout(boot,650);
-setInterval(function(){check2027();renderRamadan();refreshEdges()},20000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges()}});
+setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects()}});
 
-window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,
+window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:testCelebration,
+ toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
  preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,
  easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
  ramadanInfo:ramadanInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
  state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
-  incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length}}};
+  incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length,
+  envForced:envForced,testIdx:testIdx}}};
 })();
 </script>
 <script>
@@ -2911,7 +3078,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=7cb162bb119d");
+    var r=await fetch(n+"?v=c16954e00b08");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
