@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.4.0.2';
+window.AIO_VERSION='3.4.0.4';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -1939,7 +1939,7 @@ transform:translateX(-50%)}
    if(!sel){thumb.style.opacity='0';return}
    thumb.style.opacity='1';
    thumb.style.width=sel.offsetWidth+'px';
-   thumb.style.transform='translateX('+sel.offsetLeft+'px)';
+   thumb.style.transform='translateX('+(sel.offsetLeft-seg.clientLeft)+'px)';
   });
  }
  document.querySelectorAll('.set-seg').forEach(function(seg){
@@ -2061,7 +2061,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=63adafc22ca2");
+    var r=await fetch(n+"?v=f4fc7f9f3a40");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
