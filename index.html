@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>window.AIO_CHANNEL='main';</script>
 <meta charset="utf-8">
 <title>All in One</title>
 <meta name="description" content="Domestic Daman, Company Daman, Tenancy Contract, CV Creator, Expiry Reminder, Cash Memo, Quran and WiFi QR embedded in one standalone file.">
@@ -21,7 +22,15 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.4.2.5';
+window.AIO_VERSION='3.5.0.4';
+/* Channel gating (Scherzo's rule): celebration TEST keys
+   (Test Christmas / Preview 2027) never ship to main; always
+   present in test + standalone. Split main index sets
+   window.AIO_CHANNEL='main' before this runs; anything else
+   (test split, standalone file, local) defaults to 'test'. */
+window.AIO_CHANNEL=(window.AIO_CHANNEL==='main')?'main':'test';
+document.documentElement.setAttribute('data-channel',window.AIO_CHANNEL);
+try{localStorage.setItem('aio-channel',window.AIO_CHANNEL)}catch(e){}
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -33,7 +42,7 @@ window.AIO_SETTINGS=(function(){
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,celebrations:true,
     /* v3.3.0 User: name null = not set yet (device-derived default
        shown); '' = user cleared it on purpose. Greeting name opt-in. */
     user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
@@ -858,6 +867,204 @@ select option:disabled{color:var(--mut,#888)}
  #setPanel{border-radius:22px}
 }
 </style>
+<style id="aio-celebration-style">
+/* v3.5.0.0 celebrations: special-day confetti, greeting, 2027 UI.
+   Home only. Gentle gradient wash (never strobe), capped canvas. */
+#aioCelebCanvas{position:fixed;inset:0;z-index:80;pointer-events:none}
+#aioCelebFlash{position:fixed;inset:0;z-index:79;pointer-events:none;opacity:0;
+ background:linear-gradient(120deg,var(--celeb-a,#dc2626),transparent 45%,var(--celeb-b,#f59e0b) 130%);
+ transition:opacity 1.6s ease}
+#aioCelebFlash.on{opacity:.34;transition:opacity .45s ease}
+#aioCelebGlow{position:fixed;inset:0;z-index:78;pointer-events:none;opacity:0;
+ box-shadow:inset 0 0 90px 6px var(--celeb-a,transparent);transition:opacity 1.2s ease}
+#aioCelebGlow.on{opacity:.35}
+#aioCelebBanner{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));z-index:85;
+ transform:translate(-50%,-18px) scale(.96);opacity:0;pointer-events:none;
+ display:flex;align-items:center;gap:14px;max-width:min(520px,calc(100vw - 32px));
+ padding:14px 18px;border-radius:22px;text-align:left;color:var(--tx);
+ border:1px solid var(--edge);background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+ box-shadow:0 24px 60px var(--sh),0 0 34px -8px var(--celeb-a,transparent);
+ transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .35s ease;cursor:pointer}
+#aioCelebBanner.on{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto}
+#aioCelebBanner .cb-ico{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+ font-size:21px;color:#fff;background:linear-gradient(145deg,var(--celeb-a,#dc2626),var(--celeb-b,#f59e0b));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px var(--sh)}
+#aioCelebBanner .cb-tx{min-width:0}
+#aioCelebBanner .cb-title{font-size:18px;font-weight:700;line-height:1.2;letter-spacing:.01em;
+ font-variant-numeric:lining-nums tabular-nums}
+#aioCelebBanner .cb-sub{font-size:12.5px;color:var(--mut);line-height:1.4;margin-top:2px}
+#aioCelebBanner .cb-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);
+ background:var(--card1);color:var(--mut);cursor:pointer;font-size:14px;line-height:1;padding:0;transition:.25s}
+#aioCelebBanner .cb-x:hover{background:var(--hover-bg);color:var(--hover-fg);transform:rotate(90deg)}
+@media(max-width:560px){#aioCelebBanner{top:calc(60px + env(safe-area-inset-top,0px));padding:12px 14px}
+ #aioCelebBanner .cb-title{font-size:16px}}
+
+/* v3.5.0.2 celebration card edges: tiny 1px lines in the day's
+   color. JS swaps --edge/--edgeglow inline on celebration days
+   (all var(--edge) card borders follow); 2027 tiles keep their
+   own explicit iridescent rim. */
+.tile{transition:transform .18s ease-out,box-shadow .6s ease,border-color .6s ease}
+html[data-channel="main"] [data-celeb-test]{display:none!important}
+html[data-celeb] .tile{box-shadow:0 12px 30px var(--sh),0 0 18px -6px var(--edgeglow,transparent)}
+html[data-celeb] .tile:hover{box-shadow:0 20px 44px var(--sh),0 0 16px -4px var(--edgeglow,transparent)}
+@media print{html[data-celeb] .tile{box-shadow:none}}
+/* v3.5.0.3: quiet days (Ashura, Laylat al-Qadr) barely glow;
+   Environment Day forces Verdant Moss with an exit chip;
+   Arabic Day numerals stay lining + legible */
+#aioCelebGlow.quiet.on{opacity:.14}
+html[data-arabic-numerals] .time,html[data-arabic-numerals] .dates,
+html[data-arabic-numerals] .sub{font-variant-numeric:lining-nums tabular-nums}
+#aioCelebBanner .cb-title[dir="rtl"]{text-align:right}
+#aioEnvExit{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:86;
+ display:none;font:inherit;font-size:12.5px;font-weight:600;padding:9px 15px;border-radius:999px;cursor:pointer;
+ border:1px solid var(--edge);color:var(--tx);background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+ box-shadow:0 14px 34px var(--sh);transition:.25s}
+html[data-env-forced] #aioEnvExit{display:block}
+#aioEnvExit:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
+/* ---- v3.5.0.1 Ramadan countdown (top-right, one month out) ---- */
+:root{--rm-acc:#b8860b;--rm-acc2:#059669}
+:root[data-theme="dark"]{--rm-acc:#f0c75e;--rm-acc2:#34d399}
+:root[data-palette="green"]{--rm-acc:#0d7a37}:root[data-palette="green"][data-theme="dark"]{--rm-acc:#4ade80}
+:root[data-palette="blue"]{--rm-acc:#1d4ed8}:root[data-palette="blue"][data-theme="dark"]{--rm-acc:#93c5fd}
+:root[data-palette="gold"]{--rm-acc:#96690a}:root[data-palette="gold"][data-theme="dark"]{--rm-acc:#f0cd72}
+:root[data-palette="red"]{--rm-acc:#b91c1c}:root[data-palette="red"][data-theme="dark"]{--rm-acc:#fca5a5}
+html[data-ui="beige"]{--rm-acc:#b08a5a}html[data-ui="beige"][data-theme="dark"]{--rm-acc:#d9b47c}
+html[data-ui="planner"]{--rm-acc:#4a6fa5}html[data-ui="planner"][data-theme="dark"]{--rm-acc:#7ea6d8}
+html[data-ui="mauve"]{--rm-acc:#a55d99}html[data-ui="mauve"][data-theme="dark"]{--rm-acc:#d8a7cf}
+html[data-ui="gradient"]{--rm-acc:#7c5cd6}html[data-ui="gradient"][data-theme="dark"]{--rm-acc:#c4b5fd}
+html[data-ui="verdant"]{--rm-acc:#4c7a30}html[data-ui="verdant"][data-theme="dark"]{--rm-acc:#b7e26b}
+#aioRamadan{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:61;
+ opacity:0;transform:translateY(-8px) scale(.94);pointer-events:none;visibility:hidden;
+ transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.15),visibility 0s linear .35s}
+#aioRamadan.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;
+ transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.15),visibility 0s}
+body.viewing #aioRamadan{display:none!important}
+#aioRamadanBtn{position:relative;width:52px;height:52px;padding:0;cursor:pointer;color:var(--tx);
+ border:1px solid var(--edge);border-radius:16px;
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
+ box-shadow:0 12px 28px var(--sh),inset 0 1px 0 rgba(255,255,255,.28),0 0 18px -6px var(--rm-acc);
+ transition:transform .3s cubic-bezier(.2,.9,.3,1.3),box-shadow .3s ease,border-color .3s ease}
+#aioRamadanBtn:hover,#aioRamadanBtn:focus-visible{transform:translateY(-2px) scale(1.05);
+ border-color:var(--rm-acc);box-shadow:0 16px 34px var(--sh),inset 0 1px 0 rgba(255,255,255,.4),0 0 24px -4px var(--rm-acc);outline:none}
+#aioRamadanBtn:active{transform:scale(.96)}
+#aioRamadanBtn svg{position:absolute;inset:5px;width:42px;height:42px;display:block}
+#aioRamadanBtn .rm-cal{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+#aioRamadanBtn .rm-band{fill:var(--rm-acc);opacity:.9}
+#aioRamadanBtn .rm-cres{fill:var(--rm-acc)}
+#aioRamadanBtn .rm-num{position:absolute;left:0;right:0;top:21px;text-align:center;
+ font-size:17px;font-weight:700;line-height:1;letter-spacing:.01em;
+ font-variant-numeric:lining-nums tabular-nums}
+#aioRamadanCard{position:absolute;top:calc(100% + 10px);right:0;width:248px;max-width:calc(100vw - 28px);
+ padding:16px 18px 14px;border-radius:22px;color:var(--tx);text-align:left;
+ border:1px solid var(--edge);
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(22px) saturate(1.45);-webkit-backdrop-filter:blur(22px) saturate(1.45);
+ box-shadow:0 26px 60px var(--sh),0 0 36px -10px var(--rm-acc),inset 0 1px 0 rgba(255,255,255,.3);
+ opacity:0;transform:translateY(-8px) scale(.94);transform-origin:top right;pointer-events:none;
+ transition:opacity .32s ease,transform .38s cubic-bezier(.2,.9,.3,1.18)}
+#aioRamadan:hover #aioRamadanCard,#aioRamadan:focus-within #aioRamadanCard,#aioRamadan.open #aioRamadanCard{
+ opacity:1;transform:none;pointer-events:auto}
+#aioRamadanCard .rm-sky{position:relative;height:64px;margin:-4px -6px 8px;overflow:hidden;border-radius:16px;
+ background:linear-gradient(180deg,rgba(6,40,32,.88),rgba(6,60,44,.55) 60%,rgba(212,160,23,.28))}
+:root:not([data-theme="dark"]) #aioRamadanCard .rm-sky{
+ background:linear-gradient(180deg,rgba(6,60,44,.82),rgba(5,120,84,.5) 60%,rgba(240,199,94,.45))}
+#aioRamadanCard .rm-star{position:absolute;color:#fde68a;font-size:9px;line-height:1;opacity:.85;
+ animation:rmTwinkle 2.6s ease-in-out infinite alternate}
+@keyframes rmTwinkle{from{opacity:.3;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+#aioRamadanCard .rm-moon{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;
+ transform:translate(-50%,-50%);overflow:hidden;
+ background:radial-gradient(circle at 38% 34%,#fff7d6,#f0c75e 62%,#d4a017);
+ box-shadow:0 0 22px 4px rgba(240,199,94,.55)}
+#aioRamadanCard .rm-moon i{position:absolute;inset:0;border-radius:50%;
+ background:rgba(4,32,24,.92);
+ transform:translateX(calc(var(--rm-fill,0) * 72%));
+ transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+#aioRamadanCard .rm-title{font-size:16.5px;font-weight:700;line-height:1.25;
+ font-variant-numeric:lining-nums tabular-nums}
+#aioRamadanCard .rm-title b{color:var(--rm-acc)}
+#aioRamadanCard .rm-sub{margin-top:4px;font-size:12.5px;line-height:1.5;color:var(--mut);
+ font-variant-numeric:lining-nums tabular-nums}
+#aioRamadanCard .rm-bar{margin-top:11px;height:5px;border-radius:999px;overflow:hidden;
+ background:var(--edge)}
+#aioRamadanCard .rm-bar i{display:block;height:100%;border-radius:999px;
+ width:calc(var(--rm-fill,0) * 100%);
+ background:linear-gradient(90deg,var(--rm-acc2),var(--rm-acc));
+ transition:width .8s cubic-bezier(.2,.8,.2,1)}
+@media(max-width:560px){#aioRamadan{right:10px;top:calc(10px + env(safe-area-inset-top,0px))}
+ #aioRamadanBtn{width:48px;height:48px;border-radius:15px}
+ #aioRamadanBtn svg{inset:4px;width:40px;height:40px}
+ #aioRamadanBtn .rm-num{top:19px;font-size:16px}
+ #aioRamadanCard{width:232px}}
+@media (prefers-reduced-motion:reduce){
+ #aioRamadan,#aioRamadanCard,#aioRamadanBtn{transition:opacity .2s ease}
+ #aioRamadanCard .rm-star{animation:none}
+ #aioRamadanCard .rm-moon i,#aioRamadanCard .rm-bar i{transition:none}}
+
+/* ---- v3.5.0.4 Eid al-Adha countdown: same top-right calendar,
+   white/gold, abstract geometric lattice + gold band (kiswa-
+   inspired pattern, no depiction) ---- */
+#aioRamadan.adha{--rm-acc:#b8860b;--rm-acc2:#f5e6c4}
+:root[data-theme="dark"] #aioRamadan.adha{--rm-acc:#f0c75e;--rm-acc2:#fff7d6}
+#aioRamadan.adha #aioRamadanBtn{box-shadow:0 12px 28px var(--sh),inset 0 1px 0 rgba(255,255,255,.5),0 0 20px -5px rgba(240,199,94,.8)}
+#aioRamadan.adha #aioRamadanCard{box-shadow:0 26px 60px var(--sh),0 0 38px -9px rgba(240,199,94,.75),inset 0 1px 0 rgba(255,255,255,.45)}
+#aioRamadan.adha #aioRamadanCard .rm-sky{
+ background:
+  linear-gradient(180deg,transparent 0 58%,rgba(212,160,23,.9) 58% 66%,transparent 66%),
+  repeating-linear-gradient(45deg,rgba(240,199,94,.16) 0 1.5px,transparent 1.5px 13px),
+  repeating-linear-gradient(-45deg,rgba(240,199,94,.16) 0 1.5px,transparent 1.5px 13px),
+  linear-gradient(180deg,rgba(24,22,18,.94),rgba(38,34,24,.88) 62%,rgba(120,90,20,.55))}
+#aioRamadan.adha #aioRamadanCard .rm-moon i{background:rgba(26,24,19,.94)}
+#aioRamadan.adha #aioRamadanCard .rm-bar i{background:linear-gradient(90deg,#fff7d6,var(--rm-acc))}
+
+/* ---- 2027 special UI (New Year's Eve after 7 PM easter egg) ---- */
+#aio2027bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+ background:
+  radial-gradient(55% 42% at 18% 8%,rgba(94,234,212,.34),transparent 70%),
+  radial-gradient(50% 40% at 84% 14%,rgba(192,132,252,.36),transparent 70%),
+  radial-gradient(65% 50% at 50% 108%,rgba(96,165,250,.34),transparent 72%),
+  linear-gradient(180deg,rgba(10,10,24,.55),rgba(4,4,14,.72));
+ background-size:160% 160%,160% 160%,160% 160%,100% 100%}
+html.aio-2027 #aio2027bg{opacity:1;animation:aioAurora 16s ease-in-out infinite alternate}
+@keyframes aioAurora{to{background-position:78% 22%,22% 30%,50% 82%,0 0}}
+html.aio-2027 body{background:linear-gradient(180deg,#070714,#030309)}
+html.aio-2027 .time,html.aio-2027 h1{
+ background:linear-gradient(100deg,#f8fafc 8%,#a5f3fc 32%,#c4b5fd 55%,#fbcfe8 78%,#fde68a 98%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ -webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 26px rgba(165,243,252,.35))}
+html.aio-2027 .time .sec{-webkit-text-fill-color:rgba(226,232,240,.75);color:rgba(226,232,240,.75)}
+html.aio-2027 .greet,html.aio-2027 .dates,html.aio-2027 .sub,html.aio-2027 .note{color:#e2e8f0}
+html.aio-2027 .tile{
+ background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.045) 55%,rgba(165,243,252,.10));
+ border:1px solid rgba(255,255,255,.38);
+ backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -14px 28px rgba(96,165,250,.14),
+  0 18px 44px rgba(0,0,0,.5),0 0 26px -8px rgba(192,132,252,.75);color:#f8fafc}
+html.aio-2027 .tile small{color:rgba(226,232,240,.78)}
+html.aio-2027 .tile .arr{background:rgba(255,255,255,.92);color:#0b0b1c}
+#aio2027{display:none;text-align:center;margin:-8px auto 30px;position:relative;z-index:1}
+html.aio-2027 #aio2027{display:block;animation:pop .8s cubic-bezier(.2,.9,.3,1) backwards}
+#aio2027 .y{font-size:clamp(64px,13vw,132px);font-weight:700;line-height:.95;letter-spacing:.02em;
+ font-variant-numeric:lining-nums tabular-nums;
+ background:linear-gradient(100deg,#fff,#a5f3fc 30%,#c4b5fd 55%,#fbcfe8 80%,#fde68a);
+ -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 10px 34px rgba(165,243,252,.45))}
+#aio2027 .cd{margin-top:8px;font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+ color:#e2e8f0;font-variant-numeric:lining-nums tabular-nums}
+#aio2027 .cd b{font-size:21px;letter-spacing:.06em}
+#aio2027Exit{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:86;
+ display:none;font:inherit;font-size:12.5px;font-weight:600;padding:9px 15px;border-radius:999px;cursor:pointer;
+ border:1px solid rgba(255,255,255,.45);color:#f8fafc;background:rgba(255,255,255,.12);
+ backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 34px rgba(0,0,0,.45);transition:.25s}
+html.aio-2027 #aio2027Exit{display:block}
+#aio2027Exit:hover{background:rgba(255,255,255,.92);color:#0b0b1c;transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){
+ html.aio-2027 #aio2027bg{animation:none}
+ #aioCelebFlash,#aioCelebBanner{transition:opacity .2s ease}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="aioGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#9c5fd0"/><stop offset="1" stop-color="#e06a9a"/></linearGradient></defs></svg>
@@ -954,11 +1161,15 @@ select option:disabled{color:var(--mut,#888)}
       greet+=', '+String(uu.name).trim().split(/\s+/)[0]}catch(e){}
     $('greet').textContent=greet;
     var c24=window.AIO_SETTINGS&&AIO_SETTINGS.get('clock24');
-    $('hm').textContent=String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
-    $('sec').textContent=' '+String(n.getSeconds()).padStart(2,'0')+(c24?'':' '+(h<12?'AM':'PM'));
+    /* v3.5.0.3 Arabic Language Day: numbers in Arabic-Indic
+       numerals (lining, legible) while the day/test is active */
+    var arNum=document.documentElement.hasAttribute('data-arabic-numerals');
+    var num=function(t){return arNum?String(t).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]}):String(t)};
+    $('hm').textContent=num(String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'));
+    $('sec').textContent=num(' '+String(n.getSeconds()).padStart(2,'0'))+(c24?'':' '+(h<12?'AM':'PM'));
     $('hijri').style.display=(window.AIO_SETTINGS&&!AIO_SETTINGS.get('hijri'))?'none':'';
-    $('date').textContent=n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    try{$('hijri').textContent=new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n)}catch(e){}
+    $('date').textContent=num(n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    try{$('hijri').textContent=num(new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n))}catch(e){}
   }
   tick();setInterval(tick,1000);
   var tiles=document.querySelectorAll('.tile');
@@ -1444,6 +1655,11 @@ select option:disabled{color:var(--mut,#888)}
      <div class="set-ctl"><button type="button" class="set-sw" id="setHijri" role="switch" aria-label="Hijri date"></button></div></div>
     <div class="set-row"><div class="set-lab">QR matches theme<small>WiFi QR in theme colour · off = black</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setQrTheme" role="switch" aria-label="QR matches theme"></button></div></div>
+    <div class="set-row"><div class="set-lab">Celebrations<small>Special days: Christmas, New Year, Eid, Arabic Day &amp; more · main show on first 3 loads</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setCelebrations" role="switch" aria-label="Celebrations"></button></div></div>
+    <div class="set-row" data-celeb-test><div class="set-lab">Test celebration<small>Tap again to cycle through the days</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setCelebTest">Test · Christmas</button>
+      <button type="button" class="set-btn" id="set2027Preview">Preview 2027</button></div></div>
    </section>
 
    <section class="set-sec"><h3>Home screen</h3>
@@ -2212,11 +2428,746 @@ select option:disabled{color:var(--mut,#888)}
 })();
 </script>
 <script>
+/* ============================================================
+   v3.5.0.0 Celebrations — special days on the home screen.
+   v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
+   v3.5.0.4 Dhu al-Hijjah countdown to Eid al-Adha (days 1-9,
+   white/gold, quiet Arafah). v3.5.0.3 Arabic Language Day,
+   Environment Day (Verdant Moss forced), more Islamic days
+   (quiet Ashura / Laylat al-Qadr: no confetti) + normal days.
+   Main celebration (confetti + gradient wash + greeting) only on
+   the first 3 loads of the day per device; after that, very
+   subtle ambient particles + edge glow. Settings -> Appearance
+   can turn it off, test Christmas, or preview the 2027 UI.
+   2027 easter egg: every New Year's Eve from 7 PM local until
+   Jan 2, home becomes an iridescent chrome/glass UI with the
+   incoming year + live countdown. Home only; tools untouched.
+   ============================================================ */
+(function(){
+'use strict';
+var S=window.AIO_SETTINGS;
+function $(id){return document.getElementById(id)}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function reduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function animOff(){return reduced()||(S&&!S.get('animations'))}
+function enabled(){return !S||S.get('celebrations')!==false}
+/* v3.5.0.2 card edges in the day's color (tiny 1px lines) */
+var edgeTestUntil=0;
+function applyEdges(ev){
+ var root=document.documentElement;
+ if(!ev||!ev.edge){clearEdges();return}
+ var dark=root.getAttribute('data-theme')==='dark';
+ root.style.setProperty('--edge',ev.edge[dark?1:0]);
+ root.style.setProperty('--edgeglow',ev.edge[dark?1:0]);
+ root.setAttribute('data-celeb',ev.id);
+}
+function clearEdges(){
+ var root=document.documentElement;
+ root.style.removeProperty('--edge');
+ root.style.removeProperty('--edgeglow');
+ root.removeAttribute('data-celeb');
+}
+function refreshEdges(){
+ if(Date.now()<edgeTestUntil)return; /* Christmas test preview holds */
+ if(!enabled()){clearEdges();return}
+ applyEdges(detect(new Date()));
+}
+addEventListener('beforeprint',clearEdges);
+addEventListener('afterprint',refreshEdges);
+try{new MutationObserver(refreshEdges).observe(document.documentElement,
+ {attributes:true,attributeFilter:['data-theme']})}catch(e){}
+
+/* ---------- event table (extensible) ---------- */
+function easterSunday(y){ /* Anonymous Gregorian computus */
+ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,
+ f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,
+ i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+ mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+ return{month:mo,day:da};
+}
+function hijriParts(date){
+ try{
+  var parts=new Intl.DateTimeFormat('en-u-ca-islamic-nu-latn',
+   {day:'numeric',month:'numeric',year:'numeric'}).formatToParts(date),o={};
+  parts.forEach(function(p){if(p.type==='day'||p.type==='month'||p.type==='year')o[p.type]=+p.value});
+  return (o.day&&o.month)?o:null;
+ }catch(e){return null}
+}
+var EVENTS={
+ christmas:{id:'christmas',edge:['rgba(220,38,38,.62)','rgba(248,113,113,.78)'],title:'Merry Christmas',sub:'Wishing you a warm and joyful day',
+  icon:'\u2605',colors:['#dc2626','#b91c1c','#f59e0b','#fbbf24','#16a34a','#ffffff'],
+  shapes:['star','candy','snow','rect','circle'],mode:'fall',flash:['#dc2626','#f59e0b']},
+ christmasEve:{id:'christmasEve',edge:['rgba(220,38,38,.48)','rgba(248,113,113,.60)'],title:'Christmas Eve',sub:'The night before Christmas',
+  icon:'\u2605',colors:['#dc2626','#fbbf24','#ffffff'],shapes:['star','snow'],
+  mode:'fall',ambientOnly:true,flash:['#dc2626','#f59e0b']},
+ boxingDay:{id:'boxingDay',edge:['rgba(220,38,38,.50)','rgba(248,113,113,.62)'],title:'Happy Boxing Day',sub:'Hope the celebrations continue',
+  icon:'\u2605',colors:['#dc2626','#fbbf24','#16a34a','#ffffff'],shapes:['star','snow','rect'],
+  mode:'fall',ambientOnly:true,flash:['#dc2626','#16a34a']},
+ newYear:{id:'newYear',edge:['rgba(176,128,10,.72)','rgba(251,191,36,.80)'],title:'Happy New Year',sub:'A bright new year begins',
+  icon:'\u2726',colors:['#f59e0b','#fbbf24','#fde68a','#e5e7eb','#ffffff','#93c5fd'],
+  shapes:['rect','circle','star'],mode:'burst',flash:['#f59e0b','#93c5fd']},
+ newYearsEve:{id:'newYearsEve',edge:['rgba(176,128,10,.68)','rgba(251,191,36,.78)'],title:"New Year's Eve",sub:'Counting down to a new year',
+  icon:'\u2726',colors:['#f59e0b','#fde68a','#e5e7eb','#c4b5fd','#ffffff'],
+  shapes:['rect','circle','star'],mode:'burst',flash:['#f59e0b','#c4b5fd']},
+ eidFitr:{id:'eidFitr',edge:['rgba(5,150,105,.62)','rgba(52,211,153,.75)'],title:'Eid Mubarak',sub:'Eid al-Fitr blessings to you and your family',
+  icon:'\u263E',colors:['#059669','#10b981','#f59e0b','#fbbf24','#ffffff'],
+  shapes:['crescent','star','rect','circle'],mode:'fall',flash:['#059669','#f59e0b']},
+ eidAdha:{id:'eidAdha',edge:['rgba(5,150,105,.62)','rgba(52,211,153,.75)'],title:'Eid Mubarak',sub:'Eid al-Adha blessings to you and your family',
+  icon:'\u263E',colors:['#059669','#10b981','#f59e0b','#fbbf24','#ffffff'],
+  shapes:['crescent','star','rect','circle'],mode:'fall',flash:['#059669','#f59e0b']},
+ dhuHijjah:{id:'dhuHijjah',edge:['rgba(176,128,10,.62)','rgba(253,230,138,.78)'],
+  title:'Dhu al-Hijjah',sub:'The first ten days \u00B7 Eid al-Adha is near',
+  icon:'\u263E',colors:['#ffffff','#fff7d6','#f0c75e','#d4a017'],
+  shapes:['dust','star','crescent'],mode:'fall',ambientOnly:true,flash:['#d4a017','#fff7d6']},
+ arafah:{id:'arafah',edge:['rgba(176,128,10,.50)','rgba(253,230,138,.62)'],
+  title:'Day of Arafah',sub:'9 Dhu al-Hijjah \u00B7 a day of prayer and reflection',
+  icon:'\u263E',colors:['#e7e5e4','#fde68a'],shapes:['dust','star'],
+  mode:'fall',ambientOnly:true,quiet:true,flash:['#b8860b','#fde68a']},
+ ramadan:{id:'ramadan',edge:['rgba(5,150,105,.55)','rgba(52,211,153,.68)'],title:'Ramadan Mubarak',sub:'A blessed month begins',
+  icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,flash:['#059669','#f59e0b']},
+ uaeDay:{id:'uaeDay',edge:['rgba(220,38,38,.62)','rgba(248,113,113,.75)'],title:'UAE National Day',sub:'Celebrating the spirit of the union',
+  icon:'\u2726',colors:['#dc2626','#16a34a','#ffffff','#111827'],
+  shapes:['rect','circle','star'],mode:'fall',flash:['#dc2626','#16a34a']},
+ easter:{id:'easter',edge:['rgba(219,110,170,.68)','rgba(249,168,212,.78)'],title:'Happy Easter',sub:'Wishing you a bright spring day',
+  icon:'\u2726',colors:['#f9a8d4','#93c5fd','#fde68a','#86efac','#c4b5fd','#ffffff'],
+  shapes:['egg','circle','rect'],mode:'fall',flash:['#f9a8d4','#93c5fd']},
+ halloween:{id:'halloween',edge:['rgba(234,110,20,.70)','rgba(251,146,60,.82)'],title:'Happy Halloween',sub:'A spooky little celebration',
+  icon:'\u263E',colors:['#f97316','#fb923c','#7c3aed','#a78bfa','#111827'],
+  shapes:['bat','circle','rect'],mode:'fall',flash:['#f97316','#7c3aed']},
+ /* v3.5.0.3 additions */
+ arabicDay:{id:'arabicDay',edge:['rgba(13,148,136,.65)','rgba(45,212,191,.78)'],
+  title:'\u0627\u0644\u064A\u0648\u0645 \u0627\u0644\u0639\u0627\u0644\u0645\u064A \u0644\u0644\u063A\u0629 \u0627\u0644\u0639\u0631\u0628\u064A\u0629',
+  sub:'UN Arabic Language Day \u00B7 numbers in Arabic-Indic numerals today',
+  icon:'\u0639',colors:['#0d9488','#14b8a6','#f59e0b','#fbbf24','#ffffff'],
+  shapes:['glyph','star','circle'],mode:'fall',flash:['#0d9488','#f59e0b'],arabicNumerals:true},
+ environment:{id:'environment',edge:['rgba(77,124,15,.65)','rgba(163,230,53,.78)'],
+  title:'World Environment Day',sub:'Verdant Moss for the day \u00B7 leaves in the air',
+  icon:'\u2766',colors:['#4d7c0f','#65a30d','#84cc16','#a3e635','#fef9c3'],
+  shapes:['leaf','circle','rect'],mode:'fall',flash:['#65a30d','#a3e635'],forceVerdant:true},
+ islamicNewYear:{id:'islamicNewYear',edge:['rgba(5,150,105,.55)','rgba(52,211,153,.68)'],
+  title:'Islamic New Year',sub:'1 Muharram \u00B7 a blessed year ahead',
+  icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',gentle:true,flash:['#059669','#f59e0b']},
+ ashura:{id:'ashura',edge:['rgba(100,116,139,.45)','rgba(148,163,184,.55)'],
+  title:'Ashura',sub:'10 Muharram \u00B7 a day of remembrance',
+  icon:'\u263E',colors:['#94a3b8','#cbd5e1'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,quiet:true,flash:['#64748b','#94a3b8']},
+ mawlid:{id:'mawlid',edge:['rgba(5,150,105,.60)','rgba(52,211,153,.72)'],
+  title:'Mawlid al-Nabi',sub:'12 Rabi al-Awwal \u00B7 blessings of the day',
+  icon:'\u263E',colors:['#059669','#10b981','#fbbf24','#ffffff'],
+  shapes:['crescent','star','circle'],mode:'fall',gentle:true,flash:['#059669','#f59e0b']},
+ israMiraj:{id:'israMiraj',edge:['rgba(37,64,175,.60)','rgba(147,197,253,.75)'],
+  title:"Isra and Mi'raj",sub:'27 Rajab \u00B7 a night of light',
+  icon:'\u263E',colors:['#1e40af','#3b82f6','#c0c8d8','#ffffff'],
+  shapes:['crescent','star'],mode:'fall',gentle:true,flash:['#1e40af','#93c5fd']},
+ laylatQadr:{id:'laylatQadr',edge:['rgba(67,56,202,.50)','rgba(165,180,252,.62)'],
+  title:'Laylat al-Qadr',sub:'27 Ramadan, commonly observed \u00B7 a blessed night',
+  icon:'\u263E',colors:['#a5b4fc','#e0e7ff','#fbbf24'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,quiet:true,flash:['#4338ca','#a5b4fc']},
+ midShaban:{id:'midShaban',edge:['rgba(13,148,136,.50)','rgba(94,234,212,.62)'],
+  title:"Mid-Sha'ban",sub:"15 Sha'ban \u00B7 a night of blessings",
+  icon:'\u263E',colors:['#0d9488','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,flash:['#0d9488','#f59e0b']},
+ labourDay:{id:'labourDay',edge:['rgba(37,99,235,.58)','rgba(147,197,253,.72)'],
+  title:'Labour Day',sub:'Honouring every pair of working hands',
+  icon:'\u2726',colors:['#2563eb','#60a5fa','#f59e0b','#ffffff'],
+  shapes:['rect','circle','star'],mode:'fall',gentle:true,flash:['#2563eb','#f59e0b']},
+ womensDay:{id:'womensDay',edge:['rgba(219,39,119,.58)','rgba(249,168,212,.72)'],
+  title:"International Women's Day",sub:'Celebrating women everywhere',
+  icon:'\u2726',colors:['#db2777','#f9a8d4','#c4b5fd','#ffffff'],
+  shapes:['circle','star','rect'],mode:'fall',gentle:true,flash:['#db2777','#c4b5fd']},
+ teachersDay:{id:'teachersDay',edge:['rgba(217,119,6,.60)','rgba(251,191,36,.75)'],
+  title:"World Teachers' Day",sub:'Thank you to every teacher',
+  icon:'\u2726',colors:['#d97706','#fbbf24','#93c5fd','#ffffff'],
+  shapes:['star','rect','circle'],mode:'fall',gentle:true,flash:['#d97706','#93c5fd']},
+ bookDay:{id:'bookDay',edge:['rgba(124,58,237,.58)','rgba(196,181,253,.72)'],
+  title:'World Book Day',sub:'A good day to open a book',
+  icon:'\u2726',colors:['#7c3aed','#a78bfa','#fbbf24','#ffffff'],
+  shapes:['rect','star','circle'],mode:'fall',gentle:true,flash:['#7c3aed','#fbbf24']}
+};
+function detect(date){
+ date=date||new Date();
+ var m=date.getMonth()+1,d=date.getDate(),y=date.getFullYear(),h=date.getHours();
+ if(m===1&&d===1){var ny=Object.assign({},EVENTS.newYear);
+  ny.title='Happy New Year '+y;ny.sub='Welcome to '+y+' \u2014 a bright new year begins';return ny}
+ if(m===12&&d===31)return EVENTS.newYearsEve;
+ if(m===12&&d===25)return EVENTS.christmas;
+ if(m===12&&d===24)return EVENTS.christmasEve;
+ if(m===12&&d===26)return EVENTS.boxingDay;
+ var hj=hijriParts(date);
+ if(hj){
+  if(hj.month===10&&hj.day===1)return EVENTS.eidFitr;
+  if(hj.month===12&&hj.day===10)return EVENTS.eidAdha;
+  if(hj.month===12&&hj.day===9)return EVENTS.arafah;
+  if(hj.month===12&&hj.day>=1&&hj.day<=8){
+   var dh=Object.assign({},EVENTS.dhuHijjah),left=10-hj.day;
+   dh.title=hj.day===1?'Dhu al-Hijjah begins':'Dhu al-Hijjah \u00B7 Day '+hj.day;
+   dh.sub='The first ten days \u00B7 '+left+' days until Eid al-Adha';
+   return dh}
+  if(hj.month===9&&hj.day===27)return EVENTS.laylatQadr;
+  if(hj.month===1&&hj.day===10)return EVENTS.ashura;
+  if(hj.month===9&&hj.day<=3)return EVENTS.ramadan;
+ }
+ if(m===12&&d===18)return EVENTS.arabicDay;
+ if(m===6&&d===5)return EVENTS.environment;
+ if(m===12&&d===2)return EVENTS.uaeDay;
+ if(hj){
+  if(hj.month===1&&hj.day===1)return EVENTS.islamicNewYear;
+  if(hj.month===3&&hj.day===12)return EVENTS.mawlid;
+  if(hj.month===7&&hj.day===27)return EVENTS.israMiraj;
+  if(hj.month===8&&hj.day===15)return EVENTS.midShaban;
+ }
+ if(m===10&&d===31)return EVENTS.halloween;
+ var e=easterSunday(y);
+ if(m===e.month&&d===e.day)return EVENTS.easter;
+ if(m===5&&d===1)return EVENTS.labourDay;
+ if(m===3&&d===8)return EVENTS.womensDay;
+ if(m===10&&d===5)return EVENTS.teachersDay;
+ if(m===4&&d===23)return EVENTS.bookDay;
+ return null;
+}
+function dateKey(date){
+ return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+
+  '-'+String(date.getDate()).padStart(2,'0');
+}
+/* first 3 loads of the day = main; after that subtle */
+function loadCount(ev,date){
+ var key='aio-celeb-count',all={};
+ try{all=JSON.parse(lsGet(key)||'{}')||{}}catch(e){all={}}
+ var k=dateKey(date)+':'+ev.id,n=(+all[k]||0)+1;
+ var fresh={};fresh[k]=n; /* prune other days/events */
+ lsSet(key,JSON.stringify(fresh));
+ return n;
+}
+
+/* ---------- DOM ---------- */
+var canvas=document.createElement('canvas');canvas.id='aioCelebCanvas';
+canvas.setAttribute('aria-hidden','true');
+var flash=document.createElement('div');flash.id='aioCelebFlash';
+var glow=document.createElement('div');glow.id='aioCelebGlow';
+var banner=document.createElement('div');banner.id='aioCelebBanner';
+banner.setAttribute('role','status');
+banner.innerHTML='<span class="cb-ico" aria-hidden="true"></span>'+
+ '<span class="cb-tx"><span class="cb-title"></span>'+
+ '<span class="cb-sub" style="display:block"></span></span>'+
+ '<button type="button" class="cb-x" aria-label="Dismiss celebration">&times;</button>';
+document.body.appendChild(flash);document.body.appendChild(glow);
+document.body.appendChild(canvas);document.body.appendChild(banner);
+var bannerTimer=null;
+function showBanner(ev,ms){
+ banner.querySelector('.cb-ico').textContent=ev.icon||'\u2726';
+ var bt=banner.querySelector('.cb-title');bt.textContent=ev.title;
+ if(ev.arabicNumerals)bt.setAttribute('dir','rtl');else bt.removeAttribute('dir');
+ banner.querySelector('.cb-sub').textContent=ev.sub||'';
+ banner.style.setProperty('--celeb-a',ev.flash[0]);
+ banner.style.setProperty('--celeb-b',ev.flash[1]);
+ requestAnimationFrame(function(){banner.classList.add('on')});
+ clearTimeout(bannerTimer);
+ bannerTimer=setTimeout(hideBanner,ms||6500);
+}
+function hideBanner(){banner.classList.remove('on');clearTimeout(bannerTimer)}
+banner.addEventListener('click',hideBanner);
+
+/* ---------- particles ---------- */
+var ctx=canvas.getContext('2d'),parts=[],raf=null,spawnUntil=0,ambientEv=null;
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+addEventListener('resize',resize);resize();
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function spawnFall(ev,n,slow){
+ for(var i=0;i<n;i++)parts.push({
+  x:rnd(0,canvas.width),y:rnd(-canvas.height*.35,-10),
+  vx:rnd(-.5,.5),vy:slow?rnd(.35,1):rnd(1.4,3.6),
+  g:slow?0:.012,sway:rnd(0,Math.PI*2),swaySp:rnd(.008,.03),
+  size:rnd(5,slow?10:13),color:pick(ev.colors),shape:pick(ev.shapes),
+  rot:rnd(0,Math.PI*2),vr:rnd(-.06,.06),life:0,max:slow?1e9:rnd(420,640),alpha:1});
+}
+function burst(ev,cx,cy,n){
+ for(var i=0;i<n;i++){var a=rnd(0,Math.PI*2),sp=rnd(1.5,7.5);
+  parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2.2,g:.075,
+   sway:0,swaySp:0,size:rnd(4,10),color:pick(ev.colors),shape:pick(ev.shapes),
+   rot:rnd(0,Math.PI*2),vr:rnd(-.15,.15),life:0,max:rnd(70,130),alpha:1})}
+}
+function drawStar(s){
+ ctx.beginPath();
+ for(var i=0;i<10;i++){var r=i%2?s*.45:s,a=-Math.PI/2+i*Math.PI/5;
+  var x=Math.cos(a)*r,y=Math.sin(a)*r;
+  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+ ctx.closePath();ctx.fill();
+}
+function drawShape(p){
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+ ctx.globalAlpha=Math.max(0,Math.min(1,p.alpha));ctx.fillStyle=p.color;
+ var s=p.size;
+ if(p.shape==='rect')ctx.fillRect(-s/2,-s/3,s,s*.66);
+ else if(p.shape==='dust'){
+  ctx.beginPath();ctx.arc(0,0,Math.max(1.2,s*.18),0,Math.PI*2);ctx.fill()}
+ else if(p.shape==='circle'||p.shape==='snow'){
+  ctx.beginPath();ctx.arc(0,0,s*(p.shape==='snow'?.32:.42),0,Math.PI*2);ctx.fill()}
+ else if(p.shape==='star')drawStar(s*.75);
+ else if(p.shape==='candy'){
+  ctx.lineCap='round';ctx.lineWidth=s*.42;ctx.strokeStyle='#fff';
+  ctx.beginPath();ctx.arc(s*.18,-s*.55,s*.42,Math.PI,0);ctx.lineTo(s*.6,s*.85);ctx.stroke();
+  ctx.strokeStyle='#dc2626';ctx.lineWidth=s*.42;ctx.setLineDash([s*.34,s*.34]);
+  ctx.beginPath();ctx.arc(s*.18,-s*.55,s*.42,Math.PI,0);ctx.lineTo(s*.6,s*.85);ctx.stroke();
+  ctx.setLineDash([])}
+ else if(p.shape==='crescent'){
+  ctx.beginPath();ctx.arc(0,0,s*.72,0,Math.PI*2);
+  ctx.arc(s*.34,-s*.2,s*.6,0,Math.PI*2,true);ctx.fill('evenodd')}
+ else if(p.shape==='egg'){
+  ctx.beginPath();ctx.ellipse(0,0,s*.55,s*.75,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha*=.55;ctx.fillStyle='#fff';
+  ctx.fillRect(-s*.55,-s*.12,s*1.1,s*.24)}
+ else if(p.shape==='leaf'){
+  ctx.beginPath();ctx.moveTo(0,-s*.85);
+  ctx.quadraticCurveTo(s*.85,-s*.35,s*.55,s*.55);
+  ctx.quadraticCurveTo(s*.3,s*.95,-s*.1,s*.85);
+  ctx.quadraticCurveTo(-s*.75,s*.25,-s*.45,-s*.45);
+  ctx.quadraticCurveTo(-s*.3,-s*.8,0,-s*.85);ctx.fill();
+  ctx.globalAlpha*=.5;ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,s*.09);
+  ctx.beginPath();ctx.moveTo(0,-s*.8);ctx.quadraticCurveTo(s*.12,0,-s*.05,s*.82);ctx.stroke()}
+ else if(p.shape==='glyph'){
+  ctx.font='700 '+Math.round(s*1.7)+'px Georgia,"Times New Roman",serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(pick(['\u0639','\u0636','\u0644','\u0645','\u0646','\u0633']),0,0)}
+ else if(p.shape==='bat'){
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(-s*.7,-s*.75,-s*1.25,-s*.1);
+  ctx.quadraticCurveTo(-s*.65,s*.05,-s*.35,s*.42);
+  ctx.quadraticCurveTo(-s*.15,s*.1,0,s*.3);
+  ctx.quadraticCurveTo(s*.15,s*.1,s*.35,s*.42);
+  ctx.quadraticCurveTo(s*.65,s*.05,s*1.25,-s*.1);
+  ctx.quadraticCurveTo(s*.7,-s*.75,0,0);ctx.fill()}
+ ctx.restore();
+}
+function tickParts(){
+ if(document.hidden){raf=requestAnimationFrame(tickParts);return}
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ var now=performance.now();
+ if(ambientEv&&parts.length<(ambientEv.quiet?8:26)&&Math.random()<(ambientEv.quiet?.1:.25))spawnFall(ambientEv,1,true);
+ parts=parts.filter(function(p){
+  p.life++;p.sway+=p.swaySp;
+  p.x+=p.vx+Math.sin(p.sway)*.7;p.y+=p.vy;p.vy+=p.g;p.rot+=p.vr;
+  if(p.max<1e8&&p.life>p.max-50)p.alpha=(p.max-p.life)/50;
+  if(ambientEv&&p.y>canvas.height+20){p.y=-14;p.x=rnd(0,canvas.width)}
+  drawShape(p);
+  return p.life<p.max&&p.y<canvas.height+40;
+ });
+ if(parts.length||ambientEv||now<spawnUntil)raf=requestAnimationFrame(tickParts);
+ else{raf=null;ctx.clearRect(0,0,canvas.width,canvas.height)}
+}
+function ensureLoop(){if(!raf)raf=requestAnimationFrame(tickParts)}
+function stopAmbient(){
+ ambientEv=null;glow.classList.remove('on');glow.classList.remove('quiet');
+ parts=parts.filter(function(p){return p.max<1e8});
+}
+function play(ev,main){
+ if(!ev)return;
+ if(ev.quiet)main=false; /* Ashura / Laylat al-Qadr: never confetti */
+ applyEdges(ev);
+ document.documentElement.style.setProperty('--celeb-a',ev.flash[0]);
+ document.documentElement.style.setProperty('--celeb-b',ev.flash[1]);
+ flash.style.setProperty('--celeb-a',ev.flash[0]);
+ flash.style.setProperty('--celeb-b',ev.flash[1]);
+ glow.style.setProperty('--celeb-a',ev.flash[0]);
+ if(animOff()){ /* reduced motion / animations off: static greeting only */
+  if(main)showBanner(ev,8000);
+  return;
+ }
+ if(main){
+  stopAmbient();
+  flash.classList.add('on');
+  setTimeout(function(){flash.classList.remove('on')},900);
+  showBanner(ev,7000);
+  var cap=Math.min(190,Math.max(90,Math.floor(canvas.width/7)));
+  if(ev.gentle)cap=Math.floor(cap*.45); /* gentle days: softer show */
+  if(ev.mode==='burst'){
+   burst(ev,canvas.width*.5,canvas.height*.34,cap*.55);
+   setTimeout(function(){burst(ev,canvas.width*.22,canvas.height*.28,cap*.35)},380);
+   setTimeout(function(){burst(ev,canvas.width*.78,canvas.height*.28,cap*.35)},760);
+   setTimeout(function(){burst(ev,canvas.width*.5,canvas.height*.2,cap*.4)},1250);
+  }else{
+   spawnFall(ev,cap,false);
+   setTimeout(function(){spawnFall(ev,Math.floor(cap*.55),false)},650);
+   setTimeout(function(){spawnFall(ev,Math.floor(cap*.4),false)},1500);
+  }
+  spawnUntil=performance.now()+2600;
+  ensureLoop();
+  /* settle into subtle ambient after the main moment */
+  setTimeout(function(){if(enabled())startAmbient(ev)},7500);
+ }else startAmbient(ev);
+}
+function startAmbient(ev){
+ if(animOff()||!enabled())return;
+ ambientEv=ev;glow.classList.add('on');
+ glow.classList.toggle('quiet',!!ev.quiet);
+ var n=ev.quiet?6:14;
+ if(parts.length<n)spawnFall(ev,n-parts.length,true);
+ ensureLoop();
+}
+
+/* ---------- v3.5.0.3 day effects: Arabic numerals / Verdant ---------- */
+var effectTestUntil=0,effectTestEv=null,envForced=false;
+function toArabicDigits(t){return String(t).replace(/[0-9]/g,function(d){
+ return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'[+d]})}
+function applyArabicNumerals(on){
+ var root=document.documentElement;
+ if(on)root.setAttribute('data-arabic-numerals','1');
+ else root.removeAttribute('data-arabic-numerals');
+ document.querySelectorAll('.sub,.tile small').forEach(function(el){
+  if(on){if(!el.dataset.aioOrig||(/[0-9]/.test(el.textContent)&&
+    el.textContent!==toArabicDigits(el.dataset.aioOrig)))
+    el.dataset.aioOrig=el.textContent;
+   el.textContent=toArabicDigits(el.dataset.aioOrig)}
+  else if(el.dataset.aioOrig){el.textContent=el.dataset.aioOrig;
+   delete el.dataset.aioOrig}});
+}
+var envExit=document.createElement('button');envExit.type='button';envExit.id='aioEnvExit';
+envExit.textContent='Exit Verdant Moss';document.body.appendChild(envExit);
+function restoreUiStyle(){
+ if(S&&S.applyUiStyle)S.applyUiStyle(S.get('uiStyle'));
+ document.documentElement.removeAttribute('data-env-forced');envForced=false;
+}
+function applyEnvForced(){
+ document.documentElement.setAttribute('data-ui','verdant');
+ document.documentElement.setAttribute('data-env-forced','1');envForced=true;
+}
+envExit.addEventListener('click',function(){
+ if(Date.now()<effectTestUntil){effectTestUntil=0;effectTestEv=null}
+ else lsSet('aio-env-exit',dateKey(new Date()));
+ refreshDayEffects();
+});
+function refreshDayEffects(){
+ var now=new Date(),ev=null;
+ if(Date.now()<effectTestUntil&&effectTestEv)ev=effectTestEv;
+ else if(enabled())ev=detect(now);
+ applyArabicNumerals(!!(ev&&ev.arabicNumerals));
+ var wantEnv=!!(ev&&ev.forceVerdant)&&
+  (Date.now()<effectTestUntil||lsGet('aio-env-exit')!==dateKey(now));
+ if(wantEnv)applyEnvForced();
+ else if(envForced)restoreUiStyle();
+}
+/* ---------- 2027 special UI ---------- */
+var ui2027={active:false,preview:false,incoming:null,timer:null,midnightDone:false};
+var bg=document.createElement('div');bg.id='aio2027bg';document.body.appendChild(bg);
+var hero=document.createElement('section');hero.id='aio2027';
+hero.setAttribute('aria-label','New Year countdown');
+hero.innerHTML='<div class="y"></div><div class="cd"></div>';
+var clockEl=document.querySelector('.clock');
+if(clockEl&&clockEl.parentNode)clockEl.parentNode.insertBefore(hero,clockEl.nextSibling);
+var exitBtn=document.createElement('button');exitBtn.type='button';exitBtn.id='aio2027Exit';
+document.body.appendChild(exitBtn);
+function specialWindow(now){
+ var m=now.getMonth()+1,d=now.getDate();
+ if(m===12&&d===31&&now.getHours()>=19)return now.getFullYear()+1;
+ if(m===1&&d===1)return now.getFullYear();
+ return null;
+}
+function nextIncoming(now){
+ var t=new Date(now.getFullYear()+1,0,1);
+ return t.getFullYear();
+}
+function fmtCountdown(ms){
+ if(ms<=0)return 'The future is now';
+ var s=Math.floor(ms/1000),d=Math.floor(s/86400),
+  h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+ function p(n){return String(n).padStart(2,'0')}
+ return (d?d+'d ':'')+'<b>'+p(h)+':'+p(mi)+':'+p(se)+'</b> to midnight';
+}
+function paint2027(){
+ hero.querySelector('.y').textContent=ui2027.incoming;
+ var target=new Date(ui2027.incoming,0,1),now=new Date(),ms=target-now;
+ hero.querySelector('.cd').innerHTML=
+  (ui2027.preview?'Preview · ':'')+
+  (ms>0?fmtCountdown(ms):'Happy New Year '+ui2027.incoming);
+ exitBtn.textContent=ui2027.preview?'Exit preview':'Exit '+ui2027.incoming+' UI';
+ if(ms<=0&&!ui2027.midnightDone&&!ui2027.preview){
+  ui2027.midnightDone=true;
+  var ev=Object.assign({},EVENTS.newYear);
+  ev.title='Happy New Year '+ui2027.incoming;
+  ev.sub='Welcome to '+ui2027.incoming+' — a bright new year begins';
+  if(enabled())play(ev,true);
+ }
+}
+function activate2027(incoming,preview){
+ ui2027.active=true;ui2027.preview=!!preview;ui2027.incoming=incoming;
+ ui2027.midnightDone=new Date()>=new Date(incoming,0,1);
+ document.documentElement.classList.add('aio-2027');
+ paint2027();
+ clearInterval(ui2027.timer);ui2027.timer=setInterval(paint2027,1000);
+}
+function exit2027(){
+ if(!ui2027.preview&&ui2027.incoming)lsSet('aio-2027-exit',String(ui2027.incoming));
+ ui2027.active=false;ui2027.preview=false;
+ clearInterval(ui2027.timer);
+ document.documentElement.classList.remove('aio-2027');
+}
+exitBtn.addEventListener('click',exit2027);
+function check2027(){
+ var now=new Date(),inc=specialWindow(now);
+ if(inc&&enabled()&&lsGet('aio-2027-exit')!==String(inc)){
+  if(!ui2027.active||ui2027.preview)activate2027(inc,false);
+ }else if(ui2027.active&&!ui2027.preview&&!inc)exit2027();
+}
+
+/* ---------- Ramadan countdown (v3.5.0.1) ----------
+   Calendar + crescent, top-right. Appears one month (30 days)
+   before 1 Ramadan, counts down the nights; during Ramadan it
+   shows the day of the month. Hidden the rest of the year.
+   Dates from the same Intl islamic calendar as the home Hijri
+   date, so the two always agree. Respects the Celebrations
+   toggle (off hides it too). */
+var rmWrap=document.createElement('div');rmWrap.id='aioRamadan';
+rmWrap.innerHTML=
+ '<button type="button" id="aioRamadanBtn" aria-haspopup="true" aria-expanded="false">'+
+  '<svg viewBox="0 0 48 48" aria-hidden="true">'+
+   '<rect class="rm-cal" x="7" y="10" width="34" height="32" rx="7"/>'+
+   '<path class="rm-band" d="M7 17a7 7 0 0 1 7-7h20a7 7 0 0 1 7 7v3H7z"/>'+
+   '<path class="rm-cal" d="M15 6v8M33 6v8"/>'+
+   '<path class="rm-cres" d="M39.5 3.2a5.4 5.4 0 1 0 3.4 8.6 6.4 6.4 0 0 1-3.4-8.6z"/>'+
+  '</svg><span class="rm-num"></span></button>'+
+ '<div id="aioRamadanCard" role="status">'+
+  '<div class="rm-sky" aria-hidden="true">'+
+   '<span class="rm-star" style="left:12%;top:22%">&#10022;</span>'+
+   '<span class="rm-star" style="left:24%;top:58%;animation-delay:-.8s">&#10022;</span>'+
+   '<span class="rm-star" style="right:14%;top:18%;animation-delay:-1.5s">&#10022;</span>'+
+   '<span class="rm-star" style="right:26%;top:62%;animation-delay:-.4s">&#10022;</span>'+
+   '<span class="rm-star" style="left:42%;top:12%;animation-delay:-2s">&#10022;</span>'+
+   '<span class="rm-moon"><i></i></span></div>'+
+  '<div class="rm-title"></div><div class="rm-sub"></div>'+
+  '<div class="rm-bar" aria-hidden="true"><i></i></div></div>';
+document.body.appendChild(rmWrap);
+var rmBtn=rmWrap.querySelector('#aioRamadanBtn');
+function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function addDays(d,n){var t=startOfDay(d);t.setDate(t.getDate()+n);return t}
+function ramadanInfo(date){
+ date=startOfDay(date||new Date());
+ var hj=hijriParts(date);
+ if(!hj)return null;
+ if(hj.month===9)return{state:'in',day:hj.day,hijriYear:hj.year,
+  start:addDays(date,-(hj.day-1)),today:date};
+ for(var i=1;i<=370;i++){
+  var t=addDays(date,i),h=hijriParts(t);
+  if(h&&h.month===9&&h.day===1)
+   return{state:'before',days:i,hijriYear:h.year,start:t,today:date};
+ }
+ return null;
+}
+function adhaInfo(date){
+ date=startOfDay(date||new Date());
+ var hj=hijriParts(date);
+ if(!hj||hj.month!==12||hj.day>10)return null;
+ return{day:hj.day,days:10-hj.day,hijriYear:hj.year,
+  eid:addDays(date,10-hj.day),today:date};
+}
+function nextAdhaInfo(date){ /* for test preview: upcoming Eid */
+ date=startOfDay(date||new Date());
+ for(var i=0;i<=370;i++){var t=addDays(date,i),h=hijriParts(t);
+  if(h&&h.month===12&&h.day===10)
+   return{day:5,days:5,hijriYear:h.year,eid:t,today:date,preview:true}}
+ return null;
+}
+var rmPreviewUntil=0,rmPreviewInfo=null;
+function fmtGreg(d){
+ try{return new Intl.DateTimeFormat('en-GB',
+  {weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(d)}
+ catch(e){return dateKey(d)}
+}
+var rmCacheKey=null;
+function renderRamadan(force){
+ var now=new Date(),key=dateKey(now)+(enabled()?'|on':'|off')+
+  (Date.now()<rmPreviewUntil?'|adha-preview':'');
+ if(!force&&key===rmCacheKey)return;
+ rmCacheKey=key;
+ var info=enabled()?ramadanInfo(now):null;
+ var show=!!info&&(info.state==='in'||info.days<=30);
+ var adha=null;
+ if(!show&&enabled())
+  adha=(Date.now()<rmPreviewUntil&&rmPreviewInfo)?rmPreviewInfo:adhaInfo(now);
+ rmWrap.classList.toggle('adha',!!adha);
+ if(adha)show=true;
+ rmWrap.classList.toggle('on',show);
+ if(!show){rmWrap.classList.remove('open');
+  rmBtn.setAttribute('aria-expanded','false');return}
+ var num,title,sub,fill,label;
+ if(adha){
+  fill=adha.day/10;
+  if(adha.day===10){
+   num='\u2726';title='<b>Eid Mubarak</b>';
+   sub='Eid al-Adha \u00B7 10 Dhu al-Hijjah '+adha.hijriYear+' AH \u00B7 '+
+    fmtGreg(adha.eid)+'.';
+   label='Eid al-Adha today. Eid Mubarak';
+  }else if(adha.day===9){
+   num=1;title='Day of <b>Arafah</b>';
+   sub='9 Dhu al-Hijjah '+adha.hijriYear+' AH \u00B7 a day of prayer and '+
+    'reflection. Eid al-Adha tomorrow, '+fmtGreg(adha.eid)+'.';
+   label='Day of Arafah. Eid al-Adha tomorrow';
+  }else{
+   num=adha.days;
+   title='<b>'+adha.days+' days</b> until Eid al-Adha';
+   sub=(adha.day===1?'The first ten days of Dhu al-Hijjah begin. ':
+     'Dhu al-Hijjah day '+adha.day+' of the first ten. ')+
+    '10 Dhu al-Hijjah '+adha.hijriYear+' AH falls around '+fmtGreg(adha.eid)+
+    ' (moon sighting may shift it by a day).';
+   label=adha.days+' days until Eid al-Adha, around '+fmtGreg(adha.eid);
+  }
+  rmWrap.querySelector('.rm-num').textContent=num;
+  rmWrap.querySelector('.rm-title').innerHTML=title;
+  rmWrap.querySelector('.rm-sub').textContent=sub;
+  rmWrap.style.setProperty('--rm-fill',Math.max(0,Math.min(1,fill)).toFixed(3));
+  rmBtn.setAttribute('aria-label',label);rmBtn.title=label;
+  return;
+ }
+ if(info.state==='before'){
+  num=info.days;fill=1-info.days/30;
+  title=info.days===1?'<b>Tomorrow</b> is Ramadan':
+   '<b>'+info.days+' nights</b> until Ramadan';
+  sub='1 Ramadan '+info.hijriYear+' AH begins around '+fmtGreg(info.start)+
+   ' (moon sighting may shift it by a day).';
+  label=info.days===1?'Ramadan begins tomorrow':
+   info.days+' days until Ramadan, around '+fmtGreg(info.start);
+ }else{
+  num=info.day;fill=info.day/30;
+  title='Ramadan <b>Day '+info.day+'</b>';
+  sub='Ramadan '+info.hijriYear+' AH began '+fmtGreg(info.start)+
+   '. Ramadan Mubarak.';
+  label='Ramadan day '+info.day;
+ }
+ rmWrap.querySelector('.rm-num').textContent=num;
+ rmWrap.querySelector('.rm-title').innerHTML=title;
+ rmWrap.querySelector('.rm-sub').textContent=sub;
+ rmWrap.style.setProperty('--rm-fill',Math.max(0,Math.min(1,fill)).toFixed(3));
+ rmBtn.setAttribute('aria-label',label);
+ rmBtn.title=label;
+}
+rmBtn.addEventListener('click',function(e){
+ e.stopPropagation();
+ var open=rmWrap.classList.toggle('open');
+ rmBtn.setAttribute('aria-expanded',open?'true':'false');
+});
+document.addEventListener('click',function(e){
+ if(!rmWrap.contains(e.target)){rmWrap.classList.remove('open');
+  rmBtn.setAttribute('aria-expanded','false')}
+});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'){rmWrap.classList.remove('open');
+  rmBtn.setAttribute('aria-expanded','false')}
+});
+
+/* ---------- settings wiring (home) ---------- */
+function closeSettings(){
+ var o=$('setOverlay');if(o)o.classList.remove('on');
+}
+/* test keys (test channel only): tap cycles through the days,
+   Christmas first. Day effects (Arabic numerals, Verdant Moss)
+   preview too, then the real day's state is restored. */
+var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','adhaCountdown','newYear',
+ 'uaeDay','islamicNewYear','mawlid','israMiraj','easter','labourDay',
+ 'womensDay','teachersDay','bookDay','halloween'];
+var testIdx=0;
+function paintTestBtn(){
+ var b=$('setCelebTest');if(!b)return;
+ var ev=EVENTS[TEST_CYCLE[testIdx]]||EVENTS.dhuHijjah;
+ b.textContent='Test \u00B7 '+(TEST_CYCLE[testIdx]==='adhaCountdown'?'Adha Countdown':
+  ev.id==='christmas'?'Christmas':
+  ev.id==='arabicDay'?'Arabic Day':ev.id==='environment'?'Environment':
+  ev.title.replace(/^Happy /,'').replace(/^World /,''));
+}
+function testCelebration(){
+ if(window.AIO_CHANNEL==='main')return;
+ closeSettings();
+ var id=TEST_CYCLE[testIdx],ev=EVENTS[id]||EVENTS.dhuHijjah;
+ testIdx=(testIdx+1)%TEST_CYCLE.length;paintTestBtn();
+ edgeTestUntil=Date.now()+9000; /* day-color edges preview */
+ effectTestUntil=Date.now()+9000;effectTestEv=ev;
+ if(id==='adhaCountdown'){ /* preview the countdown icon too */
+  rmPreviewInfo=nextAdhaInfo(new Date());
+  rmPreviewUntil=Date.now()+9200;renderRamadan(true);
+  setTimeout(function(){rmPreviewUntil=0;rmPreviewInfo=null;
+   renderRamadan(true)},9300);
+ }
+ refreshDayEffects();
+ setTimeout(function(){play(ev,true);
+  setTimeout(function(){refreshEdges();refreshDayEffects()},9200)},260);
+}
+function testChristmas(){testIdx=0;paintTestBtn();testCelebration()}
+function preview2027(){
+ if(window.AIO_CHANNEL==='main')return;
+ closeSettings();
+ setTimeout(function(){activate2027(nextIncoming(new Date()),true)},260);
+}
+var swEl=$('setCelebrations');
+function paintSw(){if(swEl)swEl.setAttribute('aria-checked',enabled()?'true':'false')}
+if(swEl)swEl.addEventListener('click',function(){
+ var on=!enabled();if(S)S.set('celebrations',on);paintSw();
+ if(!on){stopAmbient();hideBanner();edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;rmPreviewUntil=0;rmPreviewInfo=null;clearEdges();refreshDayEffects();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
+ else boot(true);
+});
+paintSw();
+if(window.AIO_CHANNEL==='main'){
+ var tr=document.querySelector('[data-celeb-test]');
+ if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);}
+var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testCelebration);
+var prevBtn=$('set2027Preview');if(prevBtn)prevBtn.addEventListener('click',preview2027);
+addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);refreshDayEffects()});
+/* test / preview requested from a tool's Settings */
+addEventListener('message',function(e){
+ if(!e.data||e.data.type!=='aio-celebrate')return;
+ var v=document.querySelector('.viewer');
+ if(v)v.classList.remove('on');
+ document.body.classList.remove('viewing');
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(err){}
+ if(e.data.action==='preview-2027')preview2027();
+ else if(e.data.action==='test-christmas')testChristmas();
+ else testCelebration();
+});
+
+/* ---------- boot ---------- */
+var booted=false;
+function boot(fromToggle){
+ check2027();refreshEdges();refreshDayEffects();
+ if(!enabled())return;
+ var now=new Date(),ev=detect(now);
+ if(!ev)return;
+ if(booted&&!fromToggle)return;
+ booted=true;
+ if(ev.ambientOnly){startAmbient(ev);if(!animOff())showBanner(ev,4500);return}
+ var n=loadCount(ev,now);
+ play(ev,n<=3);
+}
+function hashAction(){
+ var h=location.hash;
+ if(h==='#celebrate-christmas'||h==='#celebrate-test'||h==='#preview-2027'){
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(h==='#preview-2027')preview2027();
+  else if(h==='#celebrate-test')testCelebration();else testChristmas();
+  return true;
+ }
+ return false;
+}
+renderRamadan(true);refreshDayEffects();paintTestBtn();
+if(!hashAction())setTimeout(boot,650);
+setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects()}});
+
+window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:testCelebration,
+ toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
+ preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,
+ easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
+ ramadanInfo:ramadanInfo,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
+ state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
+  incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length,
+  envForced:envForced,testIdx:testIdx}}};
+})();
+</script>
+<script>
 window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=b600412be61f");
+    var r=await fetch(n+"?v=88fdb08d1958");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
