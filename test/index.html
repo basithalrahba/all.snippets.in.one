@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.5.0.3';
+window.AIO_VERSION='3.5.0.4';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -1002,6 +1002,22 @@ body.viewing #aioRamadan{display:none!important}
  #aioRamadan,#aioRamadanCard,#aioRamadanBtn{transition:opacity .2s ease}
  #aioRamadanCard .rm-star{animation:none}
  #aioRamadanCard .rm-moon i,#aioRamadanCard .rm-bar i{transition:none}}
+
+/* ---- v3.5.0.4 Eid al-Adha countdown: same top-right calendar,
+   white/gold, abstract geometric lattice + gold band (kiswa-
+   inspired pattern, no depiction) ---- */
+#aioRamadan.adha{--rm-acc:#b8860b;--rm-acc2:#f5e6c4}
+:root[data-theme="dark"] #aioRamadan.adha{--rm-acc:#f0c75e;--rm-acc2:#fff7d6}
+#aioRamadan.adha #aioRamadanBtn{box-shadow:0 12px 28px var(--sh),inset 0 1px 0 rgba(255,255,255,.5),0 0 20px -5px rgba(240,199,94,.8)}
+#aioRamadan.adha #aioRamadanCard{box-shadow:0 26px 60px var(--sh),0 0 38px -9px rgba(240,199,94,.75),inset 0 1px 0 rgba(255,255,255,.45)}
+#aioRamadan.adha #aioRamadanCard .rm-sky{
+ background:
+  linear-gradient(180deg,transparent 0 58%,rgba(212,160,23,.9) 58% 66%,transparent 66%),
+  repeating-linear-gradient(45deg,rgba(240,199,94,.16) 0 1.5px,transparent 1.5px 13px),
+  repeating-linear-gradient(-45deg,rgba(240,199,94,.16) 0 1.5px,transparent 1.5px 13px),
+  linear-gradient(180deg,rgba(24,22,18,.94),rgba(38,34,24,.88) 62%,rgba(120,90,20,.55))}
+#aioRamadan.adha #aioRamadanCard .rm-moon i{background:rgba(26,24,19,.94)}
+#aioRamadan.adha #aioRamadanCard .rm-bar i{background:linear-gradient(90deg,#fff7d6,var(--rm-acc))}
 
 /* ---- 2027 special UI (New Year's Eve after 7 PM easter egg) ---- */
 #aio2027bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
@@ -2415,7 +2431,8 @@ html.aio-2027 #aio2027Exit{display:block}
 /* ============================================================
    v3.5.0.0 Celebrations — special days on the home screen.
    v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
-   v3.5.0.3 Arabic Language Day (Arabic-Indic numerals),
+   v3.5.0.4 Dhu al-Hijjah countdown to Eid al-Adha (days 1-9,
+   white/gold, quiet Arafah). v3.5.0.3 Arabic Language Day,
    Environment Day (Verdant Moss forced), more Islamic days
    (quiet Ashura / Laylat al-Qadr: no confetti) + normal days.
    Main celebration (confetti + gradient wash + greeting) only on
@@ -2499,6 +2516,14 @@ var EVENTS={
  eidAdha:{id:'eidAdha',edge:['rgba(5,150,105,.62)','rgba(52,211,153,.75)'],title:'Eid Mubarak',sub:'Eid al-Adha blessings to you and your family',
   icon:'\u263E',colors:['#059669','#10b981','#f59e0b','#fbbf24','#ffffff'],
   shapes:['crescent','star','rect','circle'],mode:'fall',flash:['#059669','#f59e0b']},
+ dhuHijjah:{id:'dhuHijjah',edge:['rgba(176,128,10,.62)','rgba(253,230,138,.78)'],
+  title:'Dhu al-Hijjah',sub:'The first ten days \u00B7 Eid al-Adha is near',
+  icon:'\u263E',colors:['#ffffff','#fff7d6','#f0c75e','#d4a017'],
+  shapes:['dust','star','crescent'],mode:'fall',ambientOnly:true,flash:['#d4a017','#fff7d6']},
+ arafah:{id:'arafah',edge:['rgba(176,128,10,.50)','rgba(253,230,138,.62)'],
+  title:'Day of Arafah',sub:'9 Dhu al-Hijjah \u00B7 a day of prayer and reflection',
+  icon:'\u263E',colors:['#e7e5e4','#fde68a'],shapes:['dust','star'],
+  mode:'fall',ambientOnly:true,quiet:true,flash:['#b8860b','#fde68a']},
  ramadan:{id:'ramadan',edge:['rgba(5,150,105,.55)','rgba(52,211,153,.68)'],title:'Ramadan Mubarak',sub:'A blessed month begins',
   icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
   mode:'fall',ambientOnly:true,flash:['#059669','#f59e0b']},
@@ -2575,6 +2600,12 @@ function detect(date){
  if(hj){
   if(hj.month===10&&hj.day===1)return EVENTS.eidFitr;
   if(hj.month===12&&hj.day===10)return EVENTS.eidAdha;
+  if(hj.month===12&&hj.day===9)return EVENTS.arafah;
+  if(hj.month===12&&hj.day>=1&&hj.day<=8){
+   var dh=Object.assign({},EVENTS.dhuHijjah),left=10-hj.day;
+   dh.title=hj.day===1?'Dhu al-Hijjah begins':'Dhu al-Hijjah \u00B7 Day '+hj.day;
+   dh.sub='The first ten days \u00B7 '+left+' days until Eid al-Adha';
+   return dh}
   if(hj.month===9&&hj.day===27)return EVENTS.laylatQadr;
   if(hj.month===1&&hj.day===10)return EVENTS.ashura;
   if(hj.month===9&&hj.day<=3)return EVENTS.ramadan;
@@ -2671,6 +2702,8 @@ function drawShape(p){
  ctx.globalAlpha=Math.max(0,Math.min(1,p.alpha));ctx.fillStyle=p.color;
  var s=p.size;
  if(p.shape==='rect')ctx.fillRect(-s/2,-s/3,s,s*.66);
+ else if(p.shape==='dust'){
+  ctx.beginPath();ctx.arc(0,0,Math.max(1.2,s*.18),0,Math.PI*2);ctx.fill()}
  else if(p.shape==='circle'||p.shape==='snow'){
   ctx.beginPath();ctx.arc(0,0,s*(p.shape==='snow'?.32:.42),0,Math.PI*2);ctx.fill()}
  else if(p.shape==='star')drawStar(s*.75);
@@ -2922,6 +2955,21 @@ function ramadanInfo(date){
  }
  return null;
 }
+function adhaInfo(date){
+ date=startOfDay(date||new Date());
+ var hj=hijriParts(date);
+ if(!hj||hj.month!==12||hj.day>10)return null;
+ return{day:hj.day,days:10-hj.day,hijriYear:hj.year,
+  eid:addDays(date,10-hj.day),today:date};
+}
+function nextAdhaInfo(date){ /* for test preview: upcoming Eid */
+ date=startOfDay(date||new Date());
+ for(var i=0;i<=370;i++){var t=addDays(date,i),h=hijriParts(t);
+  if(h&&h.month===12&&h.day===10)
+   return{day:5,days:5,hijriYear:h.year,eid:t,today:date,preview:true}}
+ return null;
+}
+var rmPreviewUntil=0,rmPreviewInfo=null;
 function fmtGreg(d){
  try{return new Intl.DateTimeFormat('en-GB',
   {weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(d)}
@@ -2929,15 +2977,49 @@ function fmtGreg(d){
 }
 var rmCacheKey=null;
 function renderRamadan(force){
- var now=new Date(),key=dateKey(now)+(enabled()?'|on':'|off');
+ var now=new Date(),key=dateKey(now)+(enabled()?'|on':'|off')+
+  (Date.now()<rmPreviewUntil?'|adha-preview':'');
  if(!force&&key===rmCacheKey)return;
  rmCacheKey=key;
  var info=enabled()?ramadanInfo(now):null;
  var show=!!info&&(info.state==='in'||info.days<=30);
+ var adha=null;
+ if(!show&&enabled())
+  adha=(Date.now()<rmPreviewUntil&&rmPreviewInfo)?rmPreviewInfo:adhaInfo(now);
+ rmWrap.classList.toggle('adha',!!adha);
+ if(adha)show=true;
  rmWrap.classList.toggle('on',show);
  if(!show){rmWrap.classList.remove('open');
   rmBtn.setAttribute('aria-expanded','false');return}
  var num,title,sub,fill,label;
+ if(adha){
+  fill=adha.day/10;
+  if(adha.day===10){
+   num='\u2726';title='<b>Eid Mubarak</b>';
+   sub='Eid al-Adha \u00B7 10 Dhu al-Hijjah '+adha.hijriYear+' AH \u00B7 '+
+    fmtGreg(adha.eid)+'.';
+   label='Eid al-Adha today. Eid Mubarak';
+  }else if(adha.day===9){
+   num=1;title='Day of <b>Arafah</b>';
+   sub='9 Dhu al-Hijjah '+adha.hijriYear+' AH \u00B7 a day of prayer and '+
+    'reflection. Eid al-Adha tomorrow, '+fmtGreg(adha.eid)+'.';
+   label='Day of Arafah. Eid al-Adha tomorrow';
+  }else{
+   num=adha.days;
+   title='<b>'+adha.days+' days</b> until Eid al-Adha';
+   sub=(adha.day===1?'The first ten days of Dhu al-Hijjah begin. ':
+     'Dhu al-Hijjah day '+adha.day+' of the first ten. ')+
+    '10 Dhu al-Hijjah '+adha.hijriYear+' AH falls around '+fmtGreg(adha.eid)+
+    ' (moon sighting may shift it by a day).';
+   label=adha.days+' days until Eid al-Adha, around '+fmtGreg(adha.eid);
+  }
+  rmWrap.querySelector('.rm-num').textContent=num;
+  rmWrap.querySelector('.rm-title').innerHTML=title;
+  rmWrap.querySelector('.rm-sub').textContent=sub;
+  rmWrap.style.setProperty('--rm-fill',Math.max(0,Math.min(1,fill)).toFixed(3));
+  rmBtn.setAttribute('aria-label',label);rmBtn.title=label;
+  return;
+ }
  if(info.state==='before'){
   num=info.days;fill=1-info.days/30;
   title=info.days===1?'<b>Tomorrow</b> is Ramadan':
@@ -2981,24 +3063,31 @@ function closeSettings(){
 /* test keys (test channel only): tap cycles through the days,
    Christmas first. Day effects (Arabic numerals, Verdant Moss)
    preview too, then the real day's state is restored. */
-var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','newYear',
+var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','adhaCountdown','newYear',
  'uaeDay','islamicNewYear','mawlid','israMiraj','easter','labourDay',
  'womensDay','teachersDay','bookDay','halloween'];
 var testIdx=0;
 function paintTestBtn(){
  var b=$('setCelebTest');if(!b)return;
- var ev=EVENTS[TEST_CYCLE[testIdx]];
- b.textContent='Test \u00B7 '+(ev.id==='christmas'?'Christmas':
+ var ev=EVENTS[TEST_CYCLE[testIdx]]||EVENTS.dhuHijjah;
+ b.textContent='Test \u00B7 '+(TEST_CYCLE[testIdx]==='adhaCountdown'?'Adha Countdown':
+  ev.id==='christmas'?'Christmas':
   ev.id==='arabicDay'?'Arabic Day':ev.id==='environment'?'Environment':
   ev.title.replace(/^Happy /,'').replace(/^World /,''));
 }
 function testCelebration(){
  if(window.AIO_CHANNEL==='main')return;
  closeSettings();
- var ev=EVENTS[TEST_CYCLE[testIdx]];
+ var id=TEST_CYCLE[testIdx],ev=EVENTS[id]||EVENTS.dhuHijjah;
  testIdx=(testIdx+1)%TEST_CYCLE.length;paintTestBtn();
  edgeTestUntil=Date.now()+9000; /* day-color edges preview */
  effectTestUntil=Date.now()+9000;effectTestEv=ev;
+ if(id==='adhaCountdown'){ /* preview the countdown icon too */
+  rmPreviewInfo=nextAdhaInfo(new Date());
+  rmPreviewUntil=Date.now()+9200;renderRamadan(true);
+  setTimeout(function(){rmPreviewUntil=0;rmPreviewInfo=null;
+   renderRamadan(true)},9300);
+ }
  refreshDayEffects();
  setTimeout(function(){play(ev,true);
   setTimeout(function(){refreshEdges();refreshDayEffects()},9200)},260);
@@ -3013,7 +3102,7 @@ var swEl=$('setCelebrations');
 function paintSw(){if(swEl)swEl.setAttribute('aria-checked',enabled()?'true':'false')}
 if(swEl)swEl.addEventListener('click',function(){
  var on=!enabled();if(S)S.set('celebrations',on);paintSw();
- if(!on){stopAmbient();hideBanner();edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;clearEdges();refreshDayEffects();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
+ if(!on){stopAmbient();hideBanner();edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;rmPreviewUntil=0;rmPreviewInfo=null;clearEdges();refreshDayEffects();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
  else boot(true);
 });
 paintSw();
@@ -3067,7 +3156,7 @@ window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:tes
  toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
  preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,
  easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
- ramadanInfo:ramadanInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
+ ramadanInfo:ramadanInfo,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
  state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
   incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length,
   envForced:envForced,testIdx:testIdx}}};
@@ -3078,7 +3167,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=c16954e00b08");
+    var r=await fetch(n+"?v=88fdb08d1958");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
