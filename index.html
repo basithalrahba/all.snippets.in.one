@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.5.0.4';
+window.AIO_VERSION='3.5.0.5';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -2431,6 +2431,8 @@ html.aio-2027 #aio2027Exit{display:block}
 /* ============================================================
    v3.5.0.0 Celebrations — special days on the home screen.
    v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
+   v3.5.0.5 every eve begins 5 PM the day before (Christmas,
+   New Year, Eid/Chaand Raat, Ramadan); 2027 UI stays 7 PM.
    v3.5.0.4 Dhu al-Hijjah countdown to Eid al-Adha (days 1-9,
    white/gold, quiet Arafah). v3.5.0.3 Arabic Language Day,
    Environment Day (Verdant Moss forced), more Islamic days
@@ -2527,6 +2529,12 @@ var EVENTS={
  ramadan:{id:'ramadan',edge:['rgba(5,150,105,.55)','rgba(52,211,153,.68)'],title:'Ramadan Mubarak',sub:'A blessed month begins',
   icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
   mode:'fall',ambientOnly:true,flash:['#059669','#f59e0b']},
+ eidEve:{id:'eidEve',edge:['rgba(5,150,105,.50)','rgba(52,211,153,.65)'],title:'Eid Eve',sub:'Chaand Raat \u00B7 Eid tomorrow',
+  icon:'\u263E',colors:['#059669','#10b981','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,flash:['#059669','#f59e0b']},
+ ramadanEve:{id:'ramadanEve',edge:['rgba(5,150,105,.50)','rgba(52,211,153,.65)'],title:'Ramadan Eve',sub:'Ramadan begins tomorrow',
+  icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,flash:['#059669','#f59e0b']},
  uaeDay:{id:'uaeDay',edge:['rgba(220,38,38,.62)','rgba(248,113,113,.75)'],title:'UAE National Day',sub:'Celebrating the spirit of the union',
   icon:'\u2726',colors:['#dc2626','#16a34a','#ffffff','#111827'],
   shapes:['rect','circle','star'],mode:'fall',flash:['#dc2626','#16a34a']},
@@ -2592,20 +2600,29 @@ function detect(date){
  var m=date.getMonth()+1,d=date.getDate(),y=date.getFullYear(),h=date.getHours();
  if(m===1&&d===1){var ny=Object.assign({},EVENTS.newYear);
   ny.title='Happy New Year '+y;ny.sub='Welcome to '+y+' \u2014 a bright new year begins';return ny}
- if(m===12&&d===31)return EVENTS.newYearsEve;
+ if(m===12&&d===31&&h>=17)return EVENTS.newYearsEve; /* eve from 5 PM */
  if(m===12&&d===25)return EVENTS.christmas;
- if(m===12&&d===24)return EVENTS.christmasEve;
+ if(m===12&&d===24&&h>=17)return EVENTS.christmasEve; /* eve from 5 PM */
  if(m===12&&d===26)return EVENTS.boxingDay;
  var hj=hijriParts(date);
  if(hj){
   if(hj.month===10&&hj.day===1)return EVENTS.eidFitr;
   if(hj.month===12&&hj.day===10)return EVENTS.eidAdha;
-  if(hj.month===12&&hj.day===9)return EVENTS.arafah;
+  if(hj.month===12&&hj.day===9&&h<17)return EVENTS.arafah; /* quiet until Eid eve 5 PM */
   if(hj.month===12&&hj.day>=1&&hj.day<=8){
    var dh=Object.assign({},EVENTS.dhuHijjah),left=10-hj.day;
    dh.title=hj.day===1?'Dhu al-Hijjah begins':'Dhu al-Hijjah \u00B7 Day '+hj.day;
    dh.sub='The first ten days \u00B7 '+left+' days until Eid al-Adha';
    return dh}
+  if(h>=17){ /* eves begin 5 PM the day before */
+   var tm=hijriParts(new Date(y,m-1,d+1));
+   if(tm&&((tm.month===10&&tm.day===1)||(tm.month===12&&tm.day===10))){
+    var ee=Object.assign({},EVENTS.eidEve);
+    ee.title=(tm.month===10?'Eid al-Fitr':'Eid al-Adha')+' Eve';
+    ee.sub='Chaand Raat \u00B7 Eid tomorrow';
+    return ee}
+   if(tm&&tm.month===9&&tm.day===1)return EVENTS.ramadanEve;
+  }
   if(hj.month===9&&hj.day===27)return EVENTS.laylatQadr;
   if(hj.month===1&&hj.day===10)return EVENTS.ashura;
   if(hj.month===9&&hj.day<=3)return EVENTS.ramadan;
@@ -3125,17 +3142,42 @@ addEventListener('message',function(e){
 });
 
 /* ---------- boot ---------- */
-var booted=false;
+var booted=false,lastCelebKey=null;
+function celebKey(now,ev){return dateKey(now)+':'+(ev?ev.id:'none')}
 function boot(fromToggle){
  check2027();refreshEdges();refreshDayEffects();
- if(!enabled())return;
+ if(!enabled()){lastCelebKey=null;return}
  var now=new Date(),ev=detect(now);
- if(!ev)return;
+ lastCelebKey=celebKey(now,ev);
  if(booted&&!fromToggle)return;
  booted=true;
+ if(!ev)return;
  if(ev.ambientOnly){startAmbient(ev);if(!animOff())showBanner(ev,4500);return}
  var n=loadCount(ev,now);
  play(ev,n<=3);
+}
+/* v3.5.0.5: eve (5 PM) and midnight transitions fire without a
+   refresh — exact boundary timer plus the 20s interval backup. */
+function recheckCelebration(){
+ if(Date.now()<edgeTestUntil||Date.now()<effectTestUntil)return;
+ if(!enabled()||lastCelebKey===null)return;
+ var now=new Date(),ev=detect(now),key=celebKey(now,ev);
+ if(key===lastCelebKey)return;
+ lastCelebKey=key;booted=true;
+ stopAmbient();hideBanner();refreshEdges();refreshDayEffects();
+ if(!ev)return;
+ if(ev.ambientOnly){startAmbient(ev);if(!animOff())showBanner(ev,4500);return}
+ play(ev,loadCount(ev,now)<=3);
+}
+function scheduleCelebBoundary(){
+ var now=new Date(),cands=[
+  new Date(now.getFullYear(),now.getMonth(),now.getDate(),17,0,0),
+  new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,0),
+  new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,17,0,0)
+ ].filter(function(t){return t>now});
+ var next=cands[0];
+ setTimeout(function(){check2027();renderRamadan(true);recheckCelebration();
+  scheduleCelebBoundary()},Math.min(next-now+300,2147483647));
 }
 function hashAction(){
  var h=location.hash;
@@ -3147,14 +3189,14 @@ function hashAction(){
  }
  return false;
 }
-renderRamadan(true);refreshDayEffects();paintTestBtn();
+renderRamadan(true);refreshDayEffects();paintTestBtn();scheduleCelebBoundary();
 if(!hashAction())setTimeout(boot,650);
-setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects()},20000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects()}});
+setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration()}});
 
 window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:testCelebration,
  toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
- preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,
+ preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,recheckCelebration:recheckCelebration,
  easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
  ramadanInfo:ramadanInfo,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
  state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
@@ -3167,7 +3209,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=88fdb08d1958");
+    var r=await fetch(n+"?v=7388ee176cde");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
