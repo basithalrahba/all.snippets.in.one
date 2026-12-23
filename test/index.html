@@ -21,7 +21,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.3.0.1';
+window.AIO_VERSION='3.3.0.2';
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
@@ -33,7 +33,7 @@ window.AIO_SETTINGS=(function(){
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:'',
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,
     /* v3.3.0 User: name null = not set yet (device-derived default
        shown); '' = user cleared it on purpose. Greeting name opt-in. */
     user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
@@ -1342,6 +1342,8 @@ transform:translateX(-50%)}
       placeholder="Unchanged" autocomplete="new-password"
       autocapitalize="off" autocorrect="off" spellcheck="false">
       <button type="button" class="set-btn" id="setWifiSave">Save preset</button></div></div>
+    <div class="set-row"><div class="set-lab">QR matches theme<small>WiFi QR in theme colour · off = black</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setQrTheme" role="switch" aria-label="QR matches theme"></button></div></div>
    </section>
 
    <section class="set-sec"><h3>Data</h3>
@@ -1542,6 +1544,7 @@ transform:translateX(-50%)}
  painters.push(sw('setHijri','hijri'));
  painters.push(sw('setInvOn','invoiceOn'));
  painters.push(sw('setPrinterAsk','printerAsk'));
+ painters.push(sw('setQrTheme','qrTheme'));
 
 
  /* ---- User (v3.3.0): name, theme avatar, photo, greeting ---- */
@@ -2037,7 +2040,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=b6512c3d6747");
+    var r=await fetch(n+"?v=ce997519bcc4");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
