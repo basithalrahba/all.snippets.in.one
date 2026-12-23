@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>window.AIO_CHANNEL='test';</script>
 <meta charset="utf-8">
 <title>All in One — TEST</title>
 <meta name="description" content="Domestic Daman, Company Daman, Tenancy Contract, CV Creator, Expiry Reminder, Cash Memo, Quran and WiFi QR embedded in one standalone file.">
@@ -21,19 +22,27 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.4.2';
+window.AIO_VERSION='3.5.0.2';
+/* Channel gating (Scherzo's rule): celebration TEST keys
+   (Test Christmas / Preview 2027) never ship to main; always
+   present in test + standalone. Split main index sets
+   window.AIO_CHANNEL='main' before this runs; anything else
+   (test split, standalone file, local) defaults to 'test'. */
+window.AIO_CHANNEL=(window.AIO_CHANNEL==='main')?'main':'test';
+document.documentElement.setAttribute('data-channel',window.AIO_CHANNEL);
+try{localStorage.setItem('aio-channel',window.AIO_CHANNEL)}catch(e){}
 window.AIO_SETTINGS=(function(){
   var DEFAULTS={
     theme:'dark',palette:'mono',uiStyle:'original',animations:true,tilt:true,
     clock24:false,hijri:true,
     invoiceOn:true,invoiceStart:'19:00',invoiceEnd:'22:00',
-    invoiceMsg:'Complete the invoice for the day',
+    invoiceMsg:'Do invoice :',
     previewDays:30,previewStart:'remembered',
     stickyPaper:100,stickyOpen:'hover',
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,celebrations:true,
     /* v3.3.0 User: name null = not set yet (device-derived default
        shown); '' = user cleared it on purpose. Greeting name opt-in. */
     user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
@@ -42,6 +51,13 @@ window.AIO_SETTINGS=(function(){
   var cur={};
   try{cur=JSON.parse(localStorage.getItem('aio-settings')||'{}')||{}}catch(e){cur={}}
   if(typeof cur!=='object'||Array.isArray(cur))cur={};
+  function migrateInvoiceMsg(){
+    if(cur.invoiceMsg==='Complete the invoice for the day'){
+      cur.invoiceMsg='Do invoice :';
+      try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}
+    }
+  }
+  migrateInvoiceMsg();
   function all(){var o={},k;for(k in DEFAULTS)o[k]=(k in cur)?cur[k]:DEFAULTS[k];return o}
   function get(k){
     if(k==='user'){var u=(cur.user&&typeof cur.user==='object'&&!Array.isArray(cur.user))?cur.user:{};
@@ -62,6 +78,7 @@ window.AIO_SETTINGS=(function(){
     if(e.key!==null&&e.key!=='aio-settings')return;
     try{cur=JSON.parse(e.newValue||'{}')||{}}catch(err){cur={}}
     if(typeof cur!=='object'||Array.isArray(cur))cur={};
+    migrateInvoiceMsg();
     document.documentElement.classList.toggle('aio-no-anim',!get('animations'));
     applyUiStyle(get('uiStyle'));
     notify(null);
@@ -145,8 +162,8 @@ background:linear-gradient(145deg,var(--card1),var(--card2));box-shadow:0 12px 3
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;
 transition:transform .18s ease-out,box-shadow .2s;animation:pop .7s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i)*80ms)}
 .tile::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;
-background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 55%)}
-.tile:hover{box-shadow:0 20px 44px var(--sh),0 0 22px -4px var(--edgeglow,transparent)}.tile:hover::after{opacity:1}
+background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),rgba(255,255,255,.05) 38%,transparent 68%)}
+.tile:hover{box-shadow:0 20px 44px var(--sh),0 0 14px -6px var(--edgeglow,transparent)}.tile:hover::after{opacity:1}
 .tile:focus-visible{outline:2px solid var(--tx);outline-offset:3px}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
 .ti{width:64px;height:64px;align-self:center;animation:float 5s ease-in-out infinite}
@@ -362,30 +379,61 @@ color:var(--mut);cursor:pointer;font-size:14px;line-height:1;transition:.2s;padd
 padding:1px 9px;font-size:11px;font-weight:600;margin-right:4px}
 
 /* daily invoice reminder capsule (top-left, 7-10 PM) */
-#invoiceReminder{position:fixed;top:14px;left:14px;z-index:60;display:flex;align-items:center;
-height:44px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
+#invoiceReminder{position:fixed;top:12px;left:12px;z-index:60;display:flex;align-items:center;
+height:40px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
-box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
-overflow:hidden;max-width:44px;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s;
+box-shadow:0 10px 24px var(--sh),0 0 14px -4px var(--edgeglow,transparent);
+overflow:hidden;max-width:38px;transition:max-width .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s;
 opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden}
-#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s}
-#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(420px,calc(100vw - 28px))}
-#invoiceReminder .ir-cover{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;padding:0;font:inherit}
-#invoiceReminder .ir-cover svg{width:22px;height:22px}
-#invoiceReminder .ir-text{white-space:nowrap;font-size:13px;font-weight:600;padding-right:6px;
+#invoiceReminder.show{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:max-width .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s}
+#invoiceReminder:hover,#invoiceReminder.open,#invoiceReminder:focus-within{max-width:min(330px,calc(100vw - 24px))}
+/* revealed state morphs within (and below) the normal footprint: the
+   Open button collapses as Close-for-the-day expands in its slot */
+#invoiceReminder.day-reveal:hover,#invoiceReminder.day-reveal.open,#invoiceReminder.day-reveal:focus-within{max-width:min(330px,calc(100vw - 24px))}
+#invoiceReminder .ir-cover{flex:none;width:38px;height:40px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;padding:0;font:inherit}
+#invoiceReminder .ir-cover svg{width:20px;height:20px}
+#invoiceReminder .ir-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;padding-right:5px;max-width:120px;
 opacity:0;transition:opacity .25s ease .08s}
 #invoiceReminder:hover .ir-text,#invoiceReminder.open .ir-text,#invoiceReminder:focus-within .ir-text{opacity:1}
 #invoiceReminder .ir-test{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
-#invoiceReminder .ir-x{flex:none;width:28px;height:28px;margin-right:8px;border-radius:50%;
+#invoiceReminder .ir-x{position:relative;flex:none;width:26px;height:26px;margin-right:6px;border-radius:50%;
 border:1px solid var(--edge);background:var(--card1);color:var(--mut);cursor:pointer;
-font-size:14px;line-height:1;opacity:0;transition:opacity .25s ease .08s,background .2s,color .2s;padding:0}
+font-size:14px;line-height:1;opacity:0;padding:0;user-select:none;-webkit-user-select:none;
+-webkit-touch-callout:none;touch-action:none;
+transition:opacity .25s ease .08s,background .2s,color .2s,transform .18s ease}
+#invoiceReminder .ir-x::before{content:'';position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
+background:conic-gradient(currentColor calc(var(--hold,0)*1turn),transparent 0);
+-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));opacity:0;transition:opacity .15s ease}
+#invoiceReminder .ir-x.holding{transform:scale(.92);background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-x.holding::before{opacity:1}
 #invoiceReminder:hover .ir-x,#invoiceReminder.open .ir-x,#invoiceReminder:focus-within .ir-x{opacity:1}
 #invoiceReminder .ir-x:hover{background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-day{flex:none;display:inline-flex;align-items:center;justify-content:center;height:26px;width:0;margin:0;
+padding:0;border:0 solid var(--edge);border-radius:999px;background:var(--card1);color:var(--tx);
+cursor:pointer;white-space:nowrap;overflow:hidden;opacity:0;pointer-events:none;visibility:hidden;
+font:inherit;font-size:11.5px;font-weight:600;line-height:1;letter-spacing:-.01em;
+transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .22s ease .08s,visibility 0s linear .35s,background .2s,color .2s,transform .2s}
+#invoiceReminder.day-reveal .ir-day{width:130px;margin:0 6px 0 2px;padding:0 10px;border-width:1px;opacity:1;pointer-events:auto;visibility:visible;transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .22s ease .08s,visibility 0s,background .2s,color .2s,transform .2s}
+#invoiceReminder .ir-day:hover{background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-day:active{transform:scale(.96)}
+#invoiceReminder .ir-open{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:26px;width:158px;
+margin:0 6px 0 2px;padding:0 10px;border-radius:999px;border:1px solid var(--edge);
+background:var(--card1);color:var(--tx);cursor:pointer;text-decoration:none;white-space:nowrap;overflow:hidden;
+font-size:11.5px;font-weight:600;line-height:1;letter-spacing:-.01em;opacity:0;
+transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .18s ease,visibility 0s,background .2s,color .2s,transform .2s}
+#invoiceReminder:hover .ir-open,#invoiceReminder.open .ir-open,#invoiceReminder:focus-within .ir-open{opacity:1}
+#invoiceReminder.day-reveal .ir-open{width:0;margin:0;padding:0;border-width:0;opacity:0;pointer-events:none;visibility:hidden;
+transition:width .35s cubic-bezier(.4,0,.2,1),margin .35s cubic-bezier(.4,0,.2,1),padding .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),opacity .18s ease,visibility 0s linear .35s,background .2s,color .2s,transform .2s}
+#invoiceReminder .ir-open:hover{background:var(--hover-bg);color:var(--hover-fg)}
+#invoiceReminder .ir-open:active{transform:scale(.96)}
 /* rolled into the icon via X: hover/focus must not keep it expanded */
-#invoiceReminder.rolled:hover,#invoiceReminder.rolled:focus-within{max-width:44px}
+#invoiceReminder.rolled:hover,#invoiceReminder.rolled:focus-within{max-width:38px}
 #invoiceReminder.rolled:hover .ir-text,#invoiceReminder.rolled:focus-within .ir-text,
-#invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x{opacity:0}
-body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
+#invoiceReminder.rolled:hover .ir-x,#invoiceReminder.rolled:focus-within .ir-x,
+#invoiceReminder.rolled:hover .ir-open,#invoiceReminder.rolled:focus-within .ir-open,
+#invoiceReminder.rolled .ir-day{opacity:0;pointer-events:none}
+body.viewing #invoiceReminder{opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:max-width .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
 
 /* sticky notes + bottom-left dock (grouped with reminder bell) */
 #aioDock{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;
@@ -819,6 +867,174 @@ select option:disabled{color:var(--mut,#888)}
  #setPanel{border-radius:22px}
 }
 </style>
+<style id="aio-celebration-style">
+/* v3.5.0.0 celebrations: special-day confetti, greeting, 2027 UI.
+   Home only. Gentle gradient wash (never strobe), capped canvas. */
+#aioCelebCanvas{position:fixed;inset:0;z-index:80;pointer-events:none}
+#aioCelebFlash{position:fixed;inset:0;z-index:79;pointer-events:none;opacity:0;
+ background:linear-gradient(120deg,var(--celeb-a,#dc2626),transparent 45%,var(--celeb-b,#f59e0b) 130%);
+ transition:opacity 1.6s ease}
+#aioCelebFlash.on{opacity:.34;transition:opacity .45s ease}
+#aioCelebGlow{position:fixed;inset:0;z-index:78;pointer-events:none;opacity:0;
+ box-shadow:inset 0 0 90px 6px var(--celeb-a,transparent);transition:opacity 1.2s ease}
+#aioCelebGlow.on{opacity:.35}
+#aioCelebBanner{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));z-index:85;
+ transform:translate(-50%,-18px) scale(.96);opacity:0;pointer-events:none;
+ display:flex;align-items:center;gap:14px;max-width:min(520px,calc(100vw - 32px));
+ padding:14px 18px;border-radius:22px;text-align:left;color:var(--tx);
+ border:1px solid var(--edge);background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+ box-shadow:0 24px 60px var(--sh),0 0 34px -8px var(--celeb-a,transparent);
+ transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .35s ease;cursor:pointer}
+#aioCelebBanner.on{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto}
+#aioCelebBanner .cb-ico{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+ font-size:21px;color:#fff;background:linear-gradient(145deg,var(--celeb-a,#dc2626),var(--celeb-b,#f59e0b));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px var(--sh)}
+#aioCelebBanner .cb-tx{min-width:0}
+#aioCelebBanner .cb-title{font-size:18px;font-weight:700;line-height:1.2;letter-spacing:.01em;
+ font-variant-numeric:lining-nums tabular-nums}
+#aioCelebBanner .cb-sub{font-size:12.5px;color:var(--mut);line-height:1.4;margin-top:2px}
+#aioCelebBanner .cb-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);
+ background:var(--card1);color:var(--mut);cursor:pointer;font-size:14px;line-height:1;padding:0;transition:.25s}
+#aioCelebBanner .cb-x:hover{background:var(--hover-bg);color:var(--hover-fg);transform:rotate(90deg)}
+@media(max-width:560px){#aioCelebBanner{top:calc(60px + env(safe-area-inset-top,0px));padding:12px 14px}
+ #aioCelebBanner .cb-title{font-size:16px}}
+
+/* v3.5.0.2 celebration card edges: tiny 1px lines in the day's
+   color. JS swaps --edge/--edgeglow inline on celebration days
+   (all var(--edge) card borders follow); 2027 tiles keep their
+   own explicit iridescent rim. */
+.tile{transition:transform .18s ease-out,box-shadow .6s ease,border-color .6s ease}
+html[data-channel="main"] [data-celeb-test]{display:none!important}
+html[data-celeb] .tile{box-shadow:0 12px 30px var(--sh),0 0 18px -6px var(--edgeglow,transparent)}
+html[data-celeb] .tile:hover{box-shadow:0 20px 44px var(--sh),0 0 16px -4px var(--edgeglow,transparent)}
+@media print{html[data-celeb] .tile{box-shadow:none}}
+/* ---- v3.5.0.1 Ramadan countdown (top-right, one month out) ---- */
+:root{--rm-acc:#b8860b;--rm-acc2:#059669}
+:root[data-theme="dark"]{--rm-acc:#f0c75e;--rm-acc2:#34d399}
+:root[data-palette="green"]{--rm-acc:#0d7a37}:root[data-palette="green"][data-theme="dark"]{--rm-acc:#4ade80}
+:root[data-palette="blue"]{--rm-acc:#1d4ed8}:root[data-palette="blue"][data-theme="dark"]{--rm-acc:#93c5fd}
+:root[data-palette="gold"]{--rm-acc:#96690a}:root[data-palette="gold"][data-theme="dark"]{--rm-acc:#f0cd72}
+:root[data-palette="red"]{--rm-acc:#b91c1c}:root[data-palette="red"][data-theme="dark"]{--rm-acc:#fca5a5}
+html[data-ui="beige"]{--rm-acc:#b08a5a}html[data-ui="beige"][data-theme="dark"]{--rm-acc:#d9b47c}
+html[data-ui="planner"]{--rm-acc:#4a6fa5}html[data-ui="planner"][data-theme="dark"]{--rm-acc:#7ea6d8}
+html[data-ui="mauve"]{--rm-acc:#a55d99}html[data-ui="mauve"][data-theme="dark"]{--rm-acc:#d8a7cf}
+html[data-ui="gradient"]{--rm-acc:#7c5cd6}html[data-ui="gradient"][data-theme="dark"]{--rm-acc:#c4b5fd}
+html[data-ui="verdant"]{--rm-acc:#4c7a30}html[data-ui="verdant"][data-theme="dark"]{--rm-acc:#b7e26b}
+#aioRamadan{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:61;
+ opacity:0;transform:translateY(-8px) scale(.94);pointer-events:none;visibility:hidden;
+ transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.15),visibility 0s linear .35s}
+#aioRamadan.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;
+ transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.15),visibility 0s}
+body.viewing #aioRamadan{display:none!important}
+#aioRamadanBtn{position:relative;width:52px;height:52px;padding:0;cursor:pointer;color:var(--tx);
+ border:1px solid var(--edge);border-radius:16px;
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
+ box-shadow:0 12px 28px var(--sh),inset 0 1px 0 rgba(255,255,255,.28),0 0 18px -6px var(--rm-acc);
+ transition:transform .3s cubic-bezier(.2,.9,.3,1.3),box-shadow .3s ease,border-color .3s ease}
+#aioRamadanBtn:hover,#aioRamadanBtn:focus-visible{transform:translateY(-2px) scale(1.05);
+ border-color:var(--rm-acc);box-shadow:0 16px 34px var(--sh),inset 0 1px 0 rgba(255,255,255,.4),0 0 24px -4px var(--rm-acc);outline:none}
+#aioRamadanBtn:active{transform:scale(.96)}
+#aioRamadanBtn svg{position:absolute;inset:5px;width:42px;height:42px;display:block}
+#aioRamadanBtn .rm-cal{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+#aioRamadanBtn .rm-band{fill:var(--rm-acc);opacity:.9}
+#aioRamadanBtn .rm-cres{fill:var(--rm-acc)}
+#aioRamadanBtn .rm-num{position:absolute;left:0;right:0;top:21px;text-align:center;
+ font-size:17px;font-weight:700;line-height:1;letter-spacing:.01em;
+ font-variant-numeric:lining-nums tabular-nums}
+#aioRamadanCard{position:absolute;top:calc(100% + 10px);right:0;width:248px;max-width:calc(100vw - 28px);
+ padding:16px 18px 14px;border-radius:22px;color:var(--tx);text-align:left;
+ border:1px solid var(--edge);
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
+ backdrop-filter:blur(22px) saturate(1.45);-webkit-backdrop-filter:blur(22px) saturate(1.45);
+ box-shadow:0 26px 60px var(--sh),0 0 36px -10px var(--rm-acc),inset 0 1px 0 rgba(255,255,255,.3);
+ opacity:0;transform:translateY(-8px) scale(.94);transform-origin:top right;pointer-events:none;
+ transition:opacity .32s ease,transform .38s cubic-bezier(.2,.9,.3,1.18)}
+#aioRamadan:hover #aioRamadanCard,#aioRamadan:focus-within #aioRamadanCard,#aioRamadan.open #aioRamadanCard{
+ opacity:1;transform:none;pointer-events:auto}
+#aioRamadanCard .rm-sky{position:relative;height:64px;margin:-4px -6px 8px;overflow:hidden;border-radius:16px;
+ background:linear-gradient(180deg,rgba(6,40,32,.88),rgba(6,60,44,.55) 60%,rgba(212,160,23,.28))}
+:root:not([data-theme="dark"]) #aioRamadanCard .rm-sky{
+ background:linear-gradient(180deg,rgba(6,60,44,.82),rgba(5,120,84,.5) 60%,rgba(240,199,94,.45))}
+#aioRamadanCard .rm-star{position:absolute;color:#fde68a;font-size:9px;line-height:1;opacity:.85;
+ animation:rmTwinkle 2.6s ease-in-out infinite alternate}
+@keyframes rmTwinkle{from{opacity:.3;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+#aioRamadanCard .rm-moon{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;
+ transform:translate(-50%,-50%);overflow:hidden;
+ background:radial-gradient(circle at 38% 34%,#fff7d6,#f0c75e 62%,#d4a017);
+ box-shadow:0 0 22px 4px rgba(240,199,94,.55)}
+#aioRamadanCard .rm-moon i{position:absolute;inset:0;border-radius:50%;
+ background:rgba(4,32,24,.92);
+ transform:translateX(calc(var(--rm-fill,0) * 72%));
+ transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+#aioRamadanCard .rm-title{font-size:16.5px;font-weight:700;line-height:1.25;
+ font-variant-numeric:lining-nums tabular-nums}
+#aioRamadanCard .rm-title b{color:var(--rm-acc)}
+#aioRamadanCard .rm-sub{margin-top:4px;font-size:12.5px;line-height:1.5;color:var(--mut);
+ font-variant-numeric:lining-nums tabular-nums}
+#aioRamadanCard .rm-bar{margin-top:11px;height:5px;border-radius:999px;overflow:hidden;
+ background:var(--edge)}
+#aioRamadanCard .rm-bar i{display:block;height:100%;border-radius:999px;
+ width:calc(var(--rm-fill,0) * 100%);
+ background:linear-gradient(90deg,var(--rm-acc2),var(--rm-acc));
+ transition:width .8s cubic-bezier(.2,.8,.2,1)}
+@media(max-width:560px){#aioRamadan{right:10px;top:calc(10px + env(safe-area-inset-top,0px))}
+ #aioRamadanBtn{width:48px;height:48px;border-radius:15px}
+ #aioRamadanBtn svg{inset:4px;width:40px;height:40px}
+ #aioRamadanBtn .rm-num{top:19px;font-size:16px}
+ #aioRamadanCard{width:232px}}
+@media (prefers-reduced-motion:reduce){
+ #aioRamadan,#aioRamadanCard,#aioRamadanBtn{transition:opacity .2s ease}
+ #aioRamadanCard .rm-star{animation:none}
+ #aioRamadanCard .rm-moon i,#aioRamadanCard .rm-bar i{transition:none}}
+
+/* ---- 2027 special UI (New Year's Eve after 7 PM easter egg) ---- */
+#aio2027bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+ background:
+  radial-gradient(55% 42% at 18% 8%,rgba(94,234,212,.34),transparent 70%),
+  radial-gradient(50% 40% at 84% 14%,rgba(192,132,252,.36),transparent 70%),
+  radial-gradient(65% 50% at 50% 108%,rgba(96,165,250,.34),transparent 72%),
+  linear-gradient(180deg,rgba(10,10,24,.55),rgba(4,4,14,.72));
+ background-size:160% 160%,160% 160%,160% 160%,100% 100%}
+html.aio-2027 #aio2027bg{opacity:1;animation:aioAurora 16s ease-in-out infinite alternate}
+@keyframes aioAurora{to{background-position:78% 22%,22% 30%,50% 82%,0 0}}
+html.aio-2027 body{background:linear-gradient(180deg,#070714,#030309)}
+html.aio-2027 .time,html.aio-2027 h1{
+ background:linear-gradient(100deg,#f8fafc 8%,#a5f3fc 32%,#c4b5fd 55%,#fbcfe8 78%,#fde68a 98%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ -webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 26px rgba(165,243,252,.35))}
+html.aio-2027 .time .sec{-webkit-text-fill-color:rgba(226,232,240,.75);color:rgba(226,232,240,.75)}
+html.aio-2027 .greet,html.aio-2027 .dates,html.aio-2027 .sub,html.aio-2027 .note{color:#e2e8f0}
+html.aio-2027 .tile{
+ background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.045) 55%,rgba(165,243,252,.10));
+ border:1px solid rgba(255,255,255,.38);
+ backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -14px 28px rgba(96,165,250,.14),
+  0 18px 44px rgba(0,0,0,.5),0 0 26px -8px rgba(192,132,252,.75);color:#f8fafc}
+html.aio-2027 .tile small{color:rgba(226,232,240,.78)}
+html.aio-2027 .tile .arr{background:rgba(255,255,255,.92);color:#0b0b1c}
+#aio2027{display:none;text-align:center;margin:-8px auto 30px;position:relative;z-index:1}
+html.aio-2027 #aio2027{display:block;animation:pop .8s cubic-bezier(.2,.9,.3,1) backwards}
+#aio2027 .y{font-size:clamp(64px,13vw,132px);font-weight:700;line-height:.95;letter-spacing:.02em;
+ font-variant-numeric:lining-nums tabular-nums;
+ background:linear-gradient(100deg,#fff,#a5f3fc 30%,#c4b5fd 55%,#fbcfe8 80%,#fde68a);
+ -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 10px 34px rgba(165,243,252,.45))}
+#aio2027 .cd{margin-top:8px;font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+ color:#e2e8f0;font-variant-numeric:lining-nums tabular-nums}
+#aio2027 .cd b{font-size:21px;letter-spacing:.06em}
+#aio2027Exit{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:86;
+ display:none;font:inherit;font-size:12.5px;font-weight:600;padding:9px 15px;border-radius:999px;cursor:pointer;
+ border:1px solid rgba(255,255,255,.45);color:#f8fafc;background:rgba(255,255,255,.12);
+ backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 34px rgba(0,0,0,.45);transition:.25s}
+html.aio-2027 #aio2027Exit{display:block}
+#aio2027Exit:hover{background:rgba(255,255,255,.92);color:#0b0b1c;transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){
+ html.aio-2027 #aio2027bg{animation:none}
+ #aioCelebFlash,#aioCelebBanner{transition:opacity .2s ease}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="aioGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#9c5fd0"/><stop offset="1" stop-color="#e06a9a"/></linearGradient></defs></svg>
@@ -892,7 +1108,7 @@ select option:disabled{color:var(--mut,#888)}
   <div class="vframes" id="vframes"><div class="vload" id="vload" role="status" aria-label="Loading"></div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Complete the invoice for the day</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><button type="button" class="ir-x" id="irX" title="Remove reminder" aria-label="Remove reminder">×</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Invoice System in a new tab">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
 
 <div id="aioDock"><button type="button" id="settingsBtn" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="eh-badge" id="dockBadge" hidden></span></button>
 <button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
@@ -1113,36 +1329,139 @@ select option:disabled{color:var(--mut,#888)}
 
 
 <script>
-/* daily invoice reminder: capsule top-left, 7-10 PM, X rolls it into the icon */
+/* daily invoice reminder: capsule top-left, 7-10 PM, X rolls it into the icon.
+   Holding X reveals "Close for the day" (this device, this calendar day). */
 (function(){
   var TEST_PREVIEW=false;
   var el=document.getElementById('invoiceReminder');
   if(!el)return;
   if(TEST_PREVIEW)document.getElementById('irTest').hidden=false;
   var cover=document.getElementById('irCover');
+  var x=document.getElementById('irX');
+  var dayBtn=document.getElementById('irDay');
   var rolled=false; /* X rolls it into the icon; a refresh unrolls it again */
+  var revealed=false,revealTimer=null;
+  var holdTimer=null,holdFrame=null,holdStart=0,suppressClick=false,longPressFired=false;
+  var HOLD_MS=550,REVEAL_MS=5000,CLOSED_KEY='aio-invoice-closed';
   function setOpen(v){el.classList.toggle('open',v);cover.setAttribute('aria-expanded',v?'true':'false')}
+  function todayKey(d){d=d||new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
+      String(d.getDate()).padStart(2,'0')}
+  function closedToday(){
+    try{return localStorage.getItem(CLOSED_KEY)===todayKey()}catch(e){return false}}
+  function hideReveal(){
+    revealed=false;
+    el.classList.remove('day-reveal');
+    if(dayBtn){dayBtn.tabIndex=-1;dayBtn.setAttribute('aria-hidden','true')}
+    if(x)x.setAttribute('aria-expanded','false');
+    if(revealTimer){clearTimeout(revealTimer);revealTimer=null}
+  }
+  function armRevealTimer(){
+    if(revealTimer)clearTimeout(revealTimer);
+    revealTimer=setTimeout(hideReveal,REVEAL_MS);
+  }
+  function showReveal(){
+    if(!el.classList.contains('show')||rolled)return;
+    revealed=true;
+    el.classList.add('day-reveal');
+    if(dayBtn){dayBtn.tabIndex=0;dayBtn.removeAttribute('aria-hidden')}
+    if(x)x.setAttribute('aria-expanded','true');
+    armRevealTimer();
+  }
   function toMin(v,fb){var p=String(v||'').split(':');
     var m=(+p[0])*60+(+p[1]||0);return isNaN(m)?fb:m}
   function check(){
     var st=window.AIO_SETTINGS?AIO_SETTINGS.all():{};
     var msg=document.getElementById('irMsg');
-    if(msg)msg.textContent=st.invoiceMsg||'Complete the invoice for the day';
+    if(msg)msg.textContent=st.invoiceMsg||'Do invoice :';
     var now=new Date(),mins=now.getHours()*60+now.getMinutes();
     var a=toMin(st.invoiceStart,19*60),b=toMin(st.invoiceEnd,22*60);
     var inWindow=st.invoiceOn!==false&&(a<=b?(mins>=a&&mins<b):(mins>=a||mins<b));
-    var show=TEST_PREVIEW||inWindow;
+    var show=!closedToday()&&(TEST_PREVIEW||inWindow);
     el.classList.toggle('show',show);
     if(show&&!rolled){el.classList.remove('rolled');setOpen(true)} /* unrolls itself, stays open */
-    if(!show){setOpen(false);rolled=false;el.classList.remove('rolled')}
+    if(!show){hideReveal();setOpen(false);rolled=false;el.classList.remove('rolled')}
+  }
+  function cancelHold(){
+    if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+    if(holdFrame){cancelAnimationFrame(holdFrame);holdFrame=null}
+    if(x){x.classList.remove('holding');x.style.setProperty('--hold','0')}
+  }
+  function holdStep(now){
+    var p=Math.min(1,(now-holdStart)/HOLD_MS);
+    if(x)x.style.setProperty('--hold',String(p));
+    if(p<1&&holdTimer)holdFrame=requestAnimationFrame(holdStep);
+  }
+  function startHold(e){
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(!el.classList.contains('show')||rolled)return;
+    cancelHold();
+    longPressFired=false;suppressClick=false;
+    holdStart=performance.now();
+    x.classList.add('holding');
+    x.style.setProperty('--hold','0');
+    holdFrame=requestAnimationFrame(holdStep);
+    holdTimer=setTimeout(function(){
+      holdTimer=null;
+      if(holdFrame){cancelAnimationFrame(holdFrame);holdFrame=null}
+      x.classList.remove('holding');
+      x.style.setProperty('--hold','0');
+      longPressFired=true;suppressClick=true;
+      showReveal();
+    },HOLD_MS);
+  }
+  function endHold(){
+    /* A completed long-press has already revealed the button and set
+       suppressClick; releasing must not roll the capsule up, however
+       long the press was held. Clear suppression shortly after release
+       in case no click follows (release outside the button). */
+    if(holdTimer)cancelHold();
+    if(longPressFired){
+      longPressFired=false;
+      setTimeout(function(){suppressClick=false},400);
+    }
   }
   cover.addEventListener('click',function(){
+    hideReveal();
     rolled=el.classList.contains('open');
     el.classList.toggle('rolled',rolled);
     if(rolled){setOpen(false);cover.blur()}else check()});
-  document.getElementById('irX').addEventListener('click',function(e){
-    rolled=true;el.classList.add('rolled');setOpen(false);e.currentTarget.blur();
-    /* rolls into the icon at once, stays there; refresh unrolls it again */
+  if(x){
+    x.addEventListener('pointerdown',startHold);
+    x.addEventListener('pointerup',endHold);
+    x.addEventListener('pointercancel',endHold);
+    x.addEventListener('pointerleave',endHold);
+    x.addEventListener('contextmenu',function(e){e.preventDefault()});
+    x.addEventListener('keydown',function(e){
+      if(e.shiftKey&&e.key==='Enter'){
+        e.preventDefault();showReveal();
+        if(dayBtn)dayBtn.focus();
+      }
+    });
+    x.addEventListener('click',function(e){
+      if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation();return}
+      if(revealed){hideReveal();return} /* tap X again: just hide the extra button */
+      rolled=true;el.classList.add('rolled');setOpen(false);e.currentTarget.blur();
+      /* rolls into the icon at once, stays there; refresh unrolls it again */
+    });
+  }
+  if(dayBtn){
+    dayBtn.addEventListener('pointerenter',armRevealTimer);
+    dayBtn.addEventListener('focus',armRevealTimer);
+    dayBtn.addEventListener('click',function(){
+      try{localStorage.setItem(CLOSED_KEY,todayKey())}catch(e){}
+      hideReveal();rolled=false;el.classList.remove('rolled');
+      setOpen(false);el.classList.remove('show');dayBtn.blur();
+    });
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(revealed&&!el.contains(e.target))hideReveal();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(revealed&&e.key==='Escape')hideReveal();
+  });
+  addEventListener('storage',function(e){
+    if(e.key===CLOSED_KEY)check();
   });
   check();
   addEventListener('aio-settings-change',function(e){
@@ -1302,6 +1621,11 @@ select option:disabled{color:var(--mut,#888)}
      <div class="set-ctl"><button type="button" class="set-sw" id="setHijri" role="switch" aria-label="Hijri date"></button></div></div>
     <div class="set-row"><div class="set-lab">QR matches theme<small>WiFi QR in theme colour · off = black</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setQrTheme" role="switch" aria-label="QR matches theme"></button></div></div>
+    <div class="set-row"><div class="set-lab">Celebrations<small>Special days: Christmas, New Year, Eid &amp; more · main show on first 3 loads</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setCelebrations" role="switch" aria-label="Celebrations"></button></div></div>
+    <div class="set-row" data-celeb-test><div class="set-lab">Test celebration<small>Play the Christmas celebration now</small></div>
+     <div class="set-ctl"><button type="button" class="set-btn" id="setCelebTest">Test · Christmas</button>
+      <button type="button" class="set-btn" id="set2027Preview">Preview 2027</button></div></div>
    </section>
 
    <section class="set-sec"><h3>Home screen</h3>
@@ -2070,11 +2394,524 @@ select option:disabled{color:var(--mut,#888)}
 })();
 </script>
 <script>
+/* ============================================================
+   v3.5.0.0 Celebrations — special days on the home screen.
+   v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
+   Main celebration (confetti + gradient wash + greeting) only on
+   the first 3 loads of the day per device; after that, very
+   subtle ambient particles + edge glow. Settings -> Appearance
+   can turn it off, test Christmas, or preview the 2027 UI.
+   2027 easter egg: every New Year's Eve from 7 PM local until
+   Jan 2, home becomes an iridescent chrome/glass UI with the
+   incoming year + live countdown. Home only; tools untouched.
+   ============================================================ */
+(function(){
+'use strict';
+var S=window.AIO_SETTINGS;
+function $(id){return document.getElementById(id)}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function reduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function animOff(){return reduced()||(S&&!S.get('animations'))}
+function enabled(){return !S||S.get('celebrations')!==false}
+/* v3.5.0.2 card edges in the day's color (tiny 1px lines) */
+var edgeTestUntil=0;
+function applyEdges(ev){
+ var root=document.documentElement;
+ if(!ev||!ev.edge){clearEdges();return}
+ var dark=root.getAttribute('data-theme')==='dark';
+ root.style.setProperty('--edge',ev.edge[dark?1:0]);
+ root.style.setProperty('--edgeglow',ev.edge[dark?1:0]);
+ root.setAttribute('data-celeb',ev.id);
+}
+function clearEdges(){
+ var root=document.documentElement;
+ root.style.removeProperty('--edge');
+ root.style.removeProperty('--edgeglow');
+ root.removeAttribute('data-celeb');
+}
+function refreshEdges(){
+ if(Date.now()<edgeTestUntil)return; /* Christmas test preview holds */
+ if(!enabled()){clearEdges();return}
+ applyEdges(detect(new Date()));
+}
+addEventListener('beforeprint',clearEdges);
+addEventListener('afterprint',refreshEdges);
+try{new MutationObserver(refreshEdges).observe(document.documentElement,
+ {attributes:true,attributeFilter:['data-theme']})}catch(e){}
+
+/* ---------- event table (extensible) ---------- */
+function easterSunday(y){ /* Anonymous Gregorian computus */
+ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,
+ f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,
+ i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+ mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+ return{month:mo,day:da};
+}
+function hijriParts(date){
+ try{
+  var parts=new Intl.DateTimeFormat('en-u-ca-islamic-nu-latn',
+   {day:'numeric',month:'numeric',year:'numeric'}).formatToParts(date),o={};
+  parts.forEach(function(p){if(p.type==='day'||p.type==='month'||p.type==='year')o[p.type]=+p.value});
+  return (o.day&&o.month)?o:null;
+ }catch(e){return null}
+}
+var EVENTS={
+ christmas:{id:'christmas',edge:['rgba(220,38,38,.62)','rgba(248,113,113,.78)'],title:'Merry Christmas',sub:'Wishing you a warm and joyful day',
+  icon:'\u2605',colors:['#dc2626','#b91c1c','#f59e0b','#fbbf24','#16a34a','#ffffff'],
+  shapes:['star','candy','snow','rect','circle'],mode:'fall',flash:['#dc2626','#f59e0b']},
+ christmasEve:{id:'christmasEve',edge:['rgba(220,38,38,.48)','rgba(248,113,113,.60)'],title:'Christmas Eve',sub:'The night before Christmas',
+  icon:'\u2605',colors:['#dc2626','#fbbf24','#ffffff'],shapes:['star','snow'],
+  mode:'fall',ambientOnly:true,flash:['#dc2626','#f59e0b']},
+ boxingDay:{id:'boxingDay',edge:['rgba(220,38,38,.50)','rgba(248,113,113,.62)'],title:'Happy Boxing Day',sub:'Hope the celebrations continue',
+  icon:'\u2605',colors:['#dc2626','#fbbf24','#16a34a','#ffffff'],shapes:['star','snow','rect'],
+  mode:'fall',ambientOnly:true,flash:['#dc2626','#16a34a']},
+ newYear:{id:'newYear',edge:['rgba(176,128,10,.72)','rgba(251,191,36,.80)'],title:'Happy New Year',sub:'A bright new year begins',
+  icon:'\u2726',colors:['#f59e0b','#fbbf24','#fde68a','#e5e7eb','#ffffff','#93c5fd'],
+  shapes:['rect','circle','star'],mode:'burst',flash:['#f59e0b','#93c5fd']},
+ newYearsEve:{id:'newYearsEve',edge:['rgba(176,128,10,.68)','rgba(251,191,36,.78)'],title:"New Year's Eve",sub:'Counting down to a new year',
+  icon:'\u2726',colors:['#f59e0b','#fde68a','#e5e7eb','#c4b5fd','#ffffff'],
+  shapes:['rect','circle','star'],mode:'burst',flash:['#f59e0b','#c4b5fd']},
+ eidFitr:{id:'eidFitr',edge:['rgba(5,150,105,.62)','rgba(52,211,153,.75)'],title:'Eid Mubarak',sub:'Eid al-Fitr blessings to you and your family',
+  icon:'\u263E',colors:['#059669','#10b981','#f59e0b','#fbbf24','#ffffff'],
+  shapes:['crescent','star','rect','circle'],mode:'fall',flash:['#059669','#f59e0b']},
+ eidAdha:{id:'eidAdha',edge:['rgba(5,150,105,.62)','rgba(52,211,153,.75)'],title:'Eid Mubarak',sub:'Eid al-Adha blessings to you and your family',
+  icon:'\u263E',colors:['#059669','#10b981','#f59e0b','#fbbf24','#ffffff'],
+  shapes:['crescent','star','rect','circle'],mode:'fall',flash:['#059669','#f59e0b']},
+ ramadan:{id:'ramadan',edge:['rgba(5,150,105,.55)','rgba(52,211,153,.68)'],title:'Ramadan Mubarak',sub:'A blessed month begins',
+  icon:'\u263E',colors:['#059669','#fbbf24','#ffffff'],shapes:['crescent','star'],
+  mode:'fall',ambientOnly:true,flash:['#059669','#f59e0b']},
+ uaeDay:{id:'uaeDay',edge:['rgba(220,38,38,.62)','rgba(248,113,113,.75)'],title:'UAE National Day',sub:'Celebrating the spirit of the union',
+  icon:'\u2726',colors:['#dc2626','#16a34a','#ffffff','#111827'],
+  shapes:['rect','circle','star'],mode:'fall',flash:['#dc2626','#16a34a']},
+ easter:{id:'easter',edge:['rgba(219,110,170,.68)','rgba(249,168,212,.78)'],title:'Happy Easter',sub:'Wishing you a bright spring day',
+  icon:'\u2726',colors:['#f9a8d4','#93c5fd','#fde68a','#86efac','#c4b5fd','#ffffff'],
+  shapes:['egg','circle','rect'],mode:'fall',flash:['#f9a8d4','#93c5fd']},
+ halloween:{id:'halloween',edge:['rgba(234,110,20,.70)','rgba(251,146,60,.82)'],title:'Happy Halloween',sub:'A spooky little celebration',
+  icon:'\u263E',colors:['#f97316','#fb923c','#7c3aed','#a78bfa','#111827'],
+  shapes:['bat','circle','rect'],mode:'fall',flash:['#f97316','#7c3aed']}
+};
+function detect(date){
+ date=date||new Date();
+ var m=date.getMonth()+1,d=date.getDate(),y=date.getFullYear(),h=date.getHours();
+ if(m===1&&d===1){var ny=Object.assign({},EVENTS.newYear);
+  ny.title='Happy New Year '+y;ny.sub='Welcome to '+y+' — a bright new year begins';return ny}
+ if(m===12&&d===31)return EVENTS.newYearsEve;
+ if(m===12&&d===25)return EVENTS.christmas;
+ if(m===12&&d===24)return EVENTS.christmasEve;
+ if(m===12&&d===26)return EVENTS.boxingDay;
+ if(m===12&&d===2)return EVENTS.uaeDay;
+ if(m===10&&d===31)return EVENTS.halloween;
+ var e=easterSunday(y);
+ if(m===e.month&&d===e.day)return EVENTS.easter;
+ var hj=hijriParts(date);
+ if(hj){
+  if(hj.month===10&&hj.day===1)return EVENTS.eidFitr;
+  if(hj.month===12&&hj.day===10)return EVENTS.eidAdha;
+  if(hj.month===9&&hj.day<=3)return EVENTS.ramadan;
+ }
+ return null;
+}
+function dateKey(date){
+ return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+
+  '-'+String(date.getDate()).padStart(2,'0');
+}
+/* first 3 loads of the day = main; after that subtle */
+function loadCount(ev,date){
+ var key='aio-celeb-count',all={};
+ try{all=JSON.parse(lsGet(key)||'{}')||{}}catch(e){all={}}
+ var k=dateKey(date)+':'+ev.id,n=(+all[k]||0)+1;
+ var fresh={};fresh[k]=n; /* prune other days/events */
+ lsSet(key,JSON.stringify(fresh));
+ return n;
+}
+
+/* ---------- DOM ---------- */
+var canvas=document.createElement('canvas');canvas.id='aioCelebCanvas';
+canvas.setAttribute('aria-hidden','true');
+var flash=document.createElement('div');flash.id='aioCelebFlash';
+var glow=document.createElement('div');glow.id='aioCelebGlow';
+var banner=document.createElement('div');banner.id='aioCelebBanner';
+banner.setAttribute('role','status');
+banner.innerHTML='<span class="cb-ico" aria-hidden="true"></span>'+
+ '<span class="cb-tx"><span class="cb-title"></span>'+
+ '<span class="cb-sub" style="display:block"></span></span>'+
+ '<button type="button" class="cb-x" aria-label="Dismiss celebration">&times;</button>';
+document.body.appendChild(flash);document.body.appendChild(glow);
+document.body.appendChild(canvas);document.body.appendChild(banner);
+var bannerTimer=null;
+function showBanner(ev,ms){
+ banner.querySelector('.cb-ico').textContent=ev.icon||'\u2726';
+ banner.querySelector('.cb-title').textContent=ev.title;
+ banner.querySelector('.cb-sub').textContent=ev.sub||'';
+ banner.style.setProperty('--celeb-a',ev.flash[0]);
+ banner.style.setProperty('--celeb-b',ev.flash[1]);
+ requestAnimationFrame(function(){banner.classList.add('on')});
+ clearTimeout(bannerTimer);
+ bannerTimer=setTimeout(hideBanner,ms||6500);
+}
+function hideBanner(){banner.classList.remove('on');clearTimeout(bannerTimer)}
+banner.addEventListener('click',hideBanner);
+
+/* ---------- particles ---------- */
+var ctx=canvas.getContext('2d'),parts=[],raf=null,spawnUntil=0,ambientEv=null;
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+addEventListener('resize',resize);resize();
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function spawnFall(ev,n,slow){
+ for(var i=0;i<n;i++)parts.push({
+  x:rnd(0,canvas.width),y:rnd(-canvas.height*.35,-10),
+  vx:rnd(-.5,.5),vy:slow?rnd(.35,1):rnd(1.4,3.6),
+  g:slow?0:.012,sway:rnd(0,Math.PI*2),swaySp:rnd(.008,.03),
+  size:rnd(5,slow?10:13),color:pick(ev.colors),shape:pick(ev.shapes),
+  rot:rnd(0,Math.PI*2),vr:rnd(-.06,.06),life:0,max:slow?1e9:rnd(420,640),alpha:1});
+}
+function burst(ev,cx,cy,n){
+ for(var i=0;i<n;i++){var a=rnd(0,Math.PI*2),sp=rnd(1.5,7.5);
+  parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2.2,g:.075,
+   sway:0,swaySp:0,size:rnd(4,10),color:pick(ev.colors),shape:pick(ev.shapes),
+   rot:rnd(0,Math.PI*2),vr:rnd(-.15,.15),life:0,max:rnd(70,130),alpha:1})}
+}
+function drawStar(s){
+ ctx.beginPath();
+ for(var i=0;i<10;i++){var r=i%2?s*.45:s,a=-Math.PI/2+i*Math.PI/5;
+  var x=Math.cos(a)*r,y=Math.sin(a)*r;
+  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+ ctx.closePath();ctx.fill();
+}
+function drawShape(p){
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+ ctx.globalAlpha=Math.max(0,Math.min(1,p.alpha));ctx.fillStyle=p.color;
+ var s=p.size;
+ if(p.shape==='rect')ctx.fillRect(-s/2,-s/3,s,s*.66);
+ else if(p.shape==='circle'||p.shape==='snow'){
+  ctx.beginPath();ctx.arc(0,0,s*(p.shape==='snow'?.32:.42),0,Math.PI*2);ctx.fill()}
+ else if(p.shape==='star')drawStar(s*.75);
+ else if(p.shape==='candy'){
+  ctx.lineCap='round';ctx.lineWidth=s*.42;ctx.strokeStyle='#fff';
+  ctx.beginPath();ctx.arc(s*.18,-s*.55,s*.42,Math.PI,0);ctx.lineTo(s*.6,s*.85);ctx.stroke();
+  ctx.strokeStyle='#dc2626';ctx.lineWidth=s*.42;ctx.setLineDash([s*.34,s*.34]);
+  ctx.beginPath();ctx.arc(s*.18,-s*.55,s*.42,Math.PI,0);ctx.lineTo(s*.6,s*.85);ctx.stroke();
+  ctx.setLineDash([])}
+ else if(p.shape==='crescent'){
+  ctx.beginPath();ctx.arc(0,0,s*.72,0,Math.PI*2);
+  ctx.arc(s*.34,-s*.2,s*.6,0,Math.PI*2,true);ctx.fill('evenodd')}
+ else if(p.shape==='egg'){
+  ctx.beginPath();ctx.ellipse(0,0,s*.55,s*.75,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha*=.55;ctx.fillStyle='#fff';
+  ctx.fillRect(-s*.55,-s*.12,s*1.1,s*.24)}
+ else if(p.shape==='bat'){
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(-s*.7,-s*.75,-s*1.25,-s*.1);
+  ctx.quadraticCurveTo(-s*.65,s*.05,-s*.35,s*.42);
+  ctx.quadraticCurveTo(-s*.15,s*.1,0,s*.3);
+  ctx.quadraticCurveTo(s*.15,s*.1,s*.35,s*.42);
+  ctx.quadraticCurveTo(s*.65,s*.05,s*1.25,-s*.1);
+  ctx.quadraticCurveTo(s*.7,-s*.75,0,0);ctx.fill()}
+ ctx.restore();
+}
+function tickParts(){
+ if(document.hidden){raf=requestAnimationFrame(tickParts);return}
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ var now=performance.now();
+ if(ambientEv&&parts.length<26&&Math.random()<.25)spawnFall(ambientEv,1,true);
+ parts=parts.filter(function(p){
+  p.life++;p.sway+=p.swaySp;
+  p.x+=p.vx+Math.sin(p.sway)*.7;p.y+=p.vy;p.vy+=p.g;p.rot+=p.vr;
+  if(p.max<1e8&&p.life>p.max-50)p.alpha=(p.max-p.life)/50;
+  if(ambientEv&&p.y>canvas.height+20){p.y=-14;p.x=rnd(0,canvas.width)}
+  drawShape(p);
+  return p.life<p.max&&p.y<canvas.height+40;
+ });
+ if(parts.length||ambientEv||now<spawnUntil)raf=requestAnimationFrame(tickParts);
+ else{raf=null;ctx.clearRect(0,0,canvas.width,canvas.height)}
+}
+function ensureLoop(){if(!raf)raf=requestAnimationFrame(tickParts)}
+function stopAmbient(){
+ ambientEv=null;glow.classList.remove('on');
+ parts=parts.filter(function(p){return p.max<1e8});
+}
+function play(ev,main){
+ if(!ev)return;
+ applyEdges(ev);
+ document.documentElement.style.setProperty('--celeb-a',ev.flash[0]);
+ document.documentElement.style.setProperty('--celeb-b',ev.flash[1]);
+ flash.style.setProperty('--celeb-a',ev.flash[0]);
+ flash.style.setProperty('--celeb-b',ev.flash[1]);
+ glow.style.setProperty('--celeb-a',ev.flash[0]);
+ if(animOff()){ /* reduced motion / animations off: static greeting only */
+  if(main)showBanner(ev,8000);
+  return;
+ }
+ if(main){
+  stopAmbient();
+  flash.classList.add('on');
+  setTimeout(function(){flash.classList.remove('on')},900);
+  showBanner(ev,7000);
+  var cap=Math.min(190,Math.max(90,Math.floor(canvas.width/7)));
+  if(ev.mode==='burst'){
+   burst(ev,canvas.width*.5,canvas.height*.34,cap*.55);
+   setTimeout(function(){burst(ev,canvas.width*.22,canvas.height*.28,cap*.35)},380);
+   setTimeout(function(){burst(ev,canvas.width*.78,canvas.height*.28,cap*.35)},760);
+   setTimeout(function(){burst(ev,canvas.width*.5,canvas.height*.2,cap*.4)},1250);
+  }else{
+   spawnFall(ev,cap,false);
+   setTimeout(function(){spawnFall(ev,Math.floor(cap*.55),false)},650);
+   setTimeout(function(){spawnFall(ev,Math.floor(cap*.4),false)},1500);
+  }
+  spawnUntil=performance.now()+2600;
+  ensureLoop();
+  /* settle into subtle ambient after the main moment */
+  setTimeout(function(){if(enabled())startAmbient(ev)},7500);
+ }else startAmbient(ev);
+}
+function startAmbient(ev){
+ if(animOff()||!enabled())return;
+ ambientEv=ev;glow.classList.add('on');
+ if(parts.length<14)spawnFall(ev,14,true);
+ ensureLoop();
+}
+
+/* ---------- 2027 special UI ---------- */
+var ui2027={active:false,preview:false,incoming:null,timer:null,midnightDone:false};
+var bg=document.createElement('div');bg.id='aio2027bg';document.body.appendChild(bg);
+var hero=document.createElement('section');hero.id='aio2027';
+hero.setAttribute('aria-label','New Year countdown');
+hero.innerHTML='<div class="y"></div><div class="cd"></div>';
+var clockEl=document.querySelector('.clock');
+if(clockEl&&clockEl.parentNode)clockEl.parentNode.insertBefore(hero,clockEl.nextSibling);
+var exitBtn=document.createElement('button');exitBtn.type='button';exitBtn.id='aio2027Exit';
+document.body.appendChild(exitBtn);
+function specialWindow(now){
+ var m=now.getMonth()+1,d=now.getDate();
+ if(m===12&&d===31&&now.getHours()>=19)return now.getFullYear()+1;
+ if(m===1&&d===1)return now.getFullYear();
+ return null;
+}
+function nextIncoming(now){
+ var t=new Date(now.getFullYear()+1,0,1);
+ return t.getFullYear();
+}
+function fmtCountdown(ms){
+ if(ms<=0)return 'The future is now';
+ var s=Math.floor(ms/1000),d=Math.floor(s/86400),
+  h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+ function p(n){return String(n).padStart(2,'0')}
+ return (d?d+'d ':'')+'<b>'+p(h)+':'+p(mi)+':'+p(se)+'</b> to midnight';
+}
+function paint2027(){
+ hero.querySelector('.y').textContent=ui2027.incoming;
+ var target=new Date(ui2027.incoming,0,1),now=new Date(),ms=target-now;
+ hero.querySelector('.cd').innerHTML=
+  (ui2027.preview?'Preview · ':'')+
+  (ms>0?fmtCountdown(ms):'Happy New Year '+ui2027.incoming);
+ exitBtn.textContent=ui2027.preview?'Exit preview':'Exit '+ui2027.incoming+' UI';
+ if(ms<=0&&!ui2027.midnightDone&&!ui2027.preview){
+  ui2027.midnightDone=true;
+  var ev=Object.assign({},EVENTS.newYear);
+  ev.title='Happy New Year '+ui2027.incoming;
+  ev.sub='Welcome to '+ui2027.incoming+' — a bright new year begins';
+  if(enabled())play(ev,true);
+ }
+}
+function activate2027(incoming,preview){
+ ui2027.active=true;ui2027.preview=!!preview;ui2027.incoming=incoming;
+ ui2027.midnightDone=new Date()>=new Date(incoming,0,1);
+ document.documentElement.classList.add('aio-2027');
+ paint2027();
+ clearInterval(ui2027.timer);ui2027.timer=setInterval(paint2027,1000);
+}
+function exit2027(){
+ if(!ui2027.preview&&ui2027.incoming)lsSet('aio-2027-exit',String(ui2027.incoming));
+ ui2027.active=false;ui2027.preview=false;
+ clearInterval(ui2027.timer);
+ document.documentElement.classList.remove('aio-2027');
+}
+exitBtn.addEventListener('click',exit2027);
+function check2027(){
+ var now=new Date(),inc=specialWindow(now);
+ if(inc&&enabled()&&lsGet('aio-2027-exit')!==String(inc)){
+  if(!ui2027.active||ui2027.preview)activate2027(inc,false);
+ }else if(ui2027.active&&!ui2027.preview&&!inc)exit2027();
+}
+
+/* ---------- Ramadan countdown (v3.5.0.1) ----------
+   Calendar + crescent, top-right. Appears one month (30 days)
+   before 1 Ramadan, counts down the nights; during Ramadan it
+   shows the day of the month. Hidden the rest of the year.
+   Dates from the same Intl islamic calendar as the home Hijri
+   date, so the two always agree. Respects the Celebrations
+   toggle (off hides it too). */
+var rmWrap=document.createElement('div');rmWrap.id='aioRamadan';
+rmWrap.innerHTML=
+ '<button type="button" id="aioRamadanBtn" aria-haspopup="true" aria-expanded="false">'+
+  '<svg viewBox="0 0 48 48" aria-hidden="true">'+
+   '<rect class="rm-cal" x="7" y="10" width="34" height="32" rx="7"/>'+
+   '<path class="rm-band" d="M7 17a7 7 0 0 1 7-7h20a7 7 0 0 1 7 7v3H7z"/>'+
+   '<path class="rm-cal" d="M15 6v8M33 6v8"/>'+
+   '<path class="rm-cres" d="M39.5 3.2a5.4 5.4 0 1 0 3.4 8.6 6.4 6.4 0 0 1-3.4-8.6z"/>'+
+  '</svg><span class="rm-num"></span></button>'+
+ '<div id="aioRamadanCard" role="status">'+
+  '<div class="rm-sky" aria-hidden="true">'+
+   '<span class="rm-star" style="left:12%;top:22%">&#10022;</span>'+
+   '<span class="rm-star" style="left:24%;top:58%;animation-delay:-.8s">&#10022;</span>'+
+   '<span class="rm-star" style="right:14%;top:18%;animation-delay:-1.5s">&#10022;</span>'+
+   '<span class="rm-star" style="right:26%;top:62%;animation-delay:-.4s">&#10022;</span>'+
+   '<span class="rm-star" style="left:42%;top:12%;animation-delay:-2s">&#10022;</span>'+
+   '<span class="rm-moon"><i></i></span></div>'+
+  '<div class="rm-title"></div><div class="rm-sub"></div>'+
+  '<div class="rm-bar" aria-hidden="true"><i></i></div></div>';
+document.body.appendChild(rmWrap);
+var rmBtn=rmWrap.querySelector('#aioRamadanBtn');
+function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function addDays(d,n){var t=startOfDay(d);t.setDate(t.getDate()+n);return t}
+function ramadanInfo(date){
+ date=startOfDay(date||new Date());
+ var hj=hijriParts(date);
+ if(!hj)return null;
+ if(hj.month===9)return{state:'in',day:hj.day,hijriYear:hj.year,
+  start:addDays(date,-(hj.day-1)),today:date};
+ for(var i=1;i<=370;i++){
+  var t=addDays(date,i),h=hijriParts(t);
+  if(h&&h.month===9&&h.day===1)
+   return{state:'before',days:i,hijriYear:h.year,start:t,today:date};
+ }
+ return null;
+}
+function fmtGreg(d){
+ try{return new Intl.DateTimeFormat('en-GB',
+  {weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(d)}
+ catch(e){return dateKey(d)}
+}
+var rmCacheKey=null;
+function renderRamadan(force){
+ var now=new Date(),key=dateKey(now)+(enabled()?'|on':'|off');
+ if(!force&&key===rmCacheKey)return;
+ rmCacheKey=key;
+ var info=enabled()?ramadanInfo(now):null;
+ var show=!!info&&(info.state==='in'||info.days<=30);
+ rmWrap.classList.toggle('on',show);
+ if(!show){rmWrap.classList.remove('open');
+  rmBtn.setAttribute('aria-expanded','false');return}
+ var num,title,sub,fill,label;
+ if(info.state==='before'){
+  num=info.days;fill=1-info.days/30;
+  title=info.days===1?'<b>Tomorrow</b> is Ramadan':
+   '<b>'+info.days+' nights</b> until Ramadan';
+  sub='1 Ramadan '+info.hijriYear+' AH begins around '+fmtGreg(info.start)+
+   ' (moon sighting may shift it by a day).';
+  label=info.days===1?'Ramadan begins tomorrow':
+   info.days+' days until Ramadan, around '+fmtGreg(info.start);
+ }else{
+  num=info.day;fill=info.day/30;
+  title='Ramadan <b>Day '+info.day+'</b>';
+  sub='Ramadan '+info.hijriYear+' AH began '+fmtGreg(info.start)+
+   '. Ramadan Mubarak.';
+  label='Ramadan day '+info.day;
+ }
+ rmWrap.querySelector('.rm-num').textContent=num;
+ rmWrap.querySelector('.rm-title').innerHTML=title;
+ rmWrap.querySelector('.rm-sub').textContent=sub;
+ rmWrap.style.setProperty('--rm-fill',Math.max(0,Math.min(1,fill)).toFixed(3));
+ rmBtn.setAttribute('aria-label',label);
+ rmBtn.title=label;
+}
+rmBtn.addEventListener('click',function(e){
+ e.stopPropagation();
+ var open=rmWrap.classList.toggle('open');
+ rmBtn.setAttribute('aria-expanded',open?'true':'false');
+});
+document.addEventListener('click',function(e){
+ if(!rmWrap.contains(e.target)){rmWrap.classList.remove('open');
+  rmBtn.setAttribute('aria-expanded','false')}
+});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'){rmWrap.classList.remove('open');
+  rmBtn.setAttribute('aria-expanded','false')}
+});
+
+/* ---------- settings wiring (home) ---------- */
+function closeSettings(){
+ var o=$('setOverlay');if(o)o.classList.remove('on');
+}
+function testChristmas(){
+ if(window.AIO_CHANNEL==='main')return;
+ closeSettings();
+ edgeTestUntil=Date.now()+9000; /* red edges preview, then restore */
+ setTimeout(function(){play(EVENTS.christmas,true);
+  setTimeout(refreshEdges,9200)},260);
+}
+function preview2027(){
+ if(window.AIO_CHANNEL==='main')return;
+ closeSettings();
+ setTimeout(function(){activate2027(nextIncoming(new Date()),true)},260);
+}
+var swEl=$('setCelebrations');
+function paintSw(){if(swEl)swEl.setAttribute('aria-checked',enabled()?'true':'false')}
+if(swEl)swEl.addEventListener('click',function(){
+ var on=!enabled();if(S)S.set('celebrations',on);paintSw();
+ if(!on){stopAmbient();hideBanner();edgeTestUntil=0;clearEdges();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
+ else boot(true);
+});
+paintSw();
+if(window.AIO_CHANNEL==='main'){
+ var tr=document.querySelector('[data-celeb-test]');
+ if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);}
+var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testChristmas);
+var prevBtn=$('set2027Preview');if(prevBtn)prevBtn.addEventListener('click',preview2027);
+addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true)});
+/* test / preview requested from a tool's Settings */
+addEventListener('message',function(e){
+ if(!e.data||e.data.type!=='aio-celebrate')return;
+ var v=document.querySelector('.viewer');
+ if(v)v.classList.remove('on');
+ document.body.classList.remove('viewing');
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(err){}
+ if(e.data.action==='preview-2027')preview2027();else testChristmas();
+});
+
+/* ---------- boot ---------- */
+var booted=false;
+function boot(fromToggle){
+ check2027();refreshEdges();
+ if(!enabled())return;
+ var now=new Date(),ev=detect(now);
+ if(!ev)return;
+ if(booted&&!fromToggle)return;
+ booted=true;
+ if(ev.ambientOnly){startAmbient(ev);if(!animOff())showBanner(ev,4500);return}
+ var n=loadCount(ev,now);
+ play(ev,n<=3);
+}
+function hashAction(){
+ var h=location.hash;
+ if(h==='#celebrate-christmas'||h==='#preview-2027'){
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(h==='#preview-2027')preview2027();else testChristmas();
+  return true;
+ }
+ return false;
+}
+renderRamadan(true);
+if(!hashAction())setTimeout(boot,650);
+setInterval(function(){check2027();renderRamadan();refreshEdges()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges()}});
+
+window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,
+ preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,
+ easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
+ ramadanInfo:ramadanInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
+ state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
+  incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length}}};
+})();
+</script>
+<script>
 window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=f0e6378fd19b");
+    var r=await fetch(n+"?v=7cb162bb119d");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
