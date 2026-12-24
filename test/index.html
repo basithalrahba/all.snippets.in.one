@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.1.0';
+window.AIO_VERSION='3.6.2.1';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -151,6 +151,25 @@ main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:64px 18p
 .time .sec{font-size:.3em;color:var(--mut);letter-spacing:0}
 .dates{font-size:14px;font-weight:500;color:var(--mut)}
 .dates .hij{display:block;margin-top:2px}
+/* v3.6.2.0 Ramadan Maghrib line under the clock (7 AM -> azan) */
+.maghrib{display:flex;align-items:center;justify-content:center;gap:7px;
+ max-height:0;margin-top:0;overflow:hidden;opacity:0;visibility:hidden;
+ transform:translateY(-4px);font-size:13.5px;font-weight:600;color:var(--mut);
+ font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em;
+ transition:max-height .35s cubic-bezier(.4,0,.2,1),margin-top .35s ease,
+  opacity .3s ease,transform .3s ease,visibility 0s linear .35s}
+.maghrib.on{max-height:34px;margin-top:11px;opacity:1;visibility:visible;
+ transform:none;transition:max-height .35s cubic-bezier(.4,0,.2,1),
+  margin-top .35s ease,opacity .3s ease,transform .3s ease}
+.maghrib svg{flex:none;width:15px;height:15px;color:#0a9d6c}
+:root[data-theme="dark"] .maghrib svg{color:#34d399}
+.maghrib b{color:var(--tx);font-weight:700}
+.maghrib .mg-dot{opacity:.55}
+html.aio-2027 .maghrib{color:#cbd5e1}html.aio-2027 .maghrib b{color:#fff}
+@media(max-width:560px){.maghrib{font-size:12.5px}}
+html.aio-no-anim .maghrib{transition:none}
+@media(prefers-reduced-motion:reduce){.maghrib{transition:none}}
+@media print{.maghrib{display:none!important}}
 h1{font-size:clamp(22px,5vw,30px);font-weight:600;letter-spacing:-.02em;margin:0 0 6px;text-align:center}
 .sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 22px}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -1149,6 +1168,7 @@ html.aio-2027 #aio2027Exit{display:block}
     <div class="greet-row"><button type="button" class="aio-avatar" id="homeAvatar" title="User settings" aria-label="User settings"></button><div class="greet" id="greet">Hello</div></div>
     <div class="time"><span id="hm">--:--</span><span class="sec" id="sec"></span></div>
     <div class="dates"><span id="date"></span><span class="hij" id="hijri"></span></div>
+    <div class="maghrib" id="maghribLine" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 14.2A8.8 8.8 0 1 1 9.8 3.4a7.2 7.2 0 1 0 10.8 10.8z"/></svg><span id="maghribText"></span></div>
   </div>
   <h1>All in One</h1>
   <p class="sub">Your tools, one place. Press 1–9 to open.</p>
@@ -2471,7 +2491,7 @@ html.aio-2027 #aio2027Exit{display:block}
   Theme:['Dark or light','Choose what is easier on your eyes'],
   UiStyle:['Look / style','Original is the classic look · other looks have dark/light only'],
   Palette:['Colour palette','Original look only'],
-  Celebrations:['Special-day celebrations','Christmas, New Year, Eid, Friday & more'],
+  Celebrations:['Special-day celebrations','Christmas, New Year, Eid, Friday & more · in Ramadan, Maghrib time under the clock (Abu Dhabi)'],
   InvOn:['Invoice reminder','Evening reminder on the home screen'],
   ShowQuran:['Show Quran','Off removes the Quran tile completely'],
   Anim:['Smooth animations','Gentle movement when things open and close'],
@@ -3398,6 +3418,104 @@ document.addEventListener('keydown',function(e){
   rmBtn.setAttribute('aria-expanded','false')}
 });
 
+
+/* ---------- Ramadan Maghrib line (v3.6.2.0) ----------
+   Scherzo: in Ramadan, under the clock, the Maghrib time and
+   how long is left until the azan — only from 7:00 AM until
+   Maghrib. Location fixed to Abu Dhabi (his call), sunset
+   calculated offline (NOAA solar algorithm, zenith 90.833°),
+   no network, no geolocation prompt. Respects the
+   Celebrations toggle, like the Ramadan countdown. */
+var MG_LAT=24.4539,MG_LNG=54.3773; /* Abu Dhabi */
+var mgEl=$('maghribLine'),mgText=$('maghribText');
+var mgPreviewUntil=0,mgPreviewSim=null,mgCache={key:null};
+function sunsetDate(date,lat,lng){
+ var rad=Math.PI/180,deg=180/Math.PI;
+ var start=new Date(date.getFullYear(),0,0);
+ var N=Math.floor((startOfDay(date)-start)/864e5);
+ var lngHour=lng/15,t=N+((18-lngHour)/24);
+ var M=(0.9856*t)-3.289;
+ var L=M+1.916*Math.sin(M*rad)+0.020*Math.sin(2*M*rad)+282.634;
+ L=((L%360)+360)%360;
+ var RA=Math.atan(0.91764*Math.tan(L*rad))*deg;
+ RA=((RA%360)+360)%360;
+ RA+=(Math.floor(L/90)*90-Math.floor(RA/90)*90);
+ RA/=15;
+ var sinDec=0.39782*Math.sin(L*rad),cosDec=Math.cos(Math.asin(sinDec));
+ var cosH=(Math.cos(90.833*rad)-sinDec*Math.sin(lat*rad))/
+  (cosDec*Math.cos(lat*rad));
+ if(cosH>1||cosH<-1)return null; /* polar day/night: no sunset */
+ var H=Math.acos(cosH)*deg/15;
+ var T=H+RA-(0.06571*t)-6.622,UT=T-lngHour;
+ UT=((UT%24)+24)%24;
+ return new Date(Date.UTC(date.getFullYear(),date.getMonth(),
+  date.getDate())+UT*36e5);
+}
+function mgDay(now){ /* cached per local date: Ramadan? + sunset */
+ var key=dateKey(now);
+ if(mgCache.key!==key){
+  var hj=hijriParts(now);
+  mgCache={key:key,ramadan:!!(hj&&hj.month===9),
+   sunset:sunsetDate(now,MG_LAT,MG_LNG)};
+ }
+ return mgCache;
+}
+function maghribInfo(now){
+ now=now||new Date();
+ var preview=Date.now()<mgPreviewUntil;
+ if(!preview&&!enabled())return null;
+ var day=mgDay(now);
+ if(!day.sunset)return null;
+ var sim=now;
+ if(preview&&(!day.ramadan||now<new Date(now.getFullYear(),
+   now.getMonth(),now.getDate(),7,0,0)||now>=day.sunset)){
+  /* test preview outside the real window: simulate a Ramadan
+     afternoon so the line can be seen any time (test only) */
+  if(!mgPreviewSim)mgPreviewSim={real:Date.now(),
+   sim:day.sunset.getTime()-(2*60+34)*6e4};
+  sim=new Date(mgPreviewSim.sim+(Date.now()-mgPreviewSim.real));
+ }else if(!day.ramadan)return null;
+ var seven=new Date(sim.getFullYear(),sim.getMonth(),sim.getDate(),7,0,0);
+ if(sim<seven||sim>=day.sunset)return null;
+ return{sunset:day.sunset,remainingMs:day.sunset-sim,preview:preview};
+}
+function mgNum(t){
+ return document.documentElement.hasAttribute('data-arabic-numerals')
+  ?String(t).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})
+  :String(t);
+}
+function mgFmtTime(d){
+ var c24=freshSetting('clock24'),h=d.getHours();
+ var t=String(c24?h:(h%12||12))+':'+String(d.getMinutes()).padStart(2,'0')+
+  (c24?'':' '+(h<12?'AM':'PM'));
+ return mgNum(t);
+}
+function mgFmtLeft(ms){
+ var totalMin=Math.ceil(ms/6e4),h=Math.floor(totalMin/60),m=totalMin%60;
+ var t;
+ if(ms<6e4)t=Math.max(1,Math.ceil(ms/1e3))+'s';
+ else if(h>0)t=h+'h '+(m?m+'m':'').trim();
+ else t=m+'m';
+ return mgNum(t.trim());
+}
+var mgLastHtml=null;
+function renderMaghrib(){
+ if(!mgEl||!mgText)return;
+ var info=maghribInfo(new Date());
+ if(!info){
+  if(mgLastHtml!==null){mgLastHtml=null;
+   mgEl.classList.remove('on');mgEl.setAttribute('aria-hidden','true')}
+  return;
+ }
+ var html='Maghrib <b>'+mgFmtTime(info.sunset)+'</b> '+
+  '<span class="mg-dot">&middot;</span> '+mgFmtLeft(info.remainingMs)+
+  ' to azan';
+ if(html!==mgLastHtml){mgLastHtml=html;mgText.innerHTML=html}
+ mgEl.title='Maghrib (sunset) in Abu Dhabi'+(info.preview?' · test preview':'');
+ mgEl.classList.add('on');mgEl.setAttribute('aria-hidden','false');
+}
+setInterval(renderMaghrib,1000);
+
 /* ---------- settings wiring (home) ---------- */
 function closeSettings(){
  var o=$('setOverlay');if(o)o.classList.remove('on');
@@ -3405,7 +3523,7 @@ function closeSettings(){
 /* test keys (test channel only): tap cycles through the days,
    Christmas first. Day effects (Arabic numerals, Verdant Moss)
    preview too, then the real day's state is restored. */
-var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','adhaCountdown','newYear',
+var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','ramadan','adhaCountdown','newYear',
  'uaeDay','islamicNewYear','mawlid','friday','israMiraj','easter','labourDay',
  'womensDay','teachersDay','bookDay','halloween'];
 var testIdx=0;
@@ -3415,7 +3533,7 @@ function paintTestBtn(){
  b.textContent='Test \u00B7 '+(TEST_CYCLE[testIdx]==='adhaCountdown'?'Adha Countdown':
   ev.id==='christmas'?'Christmas':
   ev.id==='arabicDay'?'Arabic Day':ev.id==='environment'?'Environment':
-  ev.id==='friday'?'Friday':
+  ev.id==='friday'?'Friday':ev.id==='ramadan'?'Ramadan \u00B7 Maghrib':
   ev.title.replace(/^Happy /,'').replace(/^World /,''));
 }
 function testCelebration(){
@@ -3425,6 +3543,11 @@ function testCelebration(){
  testIdx=(testIdx+1)%TEST_CYCLE.length;paintTestBtn();
  edgeTestUntil=Date.now()+9000; /* day-color edges preview */
  effectTestUntil=Date.now()+9000;effectTestEv=ev;
+ if(id==='ramadan'){ /* preview the Maghrib line under the clock */
+  mgPreviewSim=null;mgPreviewUntil=Date.now()+9200;renderMaghrib();
+  setTimeout(function(){mgPreviewUntil=0;mgPreviewSim=null;
+   renderMaghrib()},9300);
+ }
  if(id==='adhaCountdown'){ /* preview the countdown icon too */
   rmPreviewInfo=nextAdhaInfo(new Date());
   rmPreviewUntil=Date.now()+9200;renderRamadan(true);
@@ -3459,7 +3582,7 @@ function syncCelebSettings(){
   prevEnabled=en;prevAnimOff=ao;
   if(!en){pendingCeleb=null;stopAmbient();hideBanner();
    edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;
-   rmPreviewUntil=0;rmPreviewInfo=null;clearEdges();
+   rmPreviewUntil=0;rmPreviewInfo=null;mgPreviewUntil=0;mgPreviewSim=null;renderMaghrib();clearEdges();
    refreshDayEffects();renderRamadan(true);
    if(ui2027.active&&!ui2027.preview)exit2027();
    lastCelebKey=null;
@@ -3482,7 +3605,7 @@ if(window.AIO_CHANNEL==='main'){
  if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);}
 var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testCelebration);
 var prevBtn=$('set2027Preview');if(prevBtn)prevBtn.addEventListener('click',preview2027);
-addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);refreshDayEffects();syncCelebSettings()});
+addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);renderMaghrib();refreshDayEffects();syncCelebSettings()});
 addEventListener('storage',function(e){
  if(e.key==='aio-settings'||e.key===null)syncCelebSettings()});
 /* test / preview requested from a tool's Settings */
@@ -3567,10 +3690,10 @@ function hashAction(){
  }
  return false;
 }
-renderRamadan(true);refreshDayEffects();paintTestBtn();scheduleCelebBoundary();
+renderRamadan(true);renderMaghrib();refreshDayEffects();paintTestBtn();scheduleCelebBoundary();
 if(!hashAction())setTimeout(boot,650);
-setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration();firePending()},20000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration();firePending()}});
+setInterval(function(){check2027();renderRamadan();renderMaghrib();refreshEdges();refreshDayEffects();recheckCelebration();firePending()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();renderMaghrib();refreshEdges();refreshDayEffects();recheckCelebration();firePending()}});
 addEventListener('hashchange',function(){setTimeout(firePending,60)});
 try{new MutationObserver(function(){firePending()})
  .observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
@@ -3579,7 +3702,7 @@ window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:tes
  toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
  preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,recheckCelebration:recheckCelebration,
  easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
- ramadanInfo:ramadanInfo,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
+ ramadanInfo:ramadanInfo,maghribInfo:maghribInfo,sunsetDate:sunsetDate,renderMaghrib:renderMaghrib,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
  state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
   incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length,
   envForced:envForced,testIdx:testIdx}}};
@@ -3674,7 +3797,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=6e6419ef79d3");
+    var r=await fetch(n+"?v=4714e84294b3");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
