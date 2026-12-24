@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.5.1.0';
+window.AIO_VERSION='3.5.2.2';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -2477,6 +2477,9 @@ html.aio-2027 #aio2027Exit{display:block}
 /* ============================================================
    v3.5.0.0 Celebrations — special days on the home screen.
    v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
+   v3.5.2.2 Friday: very subtle Jumu'ah ambience (soft emerald/
+   gold edges, few crescents/stars, greeting first load only);
+   any other special day on a Friday overpowers it entirely.
    v3.5.0.6 celebration layers hide while a tool is open in the
    viewer; Eve/Boxing greeting shows static when animations are
    off / reduced motion (like the main day already did).
@@ -2642,7 +2645,14 @@ var EVENTS={
  bookDay:{id:'bookDay',edge:['rgba(124,58,237,.58)','rgba(196,181,253,.72)'],
   title:'World Book Day',sub:'A good day to open a book',
   icon:'\u2726',colors:['#7c3aed','#a78bfa','#fbbf24','#ffffff'],
-  shapes:['rect','star','circle'],mode:'fall',gentle:true,flash:['#7c3aed','#fbbf24']}
+  shapes:['rect','star','circle'],mode:'fall',gentle:true,flash:['#7c3aed','#fbbf24']},
+ /* v3.5.2.2 Friday: ambient only, quiet particle count, greeting
+    on the first load of the Friday only; lowest priority of all */
+ friday:{id:'friday',edge:['rgba(5,150,105,.38)','rgba(52,211,153,.48)'],
+  title:"Jumu'ah Mubarak",sub:'A blessed Friday \u00B7 Surah Al-Kahf awaits',
+  icon:'\u263E',colors:['#059669','#34d399','#fbbf24','#fff7d6'],
+  shapes:['crescent','star','dust'],mode:'fall',
+  ambientOnly:true,quiet:true,flash:['#059669','#f59e0b']}
 };
 function detect(date){
  date=date||new Date();
@@ -2692,6 +2702,7 @@ function detect(date){
  if(m===3&&d===8)return EVENTS.womensDay;
  if(m===10&&d===5)return EVENTS.teachersDay;
  if(m===4&&d===23)return EVENTS.bookDay;
+ if(date.getDay()===5)return EVENTS.friday; /* lowest priority */
  return null;
 }
 function dateKey(date){
@@ -2831,7 +2842,7 @@ function stopAmbient(){
 }
 function play(ev,main){
  if(!ev)return;
- if(ev.quiet)main=false; /* Ashura / Laylat al-Qadr: never confetti */
+ if(ev.quiet)main=false; /* Ashura / Laylat al-Qadr / Friday: never confetti */
  applyEdges(ev);
  document.documentElement.style.setProperty('--celeb-a',ev.flash[0]);
  document.documentElement.style.setProperty('--celeb-b',ev.flash[1]);
@@ -2863,7 +2874,8 @@ function play(ev,main){
   ensureLoop();
   /* settle into subtle ambient after the main moment */
   setTimeout(function(){if(enabled())startAmbient(ev)},7500);
- }else startAmbient(ev);
+ }else{startAmbient(ev);
+  if(ev.id==='friday'&&main!==undefined&&arguments[1])showBanner(ev,4500)}
 }
 function startAmbient(ev){
  if(animOff()||!enabled())return;
@@ -3130,7 +3142,7 @@ function closeSettings(){
    Christmas first. Day effects (Arabic numerals, Verdant Moss)
    preview too, then the real day's state is restored. */
 var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','adhaCountdown','newYear',
- 'uaeDay','islamicNewYear','mawlid','israMiraj','easter','labourDay',
+ 'uaeDay','islamicNewYear','mawlid','friday','israMiraj','easter','labourDay',
  'womensDay','teachersDay','bookDay','halloween'];
 var testIdx=0;
 function paintTestBtn(){
@@ -3139,6 +3151,7 @@ function paintTestBtn(){
  b.textContent='Test \u00B7 '+(TEST_CYCLE[testIdx]==='adhaCountdown'?'Adha Countdown':
   ev.id==='christmas'?'Christmas':
   ev.id==='arabicDay'?'Arabic Day':ev.id==='environment'?'Environment':
+  ev.id==='friday'?'Friday':
   ev.title.replace(/^Happy /,'').replace(/^World /,''));
 }
 function testCelebration(){
@@ -3201,7 +3214,9 @@ function boot(fromToggle){
  if(booted&&!fromToggle)return;
  booted=true;
  if(!ev)return;
- if(ev.ambientOnly){startAmbient(ev);showBanner(ev,4500);return}
+ if(ev.ambientOnly){startAmbient(ev);
+  if(ev.id==='friday'){if(loadCount(ev,now)===1&&!animOff())showBanner(ev,4500)}
+  else showBanner(ev,4500);return}
  var n=loadCount(ev,now);
  play(ev,n<=3);
 }
@@ -3215,7 +3230,9 @@ function recheckCelebration(){
  lastCelebKey=key;booted=true;
  stopAmbient();hideBanner();refreshEdges();refreshDayEffects();
  if(!ev)return;
- if(ev.ambientOnly){startAmbient(ev);showBanner(ev,4500);return}
+ if(ev.ambientOnly){startAmbient(ev);
+  if(ev.id==='friday'){if(loadCount(ev,now)===1&&!animOff())showBanner(ev,4500)}
+  else showBanner(ev,4500);return}
  play(ev,loadCount(ev,now)<=3);
 }
 function scheduleCelebBoundary(){
@@ -3332,7 +3349,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=d961fcc333ef");
+    var r=await fetch(n+"?v=3b5f86cf8e00");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
