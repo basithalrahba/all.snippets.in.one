@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.0.5';
+window.AIO_VERSION='3.6.2.2';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -151,6 +151,25 @@ main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:64px 18p
 .time .sec{font-size:.3em;color:var(--mut);letter-spacing:0}
 .dates{font-size:14px;font-weight:500;color:var(--mut)}
 .dates .hij{display:block;margin-top:2px}
+/* v3.6.2.0 Ramadan Maghrib line under the clock (7 AM -> azan) */
+.maghrib{display:flex;align-items:center;justify-content:center;gap:7px;
+ max-height:0;margin-top:0;overflow:hidden;opacity:0;visibility:hidden;
+ transform:translateY(-4px);font-size:13.5px;font-weight:600;color:var(--mut);
+ font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em;
+ transition:max-height .35s cubic-bezier(.4,0,.2,1),margin-top .35s ease,
+  opacity .3s ease,transform .3s ease,visibility 0s linear .35s}
+.maghrib.on{max-height:34px;margin-top:11px;opacity:1;visibility:visible;
+ transform:none;transition:max-height .35s cubic-bezier(.4,0,.2,1),
+  margin-top .35s ease,opacity .3s ease,transform .3s ease}
+.maghrib svg{flex:none;width:15px;height:15px;color:#0a9d6c}
+:root[data-theme="dark"] .maghrib svg{color:#34d399}
+.maghrib b{color:var(--tx);font-weight:700}
+.maghrib .mg-dot{opacity:.55}
+html.aio-2027 .maghrib{color:#cbd5e1}html.aio-2027 .maghrib b{color:#fff}
+@media(max-width:560px){.maghrib{font-size:12.5px}}
+html.aio-no-anim .maghrib{transition:none}
+@media(prefers-reduced-motion:reduce){.maghrib{transition:none}}
+@media print{.maghrib{display:none!important}}
 h1{font-size:clamp(22px,5vw,30px);font-weight:600;letter-spacing:-.02em;margin:0 0 6px;text-align:center}
 .sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 22px}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -754,6 +773,45 @@ transform:translateX(-50%)}
 :root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-solid) calc(var(--paper-mix-d,32)*1%),#6e5c1d)}
 .tile.tile-hidden{display:none!important}
 
+/* v3.6.1.0 settings hierarchy: Basics -> subsections -> sub-subsections,
+   plain labels for non-tech-savvy users; Advanced collapsed by default */
+.aio-hier-intro{font-size:13px;color:var(--mut);line-height:1.55;margin:2px 2px 10px}
+.aio-hier-search{width:100%;font:inherit;font-size:14px;color:var(--tx);background:var(--card1);
+ border:1px solid var(--edge);border-radius:14px;padding:11px 14px;outline:none;margin:0 0 12px;
+ font-variant-numeric:lining-nums;transition:border-color .25s,box-shadow .25s;box-sizing:border-box}
+.aio-hier-search:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
+.aio-hier-search::placeholder{color:var(--mut);opacity:.8}
+.aio-hier-none{font-size:13.5px;color:var(--mut);text-align:center;padding:18px 8px}
+.aio-hier{margin:0 0 12px}
+.aio-hier-head{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;
+ color:var(--tx);cursor:pointer;text-align:left;font:inherit;padding:10px 4px;box-sizing:border-box}
+.aio-hier-head .t{flex:1;min-width:0}
+.aio-hier-head .t b{display:block;font-weight:600;line-height:1.3}
+.aio-hier-head .t small{display:block;color:var(--mut);font-size:12px;font-weight:400;
+ line-height:1.45;margin-top:1px}
+.aio-hier-chev{margin-left:auto;width:9px;height:9px;flex:none;
+ border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
+ transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.aio-hier.open>.aio-hier-head .aio-hier-chev,
+.aio-hier.force>.aio-hier-head .aio-hier-chev{transform:rotate(45deg)}
+.aio-hier-body{display:grid;grid-template-rows:0fr;opacity:0;
+ transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
+.aio-hier.open>.aio-hier-body,.aio-hier.force>.aio-hier-body{grid-template-rows:1fr;opacity:1}
+.aio-hier-inner{overflow:hidden;min-height:0}
+.aio-hier-main{border:1px solid var(--edge);border-radius:20px;padding:6px 14px 8px;
+ background:linear-gradient(160deg,var(--card1),var(--card2))}
+.aio-hier-main>.aio-hier-head .t b{font-size:16.5px}
+.aio-hier-sub{margin:2px 0 2px 2px;padding-left:14px;border-left:2px solid var(--edge)}
+.aio-hier-sub>.aio-hier-head{padding:8px 2px}
+.aio-hier-sub>.aio-hier-head .t b{font-size:14.5px}
+.aio-hier-sub2{margin:2px 0 2px 2px;padding-left:14px;border-left:2px solid var(--edge)}
+.aio-hier-sub2>.aio-hier-head{padding:7px 2px}
+.aio-hier-sub2>.aio-hier-head .t b{font-size:13px;color:var(--mut);letter-spacing:.04em}
+.aio-hier-inner>*:first-child{border-top:none!important}
+.aio-hier-hide{display:none!important}
+@media(max-width:560px){.aio-hier-main{padding:4px 10px 6px;border-radius:18px}
+ .aio-hier-sub,.aio-hier-sub2{padding-left:10px}}
+
 #setOverlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;
  background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
  opacity:0;pointer-events:none;transition:opacity .3s ease}
@@ -1110,6 +1168,7 @@ html.aio-2027 #aio2027Exit{display:block}
     <div class="greet-row"><button type="button" class="aio-avatar" id="homeAvatar" title="User settings" aria-label="User settings"></button><div class="greet" id="greet">Hello</div></div>
     <div class="time"><span id="hm">--:--</span><span class="sec" id="sec"></span></div>
     <div class="dates"><span id="date"></span><span class="hij" id="hijri"></span></div>
+    <div class="maghrib" id="maghribLine" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 14.2A8.8 8.8 0 1 1 9.8 3.4a7.2 7.2 0 1 0 10.8 10.8z"/></svg><span id="maghribText"></span></div>
   </div>
   <h1>All in One</h1>
   <p class="sub">Your tools, one place. Press 1–9 to open.</p>
@@ -1770,6 +1829,8 @@ html.aio-2027 #aio2027Exit{display:block}
       placeholder="Unchanged" autocomplete="new-password"
       autocapitalize="off" autocorrect="off" spellcheck="false">
       <button type="button" class="set-btn" id="setWifiSave">Save preset</button></div></div>
+    <div class="set-row"><div class="set-lab">PDF file names<small>Optional pattern</small></div>
+     <div class="set-ctl"><input type="text" class="set-in wide" id="setPdfNaming" placeholder="{name}-{tool}" autocomplete="off" spellcheck="false"></div></div>
    </section>
 
    <section class="set-sec"><h3>Data</h3>
@@ -2078,9 +2139,12 @@ html.aio-2027 #aio2027Exit{display:block}
  var homeAv=$('homeAvatar');
  if(homeAv)homeAv.addEventListener('click',function(){
   open();
-  var sec=document.querySelector('.set-sec');
-  if(sec&&sec.classList.contains('closed')){
-   var h=sec.querySelector('h3');if(h)h.click()}});
+  var sec=document.querySelector('[data-hier-key="b-you"]');
+  if(sec&&!sec.classList.contains('open')){
+   var h=sec.querySelector('.aio-hier-head');if(h)h.click()}
+  var basics=document.querySelector('[data-hier-key="basics"]');
+  if(basics&&!basics.classList.contains('open')){
+   var bh=basics.querySelector('.aio-hier-head');if(bh)bh.click()}});
  paintUser();
  addEventListener('aio-settings-change',function(e){
   if(!e.detail||!e.detail.key||e.detail.key==='user')paintUser()});
@@ -2175,10 +2239,11 @@ html.aio-2027 #aio2027Exit{display:block}
    exportedAt:new Date().toISOString(),data:data};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   var a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
+  try{a.href=URL.createObjectURL(blob)}
+  catch(e){toast('Backup is blocked in this preview');return}
   a.download='all-in-one-backup-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  setTimeout(function(){try{URL.revokeObjectURL(a.href)}catch(e){}},2000);
   toast('Backup exported ('+Object.keys(data).length+' items)');
  });
  $('setRestoreBtn').addEventListener('click',function(){$('setRestoreFile').click()});
@@ -2250,8 +2315,9 @@ html.aio-2027 #aio2027Exit{display:block}
  });
 
  /* ---- open / close ---- */
- function open(){refresh();overlay.classList.add('on');
+ function open(){overlay.classList.add('on');
   document.body.style.overflow='hidden';
+  try{refresh()}catch(e){}
   setTimeout(function(){$('setClose').focus()},60)}
  function close(){overlay.classList.remove('on');
   document.body.style.overflow=''}
@@ -2385,6 +2451,192 @@ html.aio-2027 #aio2027Exit{display:block}
  addEventListener('resize',placeThumbs);
  placeThumbs();
 })();
+</script>
+
+<script>
+/* v3.6.1.0 settings hierarchy (identical home + tools): everyday
+   choices under Basics, everything else under Advanced settings,
+   Main -> Subsection -> Sub-subsection accordions + search.
+   Rows are moved, never rebuilt: ids, handlers, storage unchanged. */
+(function(){
+ var P='set',ROW='set-row',body=document.querySelector('.set-body');
+ if(!body||body.dataset.hier)return;body.dataset.hier='1';
+ function $(id){return document.getElementById(id)}
+ function rowOf(suffix){
+  var el=$(P+suffix);if(!el)return null;
+  return el.closest('.'+ROW)||el}
+ function special(kind){
+  if(kind==='@userHead')return body.querySelector('.set-user-head');
+  if(kind==='@hist')return $('setStickyHist');
+  if(kind==='@tiles'){
+   var t=$(P+'Tiles');if(!t)return null;
+   var wrap=t.parentNode&&t.parentNode.id==='setTilesWrap'?t.parentNode:t;
+   var head=wrap.previousElementSibling;
+   var frag=document.createElement('div');frag.className='aio-hier-item';
+   if(head)head.parentNode.insertBefore(frag,head);
+   if(head)frag.appendChild(head);frag.appendChild(wrap);return frag}
+  if(kind==='@backupNote'){
+   var notes=body.querySelectorAll('p');for(var i=0;i<notes.length;i++)
+    if(/backup file contains/i.test(notes[i].textContent))return notes[i];
+   return null}
+  if(kind==='@reset'){
+   var frag2=document.createElement('div');frag2.className='aio-hier-item';
+   var head=$(P+'ResetHead')||rowOf('ResetToggle');
+   var wrap2=$(P+'ResetWrap');
+   if(head)head.parentNode.insertBefore(frag2,head);
+   if(head)frag2.appendChild(head);if(wrap2)frag2.appendChild(wrap2);
+   return frag2}
+  return null}
+ var LABELS={
+  Theme:['Dark or light','Choose what is easier on your eyes'],
+  UiStyle:['Look / style','Original is the classic look · other looks have dark/light only'],
+  Palette:['Colour palette','Original look only'],
+  Celebrations:['Special-day celebrations','Christmas, New Year, Eid, Friday & more · in Ramadan, Maghrib time under the clock (Abu Dhabi)'],
+  InvOn:['Invoice reminder','Evening reminder on the home screen'],
+  ShowQuran:['Show Quran','Off removes the Quran tile completely'],
+  Anim:['Smooth animations','Gentle movement when things open and close'],
+  Tilt:['Tile tilt on hover','Small cards only · never inside PDF Tools'],
+  Clock:['Clock format','12-hour or 24-hour'],
+  Hijri:['Show Hijri date','Under the clock on the home screen'],
+  QrTheme:['WiFi QR colour','Off = plain black QR code'],
+  InvStart:['Reminder time','When the invoice reminder appears'],
+  InvMsg:['Reminder message','The words shown in the reminder'],
+  PreviewDays:['Expiring-soon list shows','How far ahead the home list looks'],
+  PreviewStart:['Expiring-soon list starts','Open, minimized, or as you left it'],
+  Paper:['Sticky note colour','How strong the paper colour is'],
+  StickyOpen:['Sticky notes open','On hover, or click to pin'],
+  StickyHistBtn:['Sticky note history','Closed notes, kept on this device'],
+  HistBtn:['Sticky note history','Closed notes, kept on this device'],
+  Printer:['Tenancy printer','Canon = original spacing · HP = adjusted'],
+  PrinterAsk:['Ask which printer each time','Before every tenancy export'],
+  MemoFont:['Cash Memo handwriting','The handwriting style on memos'],
+  MemoNext:['Next memo number','The number the next memo will use'],
+  WifiSsid:['Guest WiFi name','Network name (SSID)'],
+  WifiPass:['Guest WiFi password','Leave blank to keep the current one'],
+  PdfNaming:['PDF file names','Optional pattern · {name} {tool} {page} {n} {date} · empty = sensible names'],
+  Backup:['Save a backup','Expiry list, notes, memo number, settings & theme — one file'],
+  RestoreBtn:['Restore from backup','Replaces this browser\u2019s saved data']};
+ Object.keys(LABELS).forEach(function(suffix){
+  var row=rowOf(suffix);if(!row)return;
+  var lab=row.querySelector('.set-lab');if(!lab)return;
+  var small=lab.querySelector('small');
+  lab.textContent=LABELS[suffix][0];
+  if(!small)small=document.createElement('small');
+  small.textContent=LABELS[suffix][1];lab.appendChild(small)});
+ var GROUPS=[
+  ['basics','main','Basics','Everyday choices — start here',true,[
+   ['b-appearance','sub','Appearance','How All in One looks',true,
+    ['Theme','UiStyle','Palette','Celebrations']],
+   ['b-you','sub','You','Your name, photo and greeting',true,
+    ['@userHead','UserName','UserAvatarStyle','UserEmojiRow','UserGreet','UserShowAvatar']],
+   ['b-home','sub','Home screen','The first screen you see',true,
+    ['InvOn','ShowQuran']]]],
+  ['advanced','main','Advanced settings','Only if you need it — nothing here is required',false,[
+   ['a-appearance','sub','Appearance, more','Movement, clock and colours',false,
+    ['Anim','Tilt','Clock','Hijri','QrTheme','CelebTest']],
+   ['a-home','sub','Home screen, more','Reminder, expiry list, notes and tiles',false,[
+    ['a-invoice','sub2','Invoice reminder','',true,['InvStart','InvMsg']],
+    ['a-expiry','sub2','Expiring-soon list','',true,['PreviewDays','PreviewStart']],
+    ['a-sticky','sub2','Sticky notes','',true,['Paper','StickyOpen','StickyHistBtn','@hist']],
+    ['a-tiles','sub2','Tiles','Reorder or hide · WiFi QR always last',true,['@tiles']]]],
+   ['a-tools','sub','Tools','Settings for individual tools',false,[
+    ['a-tenancy','sub2','Tenancy Contract','',true,['Printer','PrinterAsk']],
+    ['a-memo','sub2','Cash Memo','',true,['MemoFont','MemoNext']],
+    ['a-wifi','sub2','Guest WiFi','',true,['WifiSsid','WifiPass']],
+    ['a-pdf','sub2','PDF Tools','',true,['PdfNaming']]]],
+   ['a-data','sub','Your data','Backup, restore and reset',false,[
+    ['a-backup','sub2','Backup & restore','',true,['Backup','RestoreBtn','@backupNote']],
+    ['a-reset','sub2','Reset','Clear or reset individual things',true,['@reset']]]]]]];
+ var state={};
+ try{state=JSON.parse(localStorage.getItem('aio-set-open')||'{}')||{}}catch(e){}
+ function saveState(){try{localStorage.setItem('aio-set-open',JSON.stringify(state))}catch(e){}}
+ var intro=document.createElement('p');intro.className='aio-hier-intro';
+ intro.textContent='Basics covers the everyday choices. Advanced settings is there only when you need it — you can ignore it safely.';
+ var search=document.createElement('input');search.type='search';
+ search.className='aio-hier-search';search.placeholder='Search settings…';
+ search.setAttribute('aria-label','Search settings');
+ body.insertBefore(search,body.firstChild);
+ body.insertBefore(intro,body.firstChild);
+ var none=document.createElement('p');none.className='aio-hier-none aio-hier-hide';
+ none.textContent='No setting matches that search.';
+ function build(def){
+  var key=def[0],level=def[1],title=def[2],desc=def[3],defOpen=def[4],kids=def[5];
+  var sec=document.createElement('section');
+  sec.className='aio-hier aio-hier-'+level;sec.dataset.hierKey=key;
+  var open=(key in state)?!!state[key]:defOpen;
+  if(open)sec.classList.add('open');
+  var head=document.createElement('button');head.type='button';
+  head.className='aio-hier-head';head.setAttribute('aria-expanded',String(open));
+  head.innerHTML='<span class="t"><b></b>'+(desc?'<small></small>':'')+
+   '</span><span class="aio-hier-chev"></span>';
+  head.querySelector('b').textContent=title;
+  if(desc)head.querySelector('small').textContent=desc;
+  head.addEventListener('click',function(){
+   var now=sec.classList.toggle('open');
+   head.setAttribute('aria-expanded',String(now));
+   state[key]=now;saveState();
+   setTimeout(function(){try{dispatchEvent(new Event('resize'))}catch(e){}},70)});
+  var bd=document.createElement('div');bd.className='aio-hier-body';
+  var inner=document.createElement('div');inner.className='aio-hier-inner';
+  bd.appendChild(inner);sec.appendChild(head);sec.appendChild(bd);
+  kids.forEach(function(kid){
+   if(Array.isArray(kid)){inner.appendChild(build(kid));return}
+   var el=(kid.charAt(0)==='@')?special(kid):rowOf(kid);
+   if(el)inner.appendChild(el)});
+  return sec}
+ GROUPS.forEach(function(g){body.appendChild(build(g))});
+ body.appendChild(none);
+ /* old flat sections are empty now — remove them */
+ body.querySelectorAll(':scope > section:not(.aio-hier)').forEach(function(s){s.remove()});
+ /* PDF naming lives in its own key (aio-pdf-naming), same as PDF Tools */
+ var pdfIn=$(P+'PdfNaming');
+ if(pdfIn){
+  function paintPdf(){try{pdfIn.value=localStorage.getItem('aio-pdf-naming')||''}catch(e){}}
+  paintPdf();
+  pdfIn.addEventListener('input',function(){
+   try{localStorage.setItem('aio-pdf-naming',pdfIn.value)}catch(e){}
+   var pt=document.getElementById('ptNaming');
+   if(pt&&pt.value!==pdfIn.value)pt.value=pdfIn.value});
+  addEventListener('storage',function(e){
+   if(e.key==='aio-pdf-naming'||e.key===null)paintPdf()});
+  var gear=$(P==='set'?'settingsBtn':'aioSetGear');
+  if(gear)gear.addEventListener('click',function(){setTimeout(paintPdf,60)})}
+ /* search: show matching rows, force-open their groups */
+ var items=[].slice.call(body.querySelectorAll('.'+ROW));
+ ['set-user-head'].forEach(function(c){
+  var el=body.querySelector('.'+c);if(el)items.push(el)});
+ [$('setStickyHist'),$(P+'Tiles')].forEach(function(el){if(el)items.push(el)});
+ body.querySelectorAll('p').forEach(function(el){
+  if(/backup file contains/i.test(el.textContent))items.push(el)});
+ search.addEventListener('input',function(){
+  var q=search.value.trim().toLowerCase();
+  var groups=[].slice.call(body.querySelectorAll('.aio-hier'));
+  if(!q){
+   items.forEach(function(el){el.classList.remove('aio-hier-hide')});
+   groups.forEach(function(g){g.classList.remove('aio-hier-hide','force')});
+   none.classList.add('aio-hier-hide');return}
+  var any=false;
+  items.forEach(function(el){
+   var anc=[],n=el.parentNode;
+   while(n&&n!==body){if(n.classList&&n.classList.contains('aio-hier'))anc.push(n);n=n.parentNode}
+   var groupText=anc.map(function(g){
+    var h=g.querySelector(':scope > .aio-hier-head');
+    return h?h.textContent:''}).join(' ').toLowerCase();
+   var hit=el.textContent.toLowerCase().indexOf(q)>=0||groupText.indexOf(q)>=0;
+   el.classList.toggle('aio-hier-hide',!hit);
+   el._hierHit=hit;if(hit)any=true});
+  groups.slice().reverse().forEach(function(g){
+   var hit=[].slice.call(g.querySelectorAll('.aio-hier-inner > *'))
+    .some(function(el){return el._hierHit||
+     (el.classList.contains('aio-hier')&&!el.classList.contains('aio-hier-hide'))});
+   /* direct check: any visible item inside */
+   hit=items.some(function(el){return el._hierHit&&g.contains(el)});
+   g.classList.toggle('aio-hier-hide',!hit);
+   g.classList.toggle('force',hit)});
+  none.classList.toggle('aio-hier-hide',any);
+  setTimeout(function(){try{dispatchEvent(new Event('resize'))}catch(e){}},70)});
+})();
+
 </script>
 
 <script>
@@ -3166,6 +3418,104 @@ document.addEventListener('keydown',function(e){
   rmBtn.setAttribute('aria-expanded','false')}
 });
 
+
+/* ---------- Ramadan Maghrib line (v3.6.2.0) ----------
+   Scherzo: in Ramadan, under the clock, the Maghrib time and
+   how long is left until the azan — only from 7:00 AM until
+   Maghrib. Location fixed to Abu Dhabi (his call), sunset
+   calculated offline (NOAA solar algorithm, zenith 90.833°),
+   no network, no geolocation prompt. Respects the
+   Celebrations toggle, like the Ramadan countdown. */
+var MG_LAT=24.4539,MG_LNG=54.3773; /* Abu Dhabi */
+var mgEl=$('maghribLine'),mgText=$('maghribText');
+var mgPreviewUntil=0,mgPreviewSim=null,mgCache={key:null};
+function sunsetDate(date,lat,lng){
+ var rad=Math.PI/180,deg=180/Math.PI;
+ var start=new Date(date.getFullYear(),0,0);
+ var N=Math.floor((startOfDay(date)-start)/864e5);
+ var lngHour=lng/15,t=N+((18-lngHour)/24);
+ var M=(0.9856*t)-3.289;
+ var L=M+1.916*Math.sin(M*rad)+0.020*Math.sin(2*M*rad)+282.634;
+ L=((L%360)+360)%360;
+ var RA=Math.atan(0.91764*Math.tan(L*rad))*deg;
+ RA=((RA%360)+360)%360;
+ RA+=(Math.floor(L/90)*90-Math.floor(RA/90)*90);
+ RA/=15;
+ var sinDec=0.39782*Math.sin(L*rad),cosDec=Math.cos(Math.asin(sinDec));
+ var cosH=(Math.cos(90.833*rad)-sinDec*Math.sin(lat*rad))/
+  (cosDec*Math.cos(lat*rad));
+ if(cosH>1||cosH<-1)return null; /* polar day/night: no sunset */
+ var H=Math.acos(cosH)*deg/15;
+ var T=H+RA-(0.06571*t)-6.622,UT=T-lngHour;
+ UT=((UT%24)+24)%24;
+ return new Date(Date.UTC(date.getFullYear(),date.getMonth(),
+  date.getDate())+UT*36e5);
+}
+function mgDay(now){ /* cached per local date: Ramadan? + sunset */
+ var key=dateKey(now);
+ if(mgCache.key!==key){
+  var hj=hijriParts(now);
+  mgCache={key:key,ramadan:!!(hj&&hj.month===9),
+   sunset:sunsetDate(now,MG_LAT,MG_LNG)};
+ }
+ return mgCache;
+}
+function maghribInfo(now){
+ now=now||new Date();
+ var preview=Date.now()<mgPreviewUntil;
+ if(!preview&&!enabled())return null;
+ var day=mgDay(now);
+ if(!day.sunset)return null;
+ var sim=now;
+ if(preview&&(!day.ramadan||now<new Date(now.getFullYear(),
+   now.getMonth(),now.getDate(),7,0,0)||now>=day.sunset)){
+  /* test preview outside the real window: simulate a Ramadan
+     afternoon so the line can be seen any time (test only) */
+  if(!mgPreviewSim)mgPreviewSim={real:Date.now(),
+   sim:day.sunset.getTime()-(2*60+34)*6e4};
+  sim=new Date(mgPreviewSim.sim+(Date.now()-mgPreviewSim.real));
+ }else if(!day.ramadan)return null;
+ var seven=new Date(sim.getFullYear(),sim.getMonth(),sim.getDate(),7,0,0);
+ if(sim<seven||sim>=day.sunset)return null;
+ return{sunset:day.sunset,remainingMs:day.sunset-sim,preview:preview};
+}
+function mgNum(t){
+ return document.documentElement.hasAttribute('data-arabic-numerals')
+  ?String(t).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})
+  :String(t);
+}
+function mgFmtTime(d){
+ var c24=freshSetting('clock24'),h=d.getHours();
+ var t=String(c24?h:(h%12||12))+':'+String(d.getMinutes()).padStart(2,'0')+
+  (c24?'':' '+(h<12?'AM':'PM'));
+ return mgNum(t);
+}
+function mgFmtLeft(ms){
+ var totalMin=Math.ceil(ms/6e4),h=Math.floor(totalMin/60),m=totalMin%60;
+ var t;
+ if(ms<6e4)t=Math.max(1,Math.ceil(ms/1e3))+'s';
+ else if(h>0)t=h+'h '+(m?m+'m':'').trim();
+ else t=m+'m';
+ return mgNum(t.trim());
+}
+var mgLastHtml=null;
+function renderMaghrib(){
+ if(!mgEl||!mgText)return;
+ var info=maghribInfo(new Date());
+ if(!info){
+  if(mgLastHtml!==null){mgLastHtml=null;
+   mgEl.classList.remove('on');mgEl.setAttribute('aria-hidden','true')}
+  return;
+ }
+ var html='Maghrib <b>'+mgFmtTime(info.sunset)+'</b> '+
+  '<span class="mg-dot">&middot;</span> '+mgFmtLeft(info.remainingMs)+
+  ' to azan';
+ if(html!==mgLastHtml){mgLastHtml=html;mgText.innerHTML=html}
+ mgEl.title='Maghrib (sunset) in Abu Dhabi'+(info.preview?' · test preview':'');
+ mgEl.classList.add('on');mgEl.setAttribute('aria-hidden','false');
+}
+setInterval(renderMaghrib,1000);
+
 /* ---------- settings wiring (home) ---------- */
 function closeSettings(){
  var o=$('setOverlay');if(o)o.classList.remove('on');
@@ -3173,7 +3523,7 @@ function closeSettings(){
 /* test keys (test channel only): tap cycles through the days,
    Christmas first. Day effects (Arabic numerals, Verdant Moss)
    preview too, then the real day's state is restored. */
-var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','adhaCountdown','newYear',
+var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','ramadan','adhaCountdown','newYear',
  'uaeDay','islamicNewYear','mawlid','friday','israMiraj','easter','labourDay',
  'womensDay','teachersDay','bookDay','halloween'];
 var testIdx=0;
@@ -3183,7 +3533,7 @@ function paintTestBtn(){
  b.textContent='Test \u00B7 '+(TEST_CYCLE[testIdx]==='adhaCountdown'?'Adha Countdown':
   ev.id==='christmas'?'Christmas':
   ev.id==='arabicDay'?'Arabic Day':ev.id==='environment'?'Environment':
-  ev.id==='friday'?'Friday':
+  ev.id==='friday'?'Friday':ev.id==='ramadan'?'Ramadan \u00B7 Maghrib':
   ev.title.replace(/^Happy /,'').replace(/^World /,''));
 }
 function testCelebration(){
@@ -3193,6 +3543,11 @@ function testCelebration(){
  testIdx=(testIdx+1)%TEST_CYCLE.length;paintTestBtn();
  edgeTestUntil=Date.now()+9000; /* day-color edges preview */
  effectTestUntil=Date.now()+9000;effectTestEv=ev;
+ if(id==='ramadan'){ /* preview the Maghrib line under the clock */
+  mgPreviewSim=null;mgPreviewUntil=Date.now()+9200;renderMaghrib();
+  setTimeout(function(){mgPreviewUntil=0;mgPreviewSim=null;
+   renderMaghrib()},9300);
+ }
  if(id==='adhaCountdown'){ /* preview the countdown icon too */
   rmPreviewInfo=nextAdhaInfo(new Date());
   rmPreviewUntil=Date.now()+9200;renderRamadan(true);
@@ -3227,7 +3582,7 @@ function syncCelebSettings(){
   prevEnabled=en;prevAnimOff=ao;
   if(!en){pendingCeleb=null;stopAmbient();hideBanner();
    edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;
-   rmPreviewUntil=0;rmPreviewInfo=null;clearEdges();
+   rmPreviewUntil=0;rmPreviewInfo=null;mgPreviewUntil=0;mgPreviewSim=null;renderMaghrib();clearEdges();
    refreshDayEffects();renderRamadan(true);
    if(ui2027.active&&!ui2027.preview)exit2027();
    lastCelebKey=null;
@@ -3250,7 +3605,7 @@ if(window.AIO_CHANNEL==='main'){
  if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);}
 var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testCelebration);
 var prevBtn=$('set2027Preview');if(prevBtn)prevBtn.addEventListener('click',preview2027);
-addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);refreshDayEffects();syncCelebSettings()});
+addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);renderMaghrib();refreshDayEffects();syncCelebSettings()});
 addEventListener('storage',function(e){
  if(e.key==='aio-settings'||e.key===null)syncCelebSettings()});
 /* test / preview requested from a tool's Settings */
@@ -3335,10 +3690,10 @@ function hashAction(){
  }
  return false;
 }
-renderRamadan(true);refreshDayEffects();paintTestBtn();scheduleCelebBoundary();
+renderRamadan(true);renderMaghrib();refreshDayEffects();paintTestBtn();scheduleCelebBoundary();
 if(!hashAction())setTimeout(boot,650);
-setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration();firePending()},20000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration();firePending()}});
+setInterval(function(){check2027();renderRamadan();renderMaghrib();refreshEdges();refreshDayEffects();recheckCelebration();firePending()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();renderMaghrib();refreshEdges();refreshDayEffects();recheckCelebration();firePending()}});
 addEventListener('hashchange',function(){setTimeout(firePending,60)});
 try{new MutationObserver(function(){firePending()})
  .observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
@@ -3347,7 +3702,7 @@ window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:tes
  toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
  preview2027:preview2027,exit2027:exit2027,specialWindow:specialWindow,recheckCelebration:recheckCelebration,
  easterSunday:easterSunday,hijriParts:hijriParts,events:EVENTS,
- ramadanInfo:ramadanInfo,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
+ ramadanInfo:ramadanInfo,maghribInfo:maghribInfo,sunsetDate:sunsetDate,renderMaghrib:renderMaghrib,adhaInfo:adhaInfo,nextAdhaInfo:nextAdhaInfo,renderRamadan:renderRamadan,applyEdges:applyEdges,refreshEdges:refreshEdges,
  state:function(){return{active2027:ui2027.active,preview:ui2027.preview,
   incoming:ui2027.incoming,ambient:!!ambientEv,particles:parts.length,
   envForced:envForced,testIdx:testIdx}}};
@@ -3442,7 +3797,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=67316a306f9b");
+    var r=await fetch(n+"?v=7d9f4cc87ab6");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
