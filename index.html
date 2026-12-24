@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.5.2.2';
+window.AIO_VERSION='3.5.2.3';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -2147,10 +2147,13 @@ html.aio-2027 #aio2027Exit{display:block}
 
  /* ---- backup / restore ---- */
  var KEY_RE=/^(aio-|tf-|wq-|daman-|dsg-|cvtheme$)/;
+ /* v3.5.2.3: hadith section cache is re-fetchable and can be
+    megabytes — keep it out of backups (summaries/bookmarks stay) */
+ var CACHE_RE=/^aio-hadith-sec-/;
  function collectKeys(){
   var out=[];
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-   if(k&&KEY_RE.test(k))out.push(k)}}catch(e){}
+   if(k&&KEY_RE.test(k)&&!CACHE_RE.test(k))out.push(k)}}catch(e){}
   return out.sort();
  }
  $('setBackup').addEventListener('click',function(){
@@ -2178,7 +2181,8 @@ html.aio-2027 #aio2027Exit{display:block}
    if(!payload||payload.app!=='All in One'||!payload.data||
       typeof payload.data!=='object'){
     toast('That file is not an All in One backup');return}
-   var keys=Object.keys(payload.data).filter(function(k){return KEY_RE.test(k)});
+   var keys=Object.keys(payload.data).filter(function(k){
+    return KEY_RE.test(k)&&!CACHE_RE.test(k)});
    confirmBox('Restore backup?',
     'This replaces this browser\u2019s saved All in One data ('+keys.length+
     ' items from '+(payload.exportedAt?String(payload.exportedAt).slice(0,10):'the backup')+
@@ -2219,6 +2223,7 @@ html.aio-2027 #aio2027Exit{display:block}
   settings:['Reset all settings?','Every setting goes back to its default. Your expiry list, notes and memo number stay.',function(){
    S.reset();
    try{localStorage.removeItem('aio-quran-prefs')}catch(e){}
+   try{localStorage.removeItem('aio-hadith-font')}catch(e){}
    try{localStorage.removeItem('aio-quran-open');
     localStorage.removeItem('aio-quran-return')}catch(e){}
    try{localStorage.setItem('tf-printer','canon')}catch(e){}
@@ -2477,6 +2482,12 @@ html.aio-2027 #aio2027Exit{display:block}
 /* ============================================================
    v3.5.0.0 Celebrations — special days on the home screen.
    v3.5.0.1 Ramadan countdown calendar, top-right, 30 days out.
+   v3.5.2.3 cross-release audit fixes: greeting deferred while a
+   tool is open (fires on return home, load not burned), Friday
+   greeting shows static with animations off, Celebrations/
+   animations toggled inside a tool or another tab now stop/start
+   home ambience live, toggle-off clears falling confetti, Kahf
+   popup hides after Friday / when settled in another tab.
    v3.5.2.2 Friday: very subtle Jumu'ah ambience (soft emerald/
    gold edges, few crescents/stars, greeting first load only);
    any other special day on a Friday overpowers it entirely.
@@ -2504,8 +2515,16 @@ function $(id){return document.getElementById(id)}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function reduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
-function animOff(){return reduced()||(S&&!S.get('animations'))}
-function enabled(){return !S||S.get('celebrations')!==false}
+/* v3.5.2.3: read celebrations/animations fresh from storage so a
+   toggle made inside a tool (or another tab, or the same-document
+   fallback where home's settings copy is stale) is honoured live */
+function freshSetting(k){
+ try{var o=JSON.parse(lsGet('aio-settings')||'{}');
+  if(o&&typeof o==='object'&&k in o)return o[k]}catch(e){}
+ return S?S.get(k):undefined;
+}
+function animOff(){return reduced()||freshSetting('animations')===false}
+function enabled(){return freshSetting('celebrations')!==false}
 /* v3.5.0.2 card edges in the day's color (tiny 1px lines) */
 var edgeTestUntil=0;
 function applyEdges(ev){
@@ -2838,7 +2857,8 @@ function tickParts(){
 function ensureLoop(){if(!raf)raf=requestAnimationFrame(tickParts)}
 function stopAmbient(){
  ambientEv=null;glow.classList.remove('on');glow.classList.remove('quiet');
- parts=parts.filter(function(p){return p.max<1e8});
+ flash.classList.remove('on');
+ parts=[]; /* v3.5.2.3: toggle-off/day-change clears falling confetti too */
 }
 function play(ev,main){
  if(!ev)return;
@@ -2850,7 +2870,7 @@ function play(ev,main){
  flash.style.setProperty('--celeb-b',ev.flash[1]);
  glow.style.setProperty('--celeb-a',ev.flash[0]);
  if(animOff()){ /* reduced motion / animations off: static greeting only */
-  if(main)showBanner(ev,8000);
+  if(main||(ev.id==='friday'&&arguments[1]))showBanner(ev,8000);
   return;
  }
  if(main){
@@ -2867,8 +2887,8 @@ function play(ev,main){
    setTimeout(function(){burst(ev,canvas.width*.5,canvas.height*.2,cap*.4)},1250);
   }else{
    spawnFall(ev,cap,false);
-   setTimeout(function(){spawnFall(ev,Math.floor(cap*.55),false)},650);
-   setTimeout(function(){spawnFall(ev,Math.floor(cap*.4),false)},1500);
+   setTimeout(function(){if(enabled()&&!animOff())spawnFall(ev,Math.floor(cap*.55),false)},650);
+   setTimeout(function(){if(enabled()&&!animOff())spawnFall(ev,Math.floor(cap*.4),false)},1500);
   }
   spawnUntil=performance.now()+2600;
   ensureLoop();
@@ -3181,16 +3201,46 @@ var swEl=$('setCelebrations');
 function paintSw(){if(swEl)swEl.setAttribute('aria-checked',enabled()?'true':'false')}
 if(swEl)swEl.addEventListener('click',function(){
  var on=!enabled();if(S)S.set('celebrations',on);paintSw();
- if(!on){stopAmbient();hideBanner();edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;rmPreviewUntil=0;rmPreviewInfo=null;clearEdges();refreshDayEffects();renderRamadan(true);if(ui2027.active&&!ui2027.preview)exit2027()}
- else boot(true);
+ /* syncCelebSettings (settings-change listener) does the work,
+    so home, tool and other-tab toggles all take the same path */
 });
+/* v3.5.2.3: celebrations/animations flipped anywhere (home, inside
+   a tool, another tab, settings reset) starts/stops home ambience
+   live; previously only the home switch did, so turning it off
+   inside a tool left particles falling on the home screen. */
+var prevEnabled=enabled(),prevAnimOff=animOff();
+function syncCelebSettings(){
+ var en=enabled(),ao=animOff();
+ if(en!==prevEnabled){
+  prevEnabled=en;prevAnimOff=ao;
+  if(!en){pendingCeleb=null;stopAmbient();hideBanner();
+   edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;
+   rmPreviewUntil=0;rmPreviewInfo=null;clearEdges();
+   refreshDayEffects();renderRamadan(true);
+   if(ui2027.active&&!ui2027.preview)exit2027();
+   lastCelebKey=null;
+  }else boot(true);
+  return;
+ }
+ if(ao!==prevAnimOff){
+  prevAnimOff=ao;
+  if(ao)stopAmbient(); /* banner stays as the static greeting */
+  else if(en&&!pendingCeleb&&!document.body.classList.contains('viewing')){
+   var ev=detect(new Date());if(ev)startAmbient(ev);
+  }
+ }
+}
+try{matchMedia('(prefers-reduced-motion: reduce)')
+ .addEventListener('change',syncCelebSettings)}catch(e){}
 paintSw();
 if(window.AIO_CHANNEL==='main'){
  var tr=document.querySelector('[data-celeb-test]');
  if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);}
 var testBtn=$('setCelebTest');if(testBtn)testBtn.addEventListener('click',testCelebration);
 var prevBtn=$('set2027Preview');if(prevBtn)prevBtn.addEventListener('click',preview2027);
-addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);refreshDayEffects()});
+addEventListener('aio-settings-change',function(){paintSw();renderRamadan(true);refreshDayEffects();syncCelebSettings()});
+addEventListener('storage',function(e){
+ if(e.key==='aio-settings'||e.key===null)syncCelebSettings()});
 /* test / preview requested from a tool's Settings */
 addEventListener('message',function(e){
  if(!e.data||e.data.type!=='aio-celebrate')return;
@@ -3204,21 +3254,40 @@ addEventListener('message',function(e){
 });
 
 /* ---------- boot ---------- */
-var booted=false,lastCelebKey=null;
+var booted=false,lastCelebKey=null,pendingCeleb=null;
 function celebKey(now,ev){return dateKey(now)+':'+(ev?ev.id:'none')}
+function viewingTool(){return document.body.classList.contains('viewing')}
+function presentCeleb(ev,now){
+ if(ev.ambientOnly){startAmbient(ev);
+  /* Friday greeting shows static with animations off, like
+     Eve/Boxing already did (v3.5.2.3) */
+  if(ev.id==='friday'){if(loadCount(ev,now)===1)showBanner(ev,4500)}
+  else showBanner(ev,4500);return}
+ play(ev,loadCount(ev,now)<=3);
+}
+/* v3.5.2.3: a celebration that begins while a tool is open (17:00
+   eve, midnight) is deferred whole — greeting, confetti and the
+   main-show load count — and fires when he returns home, instead
+   of burning unseen behind the viewer. Edges still apply. */
+function deferCeleb(ev,now){
+ pendingCeleb={key:celebKey(now,ev),ev:ev};applyEdges(ev);
+}
+function firePending(){
+ if(!pendingCeleb||viewingTool()||!enabled())return;
+ var now=new Date(),ev=detect(now);
+ if(celebKey(now,ev)!==pendingCeleb.key){pendingCeleb=null;return}
+ var p=pendingCeleb;pendingCeleb=null;presentCeleb(p.ev,now);
+}
 function boot(fromToggle){
  check2027();refreshEdges();refreshDayEffects();
- if(!enabled()){lastCelebKey=null;return}
+ if(!enabled()){lastCelebKey=null;pendingCeleb=null;return}
  var now=new Date(),ev=detect(now);
  lastCelebKey=celebKey(now,ev);
  if(booted&&!fromToggle)return;
  booted=true;
  if(!ev)return;
- if(ev.ambientOnly){startAmbient(ev);
-  if(ev.id==='friday'){if(loadCount(ev,now)===1&&!animOff())showBanner(ev,4500)}
-  else showBanner(ev,4500);return}
- var n=loadCount(ev,now);
- play(ev,n<=3);
+ if(viewingTool()){deferCeleb(ev,now);return}
+ pendingCeleb=null;presentCeleb(ev,now);
 }
 /* v3.5.0.5: eve (5 PM) and midnight transitions fire without a
    refresh — exact boundary timer plus the 20s interval backup. */
@@ -3226,14 +3295,13 @@ function recheckCelebration(){
  if(Date.now()<edgeTestUntil||Date.now()<effectTestUntil)return;
  if(!enabled()||lastCelebKey===null)return;
  var now=new Date(),ev=detect(now),key=celebKey(now,ev);
- if(key===lastCelebKey)return;
+ if(key===lastCelebKey){firePending();return}
  lastCelebKey=key;booted=true;
  stopAmbient();hideBanner();refreshEdges();refreshDayEffects();
+ pendingCeleb=null;
  if(!ev)return;
- if(ev.ambientOnly){startAmbient(ev);
-  if(ev.id==='friday'){if(loadCount(ev,now)===1&&!animOff())showBanner(ev,4500)}
-  else showBanner(ev,4500);return}
- play(ev,loadCount(ev,now)<=3);
+ if(viewingTool()){deferCeleb(ev,now);return}
+ presentCeleb(ev,now);
 }
 function scheduleCelebBoundary(){
  var now=new Date(),cands=[
@@ -3257,8 +3325,11 @@ function hashAction(){
 }
 renderRamadan(true);refreshDayEffects();paintTestBtn();scheduleCelebBoundary();
 if(!hashAction())setTimeout(boot,650);
-setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration()},20000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration()}});
+setInterval(function(){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration();firePending()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){check2027();renderRamadan();refreshEdges();refreshDayEffects();recheckCelebration();firePending()}});
+addEventListener('hashchange',function(){setTimeout(firePending,60)});
+try{new MutationObserver(function(){firePending()})
+ .observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
 
 window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:testCelebration,
  toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
@@ -3304,13 +3375,21 @@ function eligible(now){
   &&!document.body.classList.contains('viewing');
 }
 function maybeShow(){
- var now=new Date();
- if(!eligible(now)||shownFor===dateKey(now))return;
+ var now=new Date(),today=dateKey(now);
+ /* v3.5.2.3: a popup left showing on Friday must not still be
+    there on Saturday, nor after being settled in another tab */
+ if(shownFor&&shownFor!==today){shownFor=null;tries=0;hide()}
+ if(now.getDay()!==5||!quranShown()
+    ||lsGet('aio-quran-kahf-dismissed')===today){
+  if(banner.classList.contains('on'))hide();
+  return;
+ }
+ if(!eligible(now)||shownFor===today)return; /* in a tool: wait */
  var celeb=document.getElementById('aioCelebBanner');
- if(celeb&&celeb.classList.contains('on')&&tries<40){
+ if(celeb&&celeb.classList.contains('on')&&tries<120){
   tries++;setTimeout(maybeShow,500);return; /* celebration card first */
  }
- shownFor=dateKey(now);
+ shownFor=today;tries=0;
  requestAnimationFrame(function(){banner.classList.add('on')});
 }
 function hide(){banner.classList.remove('on')}
@@ -3339,6 +3418,8 @@ setInterval(maybeShow,20000); /* rolls in at Friday midnight if left open */
 document.addEventListener('visibilitychange',function(){
  if(!document.hidden)maybeShow()});
 addEventListener('hashchange',function(){setTimeout(maybeShow,400)});
+addEventListener('storage',function(e){
+ if(e.key==='aio-quran-kahf-dismissed')maybeShow()});
 window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  state:function(){return{shownFor:shownFor,
   on:banner.classList.contains('on')}}};
@@ -3349,7 +3430,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=3b5f86cf8e00");
+    var r=await fetch(n+"?v=ee2146923a70");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
