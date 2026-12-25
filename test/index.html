@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.5.0';
+window.AIO_VERSION='3.6.5.2';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -707,6 +707,18 @@ html[data-home-align="left"] h1,html[data-home-align="right"] h1{font-size:18px;
 html[data-home-align="left"] h1{text-align:left}
 html[data-home-align="right"] h1{text-align:right}
 html[data-home-align="left"] #stickyNotes{top:210px}
+/* v3.6.5.1 easter egg: flicked to the right, the whole clock set
+   turns Arabic RTL (dir=rtl on .home-head only; tiles, Settings,
+   capsule untouched). Arabic script must not be letter-spaced or
+   uppercased — that disconnects the letters. In RTL, flex-start
+   is the right edge, so rows pack flush right with flex-start. */
+html[data-home-align="right"] .home-head{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+html[data-home-align="right"] .greet{letter-spacing:0;text-transform:none;font-size:12px}
+html[data-home-align="right"] .time{letter-spacing:0}
+html[data-home-align="right"] h1{letter-spacing:0}
+html[data-home-align="right"] .greet-row{justify-content:flex-start}
+html[data-home-align="right"] .maghrib{justify-content:flex-start}
+#aio2027{direction:ltr}
 @media(prefers-reduced-motion:reduce){main,.home-head,.clock,.time,.greet,.dates,h1{transition:none}}
 html.aio-no-anim main,html.aio-no-anim .home-head{transition:none}
 </style>
@@ -1090,6 +1102,51 @@ select option:disabled{color:var(--mut,#888)}
  .set-in.wide{width:min(200px,60vw)}
  #setPanel{border-radius:22px}
 }
+
+/* v3.6.5.2 Settings row layout fix: the sidebar block sat before
+   the base panel rules on home, so the panel stayed 560px and the
+   rail squeezed labels into one-word lines. Reassert panel/pane
+   geometry last, give labels a real flex basis, let wide controls
+   shrink or wrap below the label instead of crushing it. */
+#setPanel{width:min(800px,100%);height:min(88dvh,780px);max-height:min(88dvh,780px)}
+#setPanel .set-body{flex:1;min-height:0;overflow:hidden;padding:0;display:flex}
+#setPanel .aio-sb-rail{width:208px}
+#setPanel .aio-sb-rail button{gap:9px;padding:11px 10px;font-size:13.5px}
+#setPanel .aio-sb-rail button .aio-sb-lab{flex:1;min-width:0;line-height:1.25;
+ text-wrap:balance;overflow-wrap:break-word}
+#setPanel .aio-sb-pane{padding:16px 26px 22px}
+#setPanel .aio-sb-page .set-row{flex-wrap:wrap;row-gap:8px}
+#setPanel .set-lab{flex:1 1 190px;min-width:min(190px,100%)}
+#setPanel .set-lab small{line-height:1.45;max-width:44ch}
+#setPanel .set-ctl{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;
+ flex-wrap:wrap;justify-content:flex-end;row-gap:8px}
+#setPanel .set-in,#setPanel .set-sel{min-width:0;max-width:100%}
+#setPanel .set-in.wide{width:240px;max-width:100%}
+#setPanel .set-sel{max-width:min(240px,100%)}
+#setPanel .set-in.num{width:110px;max-width:100%}
+#setPanel .set-in[type="time"]{flex:none}
+#setPanel .set-seg{flex:none;max-width:100%}
+#setPanel .set-seg button{padding:6px 10px}
+#setPanel .set-btn{max-width:100%;white-space:normal;text-align:center;line-height:1.3}
+#setPanel .set-range{flex:1 1 120px;min-width:90px;width:170px;max-width:100%}
+#setPanel .set-emoji-row{max-width:100%}
+#setPanel .set-user-head{flex-wrap:wrap;row-gap:10px}
+#setPanel .set-user-head .who{flex:1 1 170px;min-width:min(170px,100%)}
+#setPanel .set-user-head .who b{white-space:normal;overflow:visible;text-overflow:clip;
+ overflow-wrap:break-word;line-height:1.3}
+#setPanel .set-user-head .who small{line-height:1.45;max-width:36ch}
+#setPanel .set-user-head .set-ctl{margin-left:auto}
+@media(max-width:640px){
+ #setPanel .aio-sb-rail{width:66px;padding:12px 8px 16px;align-items:center}
+ #setPanel .aio-sb-rail button{justify-content:center;padding:12px 0}
+ #setPanel .aio-sb-pane{padding:14px 16px 20px}
+ #setPanel .set-lab{flex-basis:160px;min-width:min(160px,100%)}
+ #setPanel .set-in.wide{width:min(240px,72vw)}
+}
+@media(max-width:400px){
+ #setPanel .set-lab{flex-basis:140px;min-width:min(140px,100%)}
+ #setPanel .aio-sb-pane{padding:12px 12px 18px}
+}
 </style>
 <style id="aio-celebration-style">
 /* v3.5.0.0 celebrations: special-day confetti, greeting, 2027 UI.
@@ -1418,21 +1475,31 @@ html.aio-2027 #aio2027Exit{display:block}
   $('theme') && ($('theme').onclick=function(){smooth(function(){th=th==='dark'?'light':'dark';setTheme(th);try{localStorage.setItem('aio-theme',th)}catch(e){}})});
   function tick(){
     var n=new Date(),h=n.getHours();
-    var greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+    /* v3.6.5.1 easter egg: top-right clock set is Arabic RTL;
+       centre/top-left stay English LTR exactly as before */
+    var ar=document.documentElement.getAttribute('data-home-align')==='right';
+    var greet=ar?(h<12?'\u0635\u0628\u0627\u062D \u0627\u0644\u062E\u064A\u0631':'\u0645\u0633\u0627\u0621 \u0627\u0644\u062E\u064A\u0631')
+      :(h<12?'Good morning':h<18?'Good afternoon':'Good evening');
     try{var uu=window.AIO_SETTINGS?AIO_SETTINGS.get('user'):null;
      if(uu&&uu.useNameInGreeting&&uu.name&&String(uu.name).trim())
-      greet+=', '+String(uu.name).trim().split(/\s+/)[0]}catch(e){}
+      /* name kept exactly as typed, bidi-isolated in Arabic mode */
+      greet+=(ar?'\u060C \u2068':', ')+String(uu.name).trim().split(/\s+/)[0]+(ar?'\u2069':'')}catch(e){}
     $('greet').textContent=greet;
     var c24=window.AIO_SETTINGS&&AIO_SETTINGS.get('clock24');
     /* v3.5.0.3 Arabic Language Day: numbers in Arabic-Indic
-       numerals (lining, legible) while the day/test is active */
-    var arNum=document.documentElement.hasAttribute('data-arabic-numerals');
+       numerals (lining, legible) while the day/test is active;
+       the right-corner Arabic set always uses them */
+    var arNum=ar||document.documentElement.hasAttribute('data-arabic-numerals');
     var num=function(t){return arNum?String(t).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]}):String(t)};
     $('hm').textContent=num(String(c24?h:(h%12||12)).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'));
-    $('sec').textContent=num(' '+String(n.getSeconds()).padStart(2,'0'))+(c24?'':' '+(h<12?'AM':'PM'));
+    $('sec').textContent=num(' '+String(n.getSeconds()).padStart(2,'0'))+(c24?'':' '+(ar?(h<12?'\u0635':'\u0645'):(h<12?'AM':'PM')));
     $('hijri').style.display=(window.AIO_SETTINGS&&!AIO_SETTINGS.get('hijri'))?'none':'';
-    $('date').textContent=num(n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
-    try{$('hijri').textContent=num(new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n))}catch(e){}
+    $('date').textContent=ar
+      ?new Intl.DateTimeFormat('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric',numberingSystem:'arab'}).format(n)
+      :num(n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    try{$('hijri').textContent=ar
+      ?new Intl.DateTimeFormat('ar-u-ca-islamic',{day:'numeric',month:'long',year:'numeric',numberingSystem:'arab'}).format(n)
+      :num(new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n))}catch(e){}
   }
 
   /* v3.6.4.1 home alignment drag/flick */
@@ -1441,8 +1508,15 @@ html.aio-2027 #aio2027Exit{display:block}
     return ALIGN.indexOf(v)>=0?v:'center'}
   function applyHomeAlign(){
     var v=curAlign();root.setAttribute('data-home-align',v);
+    /* v3.6.5.1: right = Arabic RTL clock set (head only) */
+    var head=$('homeHead'),ar=v==='right';
+    if(head){if(ar){head.setAttribute('dir','rtl');head.setAttribute('lang','ar')}
+      else{head.removeAttribute('dir');head.removeAttribute('lang')}
+      var h1=head.querySelector('h1');
+      if(h1)h1.textContent=ar?'\u0627\u0644\u0643\u0644 \u0641\u064A \u0648\u0627\u062D\u062F':'All in One'}
     var c=$('homeClock');if(c){c.setAttribute('aria-valuenow',ALIGN.indexOf(v));
-      c.setAttribute('aria-valuetext',v==='center'?'Centre':('Top '+v))}}
+      c.setAttribute('aria-valuetext',v==='center'?'Centre':('Top '+v))}
+    tick()}
   window.__aioApplyHomeAlign=applyHomeAlign;applyHomeAlign();
   function setAlign(v){if(ALIGN.indexOf(v)<0)v='center';
     if(window.AIO_SETTINGS)AIO_SETTINGS.set('homeAlign',v);applyHomeAlign()}
@@ -3751,23 +3825,26 @@ function maghribInfo(now){
  if(sim<seven||sim>=day.sunset)return null;
  return{sunset:day.sunset,remainingMs:day.sunset-sim,preview:preview};
 }
+function mgArabic(){return document.documentElement
+ .getAttribute('data-home-align')==='right'}
 function mgNum(t){
- return document.documentElement.hasAttribute('data-arabic-numerals')
+ return (mgArabic()||document.documentElement.hasAttribute('data-arabic-numerals'))
   ?String(t).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})
   :String(t);
 }
 function mgFmtTime(d){
  var c24=freshSetting('clock24'),h=d.getHours();
  var t=String(c24?h:(h%12||12))+':'+String(d.getMinutes()).padStart(2,'0')+
-  (c24?'':' '+(h<12?'AM':'PM'));
+  (c24?'':' '+(mgArabic()?(h<12?'\u0635':'\u0645'):(h<12?'AM':'PM')));
  return mgNum(t);
 }
 function mgFmtLeft(ms){
  var totalMin=Math.ceil(ms/6e4),h=Math.floor(totalMin/60),m=totalMin%60;
  var t;
- if(ms<6e4)t=Math.max(1,Math.ceil(ms/1e3))+'s';
- else if(h>0)t=h+'h '+(m?m+'m':'').trim();
- else t=m+'m';
+ var ar=mgArabic();
+ if(ms<6e4)t=Math.max(1,Math.ceil(ms/1e3))+(ar?' \u062B':'s');
+ else if(h>0)t=h+(ar?' \u0633 ':'h ')+(m?m+(ar?' \u062F':'m'):'').trim();
+ else t=m+(ar?' \u062F':'m');
  return mgNum(t.trim());
 }
 var mgLastHtml=null;
@@ -3779,11 +3856,16 @@ function renderMaghrib(){
    mgEl.classList.remove('on');mgEl.setAttribute('aria-hidden','true')}
   return;
  }
- var html='Maghrib <b>'+mgFmtTime(info.sunset)+'</b> '+
-  '<span class="mg-dot">&middot;</span> '+mgFmtLeft(info.remainingMs)+
-  ' to azan';
+ var html=mgArabic()
+  ?'\u0627\u0644\u0645\u063A\u0631\u0628 <b>'+mgFmtTime(info.sunset)+'</b> '+
+   '<span class="mg-dot">&middot;</span> \u064A\u062A\u0628\u0642\u0649 '+
+   mgFmtLeft(info.remainingMs)+' \u0639\u0644\u0649 \u0627\u0644\u0623\u0630\u0627\u0646'
+  :'Maghrib <b>'+mgFmtTime(info.sunset)+'</b> '+
+   '<span class="mg-dot">&middot;</span> '+mgFmtLeft(info.remainingMs)+
+   ' to azan';
  if(html!==mgLastHtml){mgLastHtml=html;mgText.innerHTML=html}
- mgEl.title='Maghrib (sunset) in Abu Dhabi'+(info.preview?' · test preview':'');
+ mgEl.title=mgArabic()?'\u0627\u0644\u0645\u063A\u0631\u0628 (\u063A\u0631\u0648\u0628 \u0627\u0644\u0634\u0645\u0633) \u0641\u064A \u0623\u0628\u0648\u0638\u0628\u064A'
+  :'Maghrib (sunset) in Abu Dhabi'+(info.preview?' \u00B7 test preview':'');
  mgEl.classList.add('on');mgEl.setAttribute('aria-hidden','false');
 }
 setInterval(renderMaghrib,1000);
@@ -4074,7 +4156,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=840a6a04102f");
+    var r=await fetch(n+"?v=25ae3f9e4e4e");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
