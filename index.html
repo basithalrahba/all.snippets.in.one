@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.5.10';
+window.AIO_VERSION='3.6.5.11';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -1589,7 +1589,7 @@ html.aio-2027 #aio2027Exit{display:block}
      flush — no pause, no second animation, no gap. Scale is
      driven by the same spring progress, so shrink/grow overshoots
      in size too. Reduced-motion / animations off: no motion. */
-  var clockAnim=null;
+  var clockAnim=null,tilesGlide=0;
   function cancelClockMotion(){
     if(clockAnim){try{clockAnim.cancel()}catch(e){}clockAnim=null}}
   window.__aioCancelClockMotion=cancelClockMotion;
@@ -1612,10 +1612,10 @@ html.aio-2027 #aio2027Exit{display:block}
          still springs the way it stepped — starting only ~14px
          out, never a jump */
       var fx=+fallbackVx||0,fy=+fallbackVy||0,fm=Math.hypot(fx,fy);
-      if(fm<1)return false;
+      if(fm<1){head.style.transition='';return false}
       dx=-fx/fm*14;dy=-fy/fm*14;travel=14;
     }
-    if(!motionOK()||!head.animate)return false;
+    if(!motionOK()||!head.animate){head.style.transition='';return false}
     /* damping chosen so the natural overshoot lands ~3-8px:
        overshoot ratio r=amp/travel, zeta=|ln r|/sqrt(pi^2+ln^2 r) */
     var amp=Math.max(3,Math.min(8,travel*.011)),
@@ -1634,12 +1634,22 @@ html.aio-2027 #aio2027Exit{display:block}
     var anim=head.animate(frames,{duration:780,easing:'linear'});
     clockAnim=anim;
     anim.onfinish=function(){if(clockAnim===anim){clockAnim=null;
-      head.style.transformOrigin='';head.style.transition=''}};
+      head.style.transformOrigin='';head.style.transition='';
+      /* sticky notes sit below the settled head, not the moving one */
+      if(document.documentElement.getAttribute('data-home-align')==='left')
+        applyHomeAlign()}};
     anim.oncancel=function(){if(clockAnim===anim)clockAnim=null};
     return true;
   }
   function applyHomeAlign(fromRect){
     var v=curAlign(),head=$('homeHead'),prevAlign=lastAlign;
+    /* v3.6.5.11: CSS transition:none cannot stop a running WAAPI
+       spring — turning animations off (or OS reduced-motion) while
+       the clock is moving must stop it at once, not after 780ms.
+       Only when a spring is running, so a live drag is untouched. */
+    if(!motionOK()&&clockAnim){cancelClockMotion();
+      if(head){head.style.transform='';head.style.transition='';
+        head.style.transformOrigin=''}}
     /* v3.6.5.6 FLIP stretch: capture the set where it visually is
        (incl. mid-drag), apply the new mode, then invert with
        translate+scale and ease to identity — shrink/grow, corner
@@ -1666,7 +1676,9 @@ html.aio-2027 #aio2027Exit{display:block}
     tick();lastAlign=v;
     if(head){if(animate){head.style.transition='none';head.style.transform=''}
       var after=head.getBoundingClientRect();
-      if(v==='left')document.documentElement.style.setProperty(
+      /* resize / unrelated settings mid-spring: after is the moving
+         (transformed) rect — keep the old sticky top until settle */
+      if(v==='left'&&!clockAnim)document.documentElement.style.setProperty(
         '--aio-sticky-top',Math.round(after.bottom+(window.scrollY||0)+14)+'px');
       if(animate&&before&&after.width>0&&after.height>0){
         /* the whole motion — travel, directional overshoot and
@@ -1682,7 +1694,8 @@ html.aio-2027 #aio2027Exit{display:block}
           void tilesEl.offsetWidth;
           tilesEl.style.transition='transform .58s cubic-bezier(.22,1,.36,1)';
           tilesEl.style.transform='';
-          setTimeout(function(){tilesEl.style.transition=''},620)}}}}
+          var tg=++tilesGlide;
+          setTimeout(function(){if(tg===tilesGlide)tilesEl.style.transition=''},620)}}}}
   window.__aioApplyHomeAlign=applyHomeAlign;applyHomeAlign();
   function setAlign(v,fromRect){if(ALIGN.indexOf(v)<0)v='center';
     if(window.AIO_SETTINGS)AIO_SETTINGS.set('homeAlign',v);applyHomeAlign(fromRect)}
@@ -1698,6 +1711,8 @@ html.aio-2027 #aio2027Exit{display:block}
   addEventListener('aio-settings-change',function(){applyHomeAlign()});
   addEventListener('resize',function(){applyHomeAlign()});
   addEventListener('storage',function(e){if(e.key==='aio-settings')setTimeout(applyHomeAlign,0)});
+  try{matchMedia('(prefers-reduced-motion: reduce)')
+    .addEventListener('change',function(){applyHomeAlign()})}catch(e){}
   (function(){
     var clock=$('homeClock'),main=$('homeHead');
     if(!clock||!main)return;
@@ -1716,6 +1731,8 @@ html.aio-2027 #aio2027Exit{display:block}
     });
     clock.addEventListener('pointermove',function(e){
       if(!drag||e.pointerId!==drag.id)return;
+      if(clockAnim&&drag.moved){drag=null;
+        clock.classList.remove('dragging');return}
       var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!drag.moved&&Math.abs(dx)<8)return;
       if(!drag.moved&&Math.abs(dy)>Math.abs(dx)*1.4){drag=null;return}
@@ -1748,6 +1765,7 @@ html.aio-2027 #aio2027Exit{display:block}
       if(!drag||e.pointerId!==drag.id)return;
       var dx=e.clientX-drag.x,moved=drag.moved,pts=drag.pts;drag=null;
       clock.classList.remove('dragging');
+      if(clockAnim&&moved)return; /* external change already moving it */
       if(!moved){/* plain click: a running motion finishes untouched */
         if(!clockAnim){main.style.transition='';main.style.transform='';
           main.style.transformOrigin=''}return}
@@ -1769,7 +1787,8 @@ html.aio-2027 #aio2027Exit{display:block}
     function cancel(e){
       if(!drag||e.pointerId!==drag.id)return;
       var dx=e.clientX-drag.x,fromRect=main.getBoundingClientRect();
-      drag=null;clock.classList.remove('dragging');
+      var wasMoved=drag.moved;drag=null;clock.classList.remove('dragging');
+      if(clockAnim&&wasMoved)return;
       main.style.transition='none';main.style.transform='';
       applyHomeAlign();
       animateClockSet(fromRect,main.getBoundingClientRect(),-dx,0);
@@ -1999,8 +2018,9 @@ html.aio-2027 #aio2027Exit{display:block}
   function todayKey(d){d=d||new Date();
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
       String(d.getDate()).padStart(2,'0')}
-  function closedToday(){
-    try{return localStorage.getItem(CLOSED_KEY)===todayKey()}catch(e){return false}}
+  function closedOn(key){
+    try{return localStorage.getItem(CLOSED_KEY)===key}catch(e){return false}}
+  function closedToday(){return closedOn(todayKey())}
   function hideReveal(){
     revealed=false;
     el.classList.remove('day-reveal');
@@ -2029,7 +2049,12 @@ html.aio-2027 #aio2027Exit{display:block}
     var now=new Date(),mins=now.getHours()*60+now.getMinutes();
     var a=toMin(st.invoiceStart,19*60),b=toMin(st.invoiceEnd,22*60);
     var inWindow=st.invoiceOn!==false&&(a<=b?(mins>=a&&mins<b):(mins>=a||mins<b));
-    var show=!closedToday()&&(TEST_PREVIEW||inWindow);
+    /* v3.6.5.11: a custom window running past midnight (e.g. 19:00-01:00)
+       closed for the day before midnight must stay closed after it —
+       the date key flipping must not resurrect it the same night */
+    var yest=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+    var closed=closedToday()||(a>b&&mins<b&&closedOn(todayKey(yest)));
+    var show=!closed&&(TEST_PREVIEW||inWindow);
     el.classList.toggle('show',show);
     if(show&&!rolled){el.classList.remove('rolled');setOpen(true)} /* unrolls itself, stays open */
     if(!show){hideReveal();setOpen(false);rolled=false;el.classList.remove('rolled')}
@@ -2763,10 +2788,13 @@ html.aio-2027 #aio2027Exit{display:block}
  /* v3.5.2.3: hadith section cache is re-fetchable and can be
     megabytes — keep it out of backups (summaries/bookmarks stay) */
  var CACHE_RE=/^aio-hadith-sec-/;
+ /* v3.6.5.11: aio-channel is this build's stamp (main/test), not user
+    data — a backup must never carry it into another channel, where a
+    tool opened directly would obey the wrong channel's test-key rule */
  function collectKeys(){
   var out=[];
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-   if(k&&KEY_RE.test(k)&&!CACHE_RE.test(k))out.push(k)}}catch(e){}
+   if(k&&k!=='aio-channel'&&KEY_RE.test(k)&&!CACHE_RE.test(k))out.push(k)}}catch(e){}
   return out.sort();
  }
  $('setBackup').addEventListener('click',function(){
@@ -2796,7 +2824,7 @@ html.aio-2027 #aio2027Exit{display:block}
       typeof payload.data!=='object'){
     toast('That file is not an All in One backup');return}
    var keys=Object.keys(payload.data).filter(function(k){
-    return KEY_RE.test(k)&&!CACHE_RE.test(k)});
+    return k!=='aio-channel'&&KEY_RE.test(k)&&!CACHE_RE.test(k)});
    confirmBox('Restore backup?',
     'This replaces this browser\u2019s saved All in One data ('+keys.length+
     ' items from '+(payload.exportedAt?String(payload.exportedAt).slice(0,10):'the backup')+
@@ -3715,7 +3743,7 @@ function showBanner(ev,ms){
  /* v3.6.5.5: queue is two-way — a banner raised while the Kahf
     card is up (Celebrations toggled back on, test cycle) waits
     for it instead of landing on top of it */
- if(kahfOn()){pendingBanner={ev:ev,ms:ms};return}
+ if(kahfOn()){pendingBanner={ev:ev,ms:ms,day:dateKey(new Date())};return}
  banner.querySelector('.cb-ico').textContent=ev.icon||'\u2726';
  var bt=banner.querySelector('.cb-title');bt.textContent=ev.title;
  if(ev.arabicNumerals)bt.setAttribute('dir','rtl');else bt.removeAttribute('dir');
@@ -3728,8 +3756,13 @@ function showBanner(ev,ms){
 }
 function hideBanner(){banner.classList.remove('on');clearTimeout(bannerTimer);pendingBanner=null}
 addEventListener('aio-kahf-hidden',function(){
- if(pendingBanner&&!kahfOn()){var p=pendingBanner;pendingBanner=null;
-  showBanner(p.ev,p.ms)}});
+ /* v3.6.5.11: a banner queued behind the Kahf card must not fire
+    stale — not after midnight (Christmas on Boxing Day), and not
+    unseen behind an open tool; firePending retries it back home */
+ if(!pendingBanner||kahfOn())return;
+ if(pendingBanner.day!==dateKey(new Date())){pendingBanner=null;return}
+ if(document.body.classList.contains('viewing'))return;
+ var p=pendingBanner;pendingBanner=null;showBanner(p.ev,p.ms)});
 banner.addEventListener('click',hideBanner);
 
 /* ---------- particles ---------- */
@@ -4350,6 +4383,9 @@ function deferCeleb(ev,now){
  pendingCeleb={key:celebKey(now,ev),ev:ev};applyEdges(ev);
 }
 function firePending(){
+ if(pendingBanner&&!viewingTool()&&!kahfOn()&&enabled()){
+  if(pendingBanner.day!==dateKey(new Date()))pendingBanner=null;
+  else{var pb=pendingBanner;pendingBanner=null;showBanner(pb.ev,pb.ms)}}
  if(!pendingCeleb||viewingTool()||!enabled())return;
  var now=new Date(),ev=detect(now);
  if(celebKey(now,ev)!==pendingCeleb.key){pendingCeleb=null;return}
@@ -4514,7 +4550,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=f01244fb7fdc");
+    var r=await fetch(n+"?v=98bd5219d382");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
