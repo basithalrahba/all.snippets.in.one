@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.4.4';
+window.AIO_VERSION='3.6.5.0';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -222,8 +222,9 @@ html.aio-2027 .maghrib{color:#cbd5e1}html.aio-2027 .maghrib b{color:#fff}
 html.aio-no-anim .maghrib{transition:none}
 @media(prefers-reduced-motion:reduce){.maghrib{transition:none}}
 @media print{.maghrib{display:none!important}}
-h1{font-size:clamp(22px,5vw,30px);font-weight:600;letter-spacing:-.02em;margin:0 0 6px;text-align:center}
-.sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 22px}
+h1{font-size:clamp(22px,5vw,30px);font-weight:600;letter-spacing:-.02em;margin:0 0 18px;text-align:center}
+/* v3.6.4.5 subtitle below the cards, centred under the centred grid in every clock mode */
+.sub{text-align:center;color:var(--mut);font-size:13px;margin:18px 0 0}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 @media(max-width:1020px){.tiles{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
@@ -682,7 +683,7 @@ main{transition:padding .45s cubic-bezier(.4,0,.2,1)}
 .clock{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:margin .45s cubic-bezier(.4,0,.2,1)}
 .clock.dragging{cursor:grabbing}
 .clock:focus-visible{outline:2px solid var(--tx);outline-offset:6px;border-radius:18px}
-.time,.greet,.dates,.maghrib,h1,.sub{transition:font-size .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}
+.time,.greet,.dates,.maghrib,h1{transition:font-size .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}
 html[data-home-align="left"] main,html[data-home-align="right"] main{padding-top:64px}
 html[data-home-align="left"] .home-head{margin-left:0;margin-right:auto;text-align:left}
 html[data-home-align="right"] .home-head{margin-left:auto;margin-right:0;text-align:right}
@@ -702,12 +703,11 @@ html[data-home-align="left"] #homeAvatar,html[data-home-align="right"] #homeAvat
 html[data-home-align="left"] .dates,html[data-home-align="right"] .dates{font-size:11.5px}
 html[data-home-align="left"] .maghrib{justify-content:flex-start;font-size:11.5px}
 html[data-home-align="right"] .maghrib{justify-content:flex-end;font-size:11.5px}
-html[data-home-align="left"] h1,html[data-home-align="right"] h1{font-size:18px;margin-bottom:2px}
-html[data-home-align="left"] h1,html[data-home-align="left"] .sub{text-align:left}
-html[data-home-align="right"] h1,html[data-home-align="right"] .sub{text-align:right}
-html[data-home-align="left"] .sub,html[data-home-align="right"] .sub{font-size:11.5px;margin-bottom:14px}
+html[data-home-align="left"] h1,html[data-home-align="right"] h1{font-size:18px;margin-bottom:14px}
+html[data-home-align="left"] h1{text-align:left}
+html[data-home-align="right"] h1{text-align:right}
 html[data-home-align="left"] #stickyNotes{top:210px}
-@media(prefers-reduced-motion:reduce){main,.home-head,.clock,.time,.greet,.dates,h1,.sub{transition:none}}
+@media(prefers-reduced-motion:reduce){main,.home-head,.clock,.time,.greet,.dates,h1{transition:none}}
 html.aio-no-anim main,html.aio-no-anim .home-head{transition:none}
 </style>
 <style id="aio-settings-style">
@@ -921,44 +921,62 @@ transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,c
 :root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-solid) calc(var(--paper-mix-d,32)*1%),#6e5c1d)}
 .tile.tile-hidden{display:none!important}
 
-/* v3.6.1.0 settings hierarchy: Basics -> subsections -> sub-subsections,
-   plain labels for non-tech-savvy users; Advanced collapsed by default */
-.aio-hier-intro{font-size:13px;color:var(--mut);line-height:1.55;margin:2px 2px 10px}
-.aio-hier-search{width:100%;font:inherit;font-size:14px;color:var(--tx);background:var(--card1);
- border:1px solid var(--edge);border-radius:14px;padding:11px 14px;outline:none;margin:0 0 12px;
+/* v3.6.5.0 Settings Style B — Sidebar (Scherzo's pick): categories
+   in a left rail, one page at a time on the right, nothing nested.
+   Same rows/ids/handlers moved into pages; plain labels kept. */
+#setPanel{width:min(780px,100%);height:min(88dvh,780px)}
+.set-body{flex:1;min-height:0;overflow:hidden;padding:0;display:flex}
+.aio-sb{flex:1;min-height:0;display:flex;width:100%}
+.aio-sb-rail{flex:none;width:196px;border-right:1px solid var(--edge);
+ padding:14px 12px 18px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;
+ scrollbar-width:thin;overscroll-behavior:contain}
+.aio-sb-cap{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--mut);
+ font-weight:700;padding:12px 12px 7px}
+.aio-sb-cap:first-child{padding-top:2px}
+.aio-sb-rail button{display:flex;align-items:center;gap:11px;border:0;background:transparent;
+ color:var(--mut);font:inherit;font-size:14px;font-weight:550;text-align:left;
+ padding:11px 12px;border-radius:13px;cursor:pointer;width:100%;box-sizing:border-box;
+ transition:background .25s,color .25s;font-variant-numeric:lining-nums}
+.aio-sb-rail button:hover{color:var(--tx)}
+.aio-sb-rail button.on{background:var(--hover-bg);color:var(--hover-fg)}
+.aio-sb-rail button svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;
+ stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.aio-sb-rail button .aio-sb-n{margin-left:auto;flex:none;min-width:20px;height:20px;
+ padding:0 6px;border-radius:999px;display:none;place-items:center;font-size:11px;
+ font-weight:700;background:var(--hover-bg);color:var(--hover-fg);
+ font-variant-numeric:lining-nums tabular-nums}
+.aio-sb-rail button.on .aio-sb-n{background:var(--hover-fg);color:var(--hover-bg)}
+.aio-sb-rail button.has-hit .aio-sb-n{display:grid}
+.aio-sb-pane{flex:1;min-width:0;overflow-y:auto;padding:16px 24px 22px;
+ scrollbar-width:thin;overscroll-behavior:contain}
+.aio-sb-search{width:100%;font:inherit;font-size:14px;color:var(--tx);background:var(--card1);
+ border:1px solid var(--edge);border-radius:14px;padding:12px 15px;outline:none;margin:0 0 8px;
  font-variant-numeric:lining-nums;transition:border-color .25s,box-shadow .25s;box-sizing:border-box}
-.aio-hier-search:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
-.aio-hier-search::placeholder{color:var(--mut);opacity:.8}
-.aio-hier-none{font-size:13.5px;color:var(--mut);text-align:center;padding:18px 8px}
-.aio-hier{margin:0 0 12px}
-.aio-hier-head{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;
- color:var(--tx);cursor:pointer;text-align:left;font:inherit;padding:10px 4px;box-sizing:border-box}
-.aio-hier-head .t{flex:1;min-width:0}
-.aio-hier-head .t b{display:block;font-weight:600;line-height:1.3}
-.aio-hier-head .t small{display:block;color:var(--mut);font-size:12px;font-weight:400;
- line-height:1.45;margin-top:1px}
-.aio-hier-chev{margin-left:auto;width:9px;height:9px;flex:none;
- border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
- transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
-.aio-hier.open>.aio-hier-head .aio-hier-chev,
-.aio-hier.force>.aio-hier-head .aio-hier-chev{transform:rotate(45deg)}
-.aio-hier-body{display:grid;grid-template-rows:0fr;opacity:0;
- transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-.aio-hier.open>.aio-hier-body,.aio-hier.force>.aio-hier-body{grid-template-rows:1fr;opacity:1}
-.aio-hier-inner{overflow:hidden;min-height:0}
-.aio-hier-main{border:1px solid var(--edge);border-radius:20px;padding:6px 14px 8px;
- background:linear-gradient(160deg,var(--card1),var(--card2))}
-.aio-hier-main>.aio-hier-head .t b{font-size:16.5px}
-.aio-hier-sub{margin:2px 0 2px 2px;padding-left:14px;border-left:2px solid var(--edge)}
-.aio-hier-sub>.aio-hier-head{padding:8px 2px}
-.aio-hier-sub>.aio-hier-head .t b{font-size:14.5px}
-.aio-hier-sub2{margin:2px 0 2px 2px;padding-left:14px;border-left:2px solid var(--edge)}
-.aio-hier-sub2>.aio-hier-head{padding:7px 2px}
-.aio-hier-sub2>.aio-hier-head .t b{font-size:13px;color:var(--mut);letter-spacing:.04em}
-.aio-hier-inner>*:first-child{border-top:none!important}
-.aio-hier-hide{display:none!important}
-@media(max-width:560px){.aio-hier-main{padding:4px 10px 6px;border-radius:18px}
- .aio-hier-sub,.aio-hier-sub2{padding-left:10px}}
+.aio-sb-search:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
+.aio-sb-search::placeholder{color:var(--mut);opacity:.8}
+.aio-sb-none{font-size:13.5px;color:var(--mut);text-align:center;padding:20px 8px}
+.aio-sb-page{display:none}
+.aio-sb-page.on{display:block;animation:aioSbIn .3s ease}
+@keyframes aioSbIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.aio-sb-page>h3{margin:12px 0 2px;font-size:19px;font-weight:650;letter-spacing:-.01em;
+ text-transform:none;color:var(--tx)}
+.aio-sb-pd{color:var(--mut);font-size:12.5px;line-height:1.5;margin:0 0 10px}
+.aio-sb-sub{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);
+ font-weight:700;margin:24px 0 2px}
+.aio-sb-sub:first-of-type{margin-top:14px}
+.aio-sb-page .set-row{padding:15px 6px;margin:0 -6px;border-radius:12px;
+ transition:background .3s,box-shadow .3s}
+.aio-sb-hit{background:color-mix(in srgb,var(--tx) 9%,transparent);
+ box-shadow:inset 3px 0 0 var(--tx)}
+.aio-sb-hide{display:none!important}
+@media(max-width:640px){
+ .aio-sb-rail{width:66px;padding:12px 8px 16px;align-items:center}
+ .aio-sb-cap{display:none}
+ .aio-sb-rail button{justify-content:center;padding:12px 0;position:relative}
+ .aio-sb-rail button .aio-sb-lab{display:none}
+ .aio-sb-rail button .aio-sb-n{position:absolute;top:2px;right:2px;margin:0;min-width:17px;height:17px;font-size:10px}
+ .aio-sb-pane{padding:14px 16px 20px}
+}
 
 #setOverlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;
  background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -1320,7 +1338,6 @@ html.aio-2027 #aio2027Exit{display:block}
     <div class="maghrib" id="maghribLine" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 14.2A8.8 8.8 0 1 1 9.8 3.4a7.2 7.2 0 1 0 10.8 10.8z"/></svg><span id="maghribText"></span></div>
   </div>
   <h1>All in One</h1>
-  <p class="sub">Your tools, one place. Press 1–8 to open.</p>
   </div>
   <nav class="tiles">
     <a class="tile" style="--i:0" href="#daman-filler" data-tool="daman-filler">
@@ -1363,6 +1380,7 @@ html.aio-2027 #aio2027Exit{display:block}
       <span class="bot"><span class="tl">WiFi QR<small>Share network</small></span><span class="arr">→</span></span>
     </a>
   </nav>
+  <p class="sub">Your tools, one place. Press 1–8 to open.</p>
 
   <section class="expiry-home" id="expiryHome" hidden>
     <div class="eh-head"><h2>Expiring soon <span class="eh-count" id="expiryCount"></span></h2>
@@ -2367,12 +2385,7 @@ html.aio-2027 #aio2027Exit{display:block}
  var homeAv=$('homeAvatar');
  if(homeAv)homeAv.addEventListener('click',function(){
   open();
-  var sec=document.querySelector('[data-hier-key="b-you"]');
-  if(sec&&!sec.classList.contains('open')){
-   var h=sec.querySelector('.aio-hier-head');if(h)h.click()}
-  var basics=document.querySelector('[data-hier-key="basics"]');
-  if(basics&&!basics.classList.contains('open')){
-   var bh=basics.querySelector('.aio-hier-head');if(bh)bh.click()}});
+  if(window.__aioSetGo)window.__aioSetGo('you',true)});
  paintUser();
  addEventListener('aio-settings-change',function(e){
   if(!e.detail||!e.detail.key||e.detail.key==='user')paintUser()});
@@ -2685,13 +2698,14 @@ html.aio-2027 #aio2027Exit{display:block}
 </script>
 
 <script>
-/* v3.6.1.0 settings hierarchy (identical home + tools): everyday
-   choices under Basics, everything else under Advanced settings,
-   Main -> Subsection -> Sub-subsection accordions + search.
-   Rows are moved, never rebuilt: ids, handlers, storage unchanged. */
+/* v3.6.5.0 Settings Style B — Sidebar (identical home + tools):
+   categories in a left rail, one page at a time, no nesting.
+   Basics (Appearance / You / Home screen) + Advanced categories.
+   Rows are moved, never rebuilt: ids, handlers, storage unchanged.
+   Search jumps to the matching category and highlights the row. */
 (function(){
  var P='set',ROW='set-row',body=document.querySelector('.set-body');
- if(!body||body.dataset.hier)return;body.dataset.hier='1';
+ if(!body||body.dataset.sb)return;body.dataset.sb='1';
  function $(id){return document.getElementById(id)}
  function rowOf(suffix){
   var el=$(P+suffix);if(!el)return null;
@@ -2703,7 +2717,7 @@ html.aio-2027 #aio2027Exit{display:block}
    var t=$(P+'Tiles');if(!t)return null;
    var wrap=t.parentNode&&t.parentNode.id==='setTilesWrap'?t.parentNode:t;
    var head=wrap.previousElementSibling;
-   var frag=document.createElement('div');frag.className='aio-hier-item';
+   var frag=document.createElement('div');frag.className='aio-sb-item';
    if(head)head.parentNode.insertBefore(frag,head);
    if(head)frag.appendChild(head);frag.appendChild(wrap);return frag}
   if(kind==='@backupNote'){
@@ -2711,7 +2725,7 @@ html.aio-2027 #aio2027Exit{display:block}
     if(/backup file contains/i.test(notes[i].textContent))return notes[i];
    return null}
   if(kind==='@reset'){
-   var frag2=document.createElement('div');frag2.className='aio-hier-item';
+   var frag2=document.createElement('div');frag2.className='aio-sb-item';
    var head=$(P+'ResetHead')||rowOf('ResetToggle');
    var wrap2=$(P+'ResetWrap');
    if(head)head.parentNode.insertBefore(frag2,head);
@@ -2748,7 +2762,7 @@ html.aio-2027 #aio2027Exit{display:block}
   PdfNaming:['PDF file names','Optional pattern · {name} {tool} {page} {n} {date} · empty = sensible names'],
   PdfZip:['ZIP by default for multiple files','Off = separate single files · one file is always a single download'],
   Backup:['Save a backup','Expiry list, notes, memo number, settings & theme — one file'],
-  RestoreBtn:['Restore from backup','Replaces this browser\u2019s saved data']};
+  RestoreBtn:['Restore from backup','Replaces this browser’s saved data']};
  Object.keys(LABELS).forEach(function(suffix){
   var row=rowOf(suffix);if(!row)return;
   var lab=row.querySelector('.set-lab');if(!lab)return;
@@ -2756,71 +2770,92 @@ html.aio-2027 #aio2027Exit{display:block}
   lab.textContent=LABELS[suffix][0];
   if(!small)small=document.createElement('small');
   small.textContent=LABELS[suffix][1];lab.appendChild(small)});
- var GROUPS=[
-  ['basics','main','Basics','Everyday choices — start here',true,[
-   ['b-appearance','sub','Appearance','How All in One looks',true,
-    ['Theme','UiStyle','Palette','Celebrations']],
-   ['b-you','sub','You','Your name, photo and greeting',true,
-    ['@userHead','UserName','UserAvatarStyle','UserEmojiRow','UserGreet','UserShowAvatar']],
-   ['b-home','sub','Home screen','The first screen you see',true,
-    ['HomeAlign','InvOn','ShowQuran']]]],
-  ['advanced','main','Advanced settings','Only if you need it — nothing here is required',false,[
-   ['a-appearance','sub','Appearance, more','Movement, clock and colours',false,
-    ['Anim','Tilt','Clock','Hijri','QrTheme','CelebTest']],
-   ['a-home','sub','Home screen, more','Reminder, expiry list, notes and tiles',false,[
-    ['a-invoice','sub2','Invoice reminder','',true,['InvStart','InvMsg']],
-    ['a-expiry','sub2','Expiring-soon list','',true,['PreviewDays','PreviewStart']],
-    ['a-sticky','sub2','Sticky notes','',true,['Paper','StickyOpen','StickyHistBtn','@hist']],
-    ['a-tiles','sub2','Tiles','Reorder or hide · WiFi QR always last',true,['@tiles']]]],
-   ['a-tools','sub','Tools','Settings for individual tools',false,[
-    ['a-tenancy','sub2','Tenancy Contract','',true,['Printer','PrinterAsk']],
-    ['a-memo','sub2','Cash Memo','',true,['MemoFont','MemoNext']],
-    ['a-wifi','sub2','Guest WiFi','',true,['WifiSsid','WifiPass']],
-    ['a-pdf','sub2','PDF Tools','',true,['PdfNaming','PdfZip']]]],
-   ['a-data','sub','Your data','Backup, restore and reset',false,[
-    ['a-backup','sub2','Backup & restore','',true,['Backup','RestoreBtn','@backupNote']],
-    ['a-reset','sub2','Reset','Clear or reset individual things',true,['@reset']]]]]]];
- var state={};
- try{state=JSON.parse(localStorage.getItem('aio-set-open')||'{}')||{}}catch(e){}
- function saveState(){try{localStorage.setItem('aio-set-open',JSON.stringify(state))}catch(e){}}
- var intro=document.createElement('p');intro.className='aio-hier-intro';
- intro.textContent='Basics covers the everyday choices. Advanced settings is there only when you need it — you can ignore it safely.';
+ var ICONS={
+  appearance:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg>',
+  you:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.4-3.4 4-5 7-5s5.6 1.6 7 5"/></svg>',
+  home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+  tools:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6l-3 3 1.4 2.8 3.1-.8a4 4 0 0 1-5.3 4.3L7 21.5a2.1 2.1 0 0 1-3-3l9.3-9.3a4 4 0 0 1 1.2-2.7z"/></svg>',
+  data:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13"/><path d="M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></svg>'};
+ /* [key, cap, title, desc, icon, items] — item = suffix, @special,
+    or ['#','Subheading'] flat subheading inside the page */
+ var PAGES=[
+  ['appearance','Basics','Appearance','How All in One looks','appearance',
+   ['Theme','UiStyle','Palette','Celebrations']],
+  ['you','Basics','You','Your name, photo and greeting','you',
+   ['@userHead','UserName','UserAvatarStyle','UserEmojiRow','UserGreet','UserShowAvatar']],
+  ['home','Basics','Home screen','The first screen you see','home',
+   ['HomeAlign','InvOn','ShowQuran']],
+  ['appearance-more','Advanced','Appearance, more','Movement, clock and colours — only if you need it','spark',
+   ['Anim','Tilt','Clock','Hijri','QrTheme','CelebTest']],
+  ['home-more','Advanced','Home screen, more','Reminder, expiry list, notes and tiles','grid',
+   [['#','Invoice reminder'],'InvStart','InvMsg',
+    ['#','Expiring-soon list'],'PreviewDays','PreviewStart',
+    ['#','Sticky notes'],'Paper','StickyOpen','StickyHistBtn','HistBtn','@hist',
+    ['#','Tiles · reorder or hide, WiFi QR always last'],'@tiles']],
+  ['tools','Advanced','Tools','Settings for individual tools','tools',
+   [['#','Tenancy Contract'],'Printer','PrinterAsk',
+    ['#','Cash Memo'],'MemoFont','MemoNext',
+    ['#','Guest WiFi'],'WifiSsid','WifiPass',
+    ['#','PDF Tools'],'PdfNaming','PdfZip']],
+  ['data','Advanced','Your data','Backup, restore and reset','data',
+   [['#','Backup & restore'],'Backup','RestoreBtn','@backupNote',
+    ['#','Reset · clear or reset individual things'],'@reset']]];
+ var wrap=document.createElement('div');wrap.className='aio-sb';
+ var rail=document.createElement('nav');rail.className='aio-sb-rail';
+ rail.setAttribute('aria-label','Settings categories');
+ var pane=document.createElement('div');pane.className='aio-sb-pane';
  var search=document.createElement('input');search.type='search';
- search.className='aio-hier-search';search.placeholder='Search settings…';
+ search.className='aio-sb-search';search.placeholder='Search settings…';
  search.setAttribute('aria-label','Search settings');
- body.insertBefore(search,body.firstChild);
- body.insertBefore(intro,body.firstChild);
- var none=document.createElement('p');none.className='aio-hier-none aio-hier-hide';
+ pane.appendChild(search);
+ var none=document.createElement('p');none.className='aio-sb-none aio-sb-hide';
  none.textContent='No setting matches that search.';
- function build(def){
-  var key=def[0],level=def[1],title=def[2],desc=def[3],defOpen=def[4],kids=def[5];
-  var sec=document.createElement('section');
-  sec.className='aio-hier aio-hier-'+level;sec.dataset.hierKey=key;
-  var open=(key in state)?!!state[key]:defOpen;
-  if(open)sec.classList.add('open');
-  var head=document.createElement('button');head.type='button';
-  head.className='aio-hier-head';head.setAttribute('aria-expanded',String(open));
-  head.innerHTML='<span class="t"><b></b>'+(desc?'<small></small>':'')+
-   '</span><span class="aio-hier-chev"></span>';
-  head.querySelector('b').textContent=title;
-  if(desc)head.querySelector('small').textContent=desc;
-  head.addEventListener('click',function(){
-   var now=sec.classList.toggle('open');
-   head.setAttribute('aria-expanded',String(now));
-   state[key]=now;saveState();
-   setTimeout(function(){try{dispatchEvent(new Event('resize'))}catch(e){}},70)});
-  var bd=document.createElement('div');bd.className='aio-hier-body';
-  var inner=document.createElement('div');inner.className='aio-hier-inner';
-  bd.appendChild(inner);sec.appendChild(head);sec.appendChild(bd);
+ pane.appendChild(none);
+ var pages={},btns={},lastCap='';
+ PAGES.forEach(function(def){
+  var key=def[0],cap=def[1],title=def[2],desc=def[3],icon=def[4],kids=def[5];
+  if(cap!==lastCap){lastCap=cap;
+   var c=document.createElement('div');c.className='aio-sb-cap';c.textContent=cap;
+   rail.appendChild(c)}
+  var btn=document.createElement('button');btn.type='button';
+  btn.dataset.sbKey=key;btn.title=title;btn.setAttribute('aria-label',title);
+  btn.innerHTML=ICONS[icon]+'<span class="aio-sb-lab"></span><span class="aio-sb-n"></span>';
+  btn.querySelector('.aio-sb-lab').textContent=title;
+  btn.addEventListener('click',function(){go(key,true)});
+  rail.appendChild(btn);btns[key]=btn;
+  var page=document.createElement('section');page.className='aio-sb-page';
+  page.dataset.sbKey=key;page.setAttribute('data-hier-key',key);
+  var h=document.createElement('h3');h.textContent=title;page.appendChild(h);
+  var pd=document.createElement('p');pd.className='aio-sb-pd';pd.textContent=desc;
+  page.appendChild(pd);
   kids.forEach(function(kid){
-   if(Array.isArray(kid)){inner.appendChild(build(kid));return}
+   if(Array.isArray(kid)){
+    var sh=document.createElement('div');sh.className='aio-sb-sub';
+    sh.textContent=kid[1];page.appendChild(sh);return}
    var el=(kid.charAt(0)==='@')?special(kid):rowOf(kid);
-   if(el)inner.appendChild(el)});
-  return sec}
- GROUPS.forEach(function(g){body.appendChild(build(g))});
- body.appendChild(none);
+   if(el)page.appendChild(el)});
+  pane.appendChild(page);pages[key]=page});
+ wrap.appendChild(rail);wrap.appendChild(pane);
+ body.appendChild(wrap);
  /* old flat sections are empty now — remove them */
- body.querySelectorAll(':scope > section:not(.aio-hier)').forEach(function(s){s.remove()});
+ body.querySelectorAll(':scope > section').forEach(function(s){s.remove()});
+ var current='';
+ function go(key,save){
+  if(!pages[key])key='appearance';
+  current=key;
+  Object.keys(pages).forEach(function(k){
+   pages[k].classList.toggle('on',k===key);
+   btns[k].classList.toggle('on',k===key);
+   btns[k].setAttribute('aria-current',k===key?'page':'false')});
+  pane.scrollTop=0;
+  if(save){try{localStorage.setItem('aio-set-cat',key)}catch(e){}}
+  setTimeout(function(){try{dispatchEvent(new Event('resize'))}catch(e){}},60)}
+ window.__aioSetGo=go;
+ var start='appearance';
+ try{start=localStorage.getItem('aio-set-cat')||start}catch(e){}
+ go(start,false);
  /* PDF naming lives in its own key (aio-pdf-naming), same as PDF Tools */
  var pdfIn=$(P+'PdfNaming');
  if(pdfIn){
@@ -2834,40 +2869,44 @@ html.aio-2027 #aio2027Exit{display:block}
    if(e.key==='aio-pdf-naming'||e.key===null)paintPdf()});
   var gear=$(P==='set'?'settingsBtn':'aioSetGear');
   if(gear)gear.addEventListener('click',function(){setTimeout(paintPdf,60)})}
- /* search: show matching rows, force-open their groups */
+ /* search: jump to the matching category, highlight matching rows,
+    count matches on the rail */
  var items=[].slice.call(body.querySelectorAll('.'+ROW));
  ['set-user-head'].forEach(function(c){
   var el=body.querySelector('.'+c);if(el)items.push(el)});
  [$('setStickyHist'),$(P+'Tiles')].forEach(function(el){if(el)items.push(el)});
  body.querySelectorAll('p').forEach(function(el){
   if(/backup file contains/i.test(el.textContent))items.push(el)});
+ function pageOf(el){
+  var n=el;while(n&&n!==body){
+   if(n.classList&&n.classList.contains('aio-sb-page'))return n.dataset.sbKey;
+   n=n.parentNode}return ''}
  search.addEventListener('input',function(){
   var q=search.value.trim().toLowerCase();
-  var groups=[].slice.call(body.querySelectorAll('.aio-hier'));
-  if(!q){
-   items.forEach(function(el){el.classList.remove('aio-hier-hide')});
-   groups.forEach(function(g){g.classList.remove('aio-hier-hide','force')});
-   none.classList.add('aio-hier-hide');return}
-  var any=false;
+  items.forEach(function(el){el.classList.remove('aio-sb-hit')});
+  Object.keys(btns).forEach(function(k){
+   btns[k].classList.remove('has-hit');
+   btns[k].querySelector('.aio-sb-n').textContent=''});
+  if(!q){none.classList.add('aio-sb-hide');return}
+  var counts={},first=null,any=false;
   items.forEach(function(el){
-   var anc=[],n=el.parentNode;
-   while(n&&n!==body){if(n.classList&&n.classList.contains('aio-hier'))anc.push(n);n=n.parentNode}
-   var groupText=anc.map(function(g){
-    var h=g.querySelector(':scope > .aio-hier-head');
-    return h?h.textContent:''}).join(' ').toLowerCase();
-   var hit=el.textContent.toLowerCase().indexOf(q)>=0||groupText.indexOf(q)>=0;
-   el.classList.toggle('aio-hier-hide',!hit);
-   el._hierHit=hit;if(hit)any=true});
-  groups.slice().reverse().forEach(function(g){
-   var hit=[].slice.call(g.querySelectorAll('.aio-hier-inner > *'))
-    .some(function(el){return el._hierHit||
-     (el.classList.contains('aio-hier')&&!el.classList.contains('aio-hier-hide'))});
-   /* direct check: any visible item inside */
-   hit=items.some(function(el){return el._hierHit&&g.contains(el)});
-   g.classList.toggle('aio-hier-hide',!hit);
-   g.classList.toggle('force',hit)});
-  none.classList.toggle('aio-hier-hide',any);
-  setTimeout(function(){try{dispatchEvent(new Event('resize'))}catch(e){}},70)});
+   var key=pageOf(el);
+   var pageText=key?pages[key].querySelector('h3').textContent+' '+
+    pages[key].querySelector('.aio-sb-pd').textContent:'';
+   var hit=el.textContent.toLowerCase().indexOf(q)>=0||
+    pageText.toLowerCase().indexOf(q)>=0;
+   if(hit){any=true;counts[key]=(counts[key]||0)+1;
+    el.classList.add('aio-sb-hit');if(!first)first=el}});
+  Object.keys(counts).forEach(function(k){
+   if(!btns[k])return;btns[k].classList.add('has-hit');
+   btns[k].querySelector('.aio-sb-n').textContent=counts[k]});
+  none.classList.toggle('aio-sb-hide',any);
+  if(first){
+   var fk=pageOf(first);
+   if(fk&&fk!==current)go(fk,false);
+   setTimeout(function(){
+    try{first.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
+    try{dispatchEvent(new Event('resize'))}catch(e){}},80)}});
 })();
 
 </script>
@@ -4035,7 +4074,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=25045263a8ea");
+    var r=await fetch(n+"?v=840a6a04102f");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
