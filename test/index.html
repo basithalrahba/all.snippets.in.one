@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.4.1';
+window.AIO_VERSION='3.6.4.2';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -675,394 +675,34 @@ body.viewing{overflow:hidden}
 body.viewing .theme{display:none}
 </style>
 <style id="aio-home-align">
-/* v3.6.4.1 home alignment: drag/flick clock, whole set reforms */
-main{transition:margin .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1)}
-.clock{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+/* v3.6.4.2 clock corner: drag/flick shrinks time set to top corner,
+   cards move UP only (centred grid never goes left/right) */
+main{transition:padding .45s cubic-bezier(.4,0,.2,1)}
+.home-head{width:max-content;max-width:100%;margin:0 auto;transition:margin .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1)}
+.clock{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:margin .45s cubic-bezier(.4,0,.2,1)}
 .clock.dragging{cursor:grabbing}
 .clock:focus-visible{outline:2px solid var(--tx);outline-offset:6px;border-radius:18px}
-html[data-home-align="left"] main{margin-left:0;margin-right:auto}
-html[data-home-align="right"] main{margin-left:auto;margin-right:0}
-html[data-home-align="left"] .clock,html[data-home-align="left"] h1,
-html[data-home-align="left"] .sub,html[data-home-align="left"] .note{text-align:left}
-html[data-home-align="right"] .clock,html[data-home-align="right"] h1,
-html[data-home-align="right"] .sub,html[data-home-align="right"] .note{text-align:right}
-html[data-home-align="left"] .greet-row,html[data-home-align="left"] .maghrib{justify-content:flex-start}
-html[data-home-align="right"] .greet-row,html[data-home-align="right"] .maghrib{justify-content:flex-end}
-html[data-home-align="left"] .tile{justify-items:start}
-html[data-home-align="right"] .tile{justify-items:end}
-html[data-home-align="right"] .tile .bot{flex-direction:row-reverse}
-html[data-home-align="right"] .tl{text-align:right}
-html[data-home-align="left"] .eh-head{flex-direction:row}
-html[data-home-align="right"] .eh-head{flex-direction:row-reverse}
-html[data-home-align="right"] .expiry-home{text-align:right}
-@media(prefers-reduced-motion:reduce){main{transition:none}}
-html.aio-no-anim main{transition:none}
-
-
-
-
-<style id="aio-settings-style">
-/* settings: gear in dock + glass panel (monochrome-first, theme-aware) */
-html.aio-no-anim *,html.aio-no-anim *::before,html.aio-no-anim *::after{
- animation:none!important;transition:none!important}
-#settingsBtn{position:relative;width:52px;height:52px;border-radius:50%;flex:none;
- border:1px solid var(--edge);background:var(--card1);
- backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
- cursor:pointer;display:grid;place-items:center;padding:0;
- box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
- transition:background .25s,color .25s,transform .25s}
-#settingsBtn:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
-#settingsBtn svg{width:25px;height:25px;transition:transform .5s cubic-bezier(.34,1.4,.64,1)}
-#settingsBtn:hover svg{transform:rotate(50deg)}
-body.viewing #settingsBtn{display:none}
-
-/* dock capsule: gear only, rolls out sticky + bell on hover/tap */
-#aioDock{flex-direction:column-reverse;gap:4px;padding:4px;border-radius:999px;
-border:1px solid var(--edge);background:var(--card1);
-backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
-transition:box-shadow .3s ease}
-#aioDock #settingsBtn,#aioDock #stickyBtn,#aioDock #expiryFab{
-width:48px;height:48px;border:none;background:transparent;box-shadow:none;
-backdrop-filter:none;-webkit-backdrop-filter:none;flex:none}
-#aioDock #settingsBtn svg{width:27px;height:27px}
-#aioDock #stickyBtn,#aioDock #expiryFab{
-max-height:0;opacity:0;transform:translateY(14px) scale(.7);pointer-events:none;overflow:visible;
-transition:max-height .35s cubic-bezier(.4,0,.2,1),opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
-#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){
-max-height:48px;opacity:1;transform:none;pointer-events:auto}
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){transition-delay:.05s}
-#aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{transform:none}
-#aioDock #settingsBtn:hover svg{transform:rotate(60deg)}
-#aioDock:hover #dockBadge,#aioDock:focus-within #dockBadge,#aioDock.open #dockBadge{display:none}
-
-.eh-badge[hidden]{display:none!important}
-#aioDock #stickyBtn,#aioDock #expiryFab{visibility:hidden}
-#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){visibility:visible}
-#aioDock .eh-badge{top:1px;right:1px}
-#aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{
-background:var(--hover-bg);color:var(--hover-fg)}
-
-#aioDock{width:58px;gap:0;align-items:center}
-
-/* v2.0.1: no top-right theme switch on home (Settings owns it now) */
-/* collapsible settings sections + tile rearrange */
-.set-sec>h3{cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 2px;
-border-radius:10px;user-select:none;transition:color .25s}
-.set-sec>h3:hover{color:var(--tx)}
-.set-sec>h3::after{content:"";margin-left:auto;width:8px;height:8px;flex:none;
-border-right:2px solid currentColor;border-bottom:2px solid currentColor;
-transform:rotate(45deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
-.set-sec.closed>h3::after{transform:rotate(-45deg)}
-.set-sec-body{display:grid;grid-template-rows:1fr;opacity:1;
-transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-.set-sec.closed .set-sec-body{grid-template-rows:0fr;opacity:0}
-.set-sec-inner{overflow:hidden;min-height:0}
-#setTilesWrap{display:grid;grid-template-rows:0fr;opacity:0;
-transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-#setTilesWrap.open{grid-template-rows:1fr;opacity:1}
-#setTilesWrap>div{overflow:hidden;min-height:0}
-.set-tiles-head{cursor:pointer;user-select:none}
-.set-tiles-head .set-chev{display:inline-block;margin-left:8px;width:8px;height:8px;
-border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
-transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1);vertical-align:2px}
-.set-tiles-head.open .set-chev{transform:rotate(45deg)}
-
-#setStickyHist{display:grid;grid-template-rows:0fr;opacity:0;
-transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-#setStickyHist.open{grid-template-rows:1fr;opacity:1}
-#setStickyHist>div{overflow:hidden;min-height:0}
-.hist-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--edge)}
-.hist-txt{flex:1;min-width:0;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-.hist-txt small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
-
-#setResetWrap{display:grid;grid-template-rows:0fr;opacity:0;
-transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-#setResetWrap.open{grid-template-rows:1fr;opacity:1}
-#setResetWrap>div{overflow:hidden;min-height:0}
-.set-reset-head{cursor:pointer;user-select:none}
-.set-reset-head .set-chev{flex:none;width:8px;height:8px;margin-right:4px;
-border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
-transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
-.set-reset-head.open .set-chev{transform:rotate(45deg)}
-
-
-/* sliding pill for segmented buttons */
-.set-seg{position:relative}
-.set-seg-thumb{position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:999px;
-background:var(--hover-bg);transition:transform .32s cubic-bezier(.34,1.3,.64,1),width .32s cubic-bezier(.34,1.3,.64,1),background .25s;pointer-events:none}
-.set-seg button{position:relative;z-index:1}
-.set-seg button.sel{background:transparent}
-
-#aioDock #stickyBtn,#aioDock #expiryFab{margin-bottom:0}
-#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),#aioDock.open #expiryFab:not([hidden]){margin-bottom:4px}
-
-/* dock capsule: gear pinned, expansion never moves it (no layout shift) */
-#aioDock{width:56px;height:56px;padding:0;gap:0;display:block;
-transition:height .35s cubic-bezier(.4,0,.2,1),box-shadow .3s ease}
-#aioDock:hover,#aioDock:focus-within,#aioDock.open{height:160px}
-#aioDock:has(#expiryFab[hidden]):hover,#aioDock:has(#expiryFab[hidden]):focus-within,
-#aioDock:has(#expiryFab[hidden]).open{height:108px}
-#aioDock #settingsBtn{position:absolute;left:3px;bottom:3px;margin:0}
-#aioDock #expiryFab{position:absolute;left:3px;bottom:55px;margin:0!important;
-max-height:none;height:48px}
-#aioDock #stickyBtn{position:absolute;left:3px;bottom:107px;margin:0!important;
-max-height:none;height:48px}
-#aioDock:has(#expiryFab[hidden]) #stickyBtn{bottom:55px}
-
-/* no overshoot anywhere in the dock: overshoot = wiggle on mouse-leave */
-#aioDock #settingsBtn svg{transition:transform .35s ease}
-#aioDock #settingsBtn:hover svg{transform:rotate(45deg)}
-#aioDock #stickyBtn,#aioDock #expiryFab{
-transition:opacity .25s ease,transform .3s ease,background .2s,color .2s,visibility 0s linear .3s}
-#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),
-#aioDock.open #expiryFab:not([hidden]){transition:opacity .25s ease,transform .3s ease,background .2s,color .2s,visibility 0s}
-
-/* dock as ONE grouped unit: capsule + gear + badge animate together,
-   gear dead-centre, icons only fade/slide (no scale, no shift) */
-#aioDock{overflow:hidden}
-#aioDock #settingsBtn,#aioDock #stickyBtn,#aioDock #expiryFab{
-left:50%;transform:translateX(-50%)}
-#aioDock #stickyBtn,#aioDock #expiryFab{transform:translate(-50%,10px)}
-#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn,
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),
-#aioDock.open #expiryFab:not([hidden]){transform:translate(-50%,0)}
-#aioDock #settingsBtn:hover,#aioDock #stickyBtn:hover,#aioDock #expiryFab:hover{
-transform:translateX(-50%)}
-#aioDock:hover #stickyBtn:hover,#aioDock:hover #expiryFab:hover{transform:translate(-50%,0)}
-
-/* bell pop animation must not override capsule centring */
-#aioDock #expiryFab{animation:none!important}
-#aioDock:hover #expiryFab:not([hidden]),#aioDock:focus-within #expiryFab:not([hidden]),
-#aioDock.open #expiryFab:not([hidden]){transform:translate(-50%,0)!important}
-
-
-
-
-
-
-
-/* v3.6.3.0 Quran in the dock capsule (top of the roll-out, gear
-   pinned at the bottom; capsule height adapts to which of
-   Quran / bell are present, icons only fade/slide) */
-#aioDock #quranDockBtn{position:absolute;left:50%;bottom:159px;margin:0!important;
-width:48px;height:48px;border:none;background:transparent;box-shadow:none;
-border-radius:50%;color:var(--tx);cursor:pointer;display:grid;place-items:center;
-text-decoration:none;flex:none;opacity:0;visibility:hidden;pointer-events:none;
-transform:translate(-50%,10px);
-transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s linear .3s}
-#aioDock:has(#expiryFab[hidden]) #quranDockBtn{bottom:107px}
-#aioDock #quranDockBtn[hidden]{display:none}
-#aioDock:hover #quranDockBtn:not([hidden]),#aioDock:focus-within #quranDockBtn:not([hidden]),
-#aioDock.open #quranDockBtn:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;
-transform:translate(-50%,0);transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s}
-#aioDock:hover,#aioDock:focus-within,#aioDock.open{height:212px}
-#aioDock:has(#expiryFab[hidden]):hover,#aioDock:has(#expiryFab[hidden]):focus-within,
-#aioDock:has(#expiryFab[hidden]).open{height:160px}
-#aioDock:has(#quranDockBtn[hidden]):hover,#aioDock:has(#quranDockBtn[hidden]):focus-within,
-#aioDock:has(#quranDockBtn[hidden]).open{height:160px}
-#aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]):hover,
-#aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]):focus-within,
-#aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]).open{height:108px}
-#aioDock:hover #quranDockBtn:hover{transform:translate(-50%,0);
-background:var(--hover-bg);color:var(--hover-fg)}
-/* v3.6.3.1: per-style icons pin their own colour — on the hover disc
-   they must invert too, or the icon vanishes into the background */
-#aioDock:hover #quranDockBtn:hover .qi{color:var(--hover-fg)}
-#aioDock:hover #quranDockBtn:hover .qi-verd .leaf{fill:var(--hover-fg)}
-#aioDock:hover #quranDockBtn:hover .qi-mauve .acc{stroke:var(--hover-fg)}
-#quranDockBtn:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
-#quranDockBtn .qi{width:27px;height:27px;display:block}
-#quranDockBtn .qi-duo,#quranDockBtn .qi-plan,#quranDockBtn .qi-mauve,
-#quranDockBtn .qi-grad,#quranDockBtn .qi-verd{display:none}
-:root[data-ui="beige"] #quranDockBtn .qi{display:none}
-:root[data-ui="beige"] #quranDockBtn .qi-duo{display:block;color:var(--acc)}
-:root[data-ui="planner"] #quranDockBtn .qi{display:none}
-:root[data-ui="planner"] #quranDockBtn .qi-plan{display:block;color:var(--acc)}
-:root[data-ui="mauve"] #quranDockBtn .qi{display:none}
-:root[data-ui="mauve"] #quranDockBtn .qi-mauve{display:block;color:var(--acc);
- filter:drop-shadow(0 0 5px var(--blob))}
-:root[data-ui="mauve"] #quranDockBtn .qi-mauve .acc{stroke:#e879c6}
-:root[data-ui="mauve"][data-theme="dark"] #quranDockBtn .qi-mauve .acc{stroke:#f0a6dd}
-:root[data-ui="gradient"] #quranDockBtn .qi{display:none}
-:root[data-ui="gradient"] #quranDockBtn .qi-grad{display:block}
-:root[data-ui="verdant"] #quranDockBtn .qi{display:none}
-:root[data-ui="verdant"] #quranDockBtn .qi-verd{display:block;color:var(--acc)}
-:root[data-ui="verdant"]:not([data-theme="dark"]) #quranDockBtn .qi-verd{color:#4c7a30}
-:root[data-ui="verdant"] #quranDockBtn .qi-verd .leaf{fill:#8fbf4d;stroke:none}
-:root[data-ui="verdant"][data-theme="dark"] #quranDockBtn .qi-verd .leaf{fill:#b7e26b}
-:root[data-ui="verdant"] #quranDockBtn .qi-verd .leaf-vein{stroke:var(--bg1);stroke-width:1.4}
-:root[data-palette="green"] #quranDockBtn{color:#0a6b34}
-:root[data-palette="blue"] #quranDockBtn{color:#1d4ed8}
-:root[data-palette="gold"] #quranDockBtn{color:#8a5a00}
-:root[data-palette="red"] #quranDockBtn{color:#991b1b}
-:root[data-theme="dark"] #quranDockBtn{color:#ffffff}
-:root[data-ui]:not([data-ui="original"]) #quranDockBtn{color:var(--acc)}
-.quran-fri-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;
-background:var(--btn-bg);box-shadow:0 0 0 2px var(--card1)}
-.quran-fri-dot[hidden]{display:none!important}
-#aioDock #stickyBtn{transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s linear .3s}
-#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn{
-transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s}
-.sticky{--paper:color-mix(in srgb,var(--btn-solid) calc(var(--paper-mix-l,28)*1%),#ffec8a)}
-:root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-solid) calc(var(--paper-mix-d,32)*1%),#6e5c1d)}
-.tile.tile-hidden{display:none!important}
-
-/* v3.6.1.0 settings hierarchy: Basics -> subsections -> sub-subsections,
-   plain labels for non-tech-savvy users; Advanced collapsed by default */
-.aio-hier-intro{font-size:13px;color:var(--mut);line-height:1.55;margin:2px 2px 10px}
-.aio-hier-search{width:100%;font:inherit;font-size:14px;color:var(--tx);background:var(--card1);
- border:1px solid var(--edge);border-radius:14px;padding:11px 14px;outline:none;margin:0 0 12px;
- font-variant-numeric:lining-nums;transition:border-color .25s,box-shadow .25s;box-sizing:border-box}
-.aio-hier-search:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
-.aio-hier-search::placeholder{color:var(--mut);opacity:.8}
-.aio-hier-none{font-size:13.5px;color:var(--mut);text-align:center;padding:18px 8px}
-.aio-hier{margin:0 0 12px}
-.aio-hier-head{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;
- color:var(--tx);cursor:pointer;text-align:left;font:inherit;padding:10px 4px;box-sizing:border-box}
-.aio-hier-head .t{flex:1;min-width:0}
-.aio-hier-head .t b{display:block;font-weight:600;line-height:1.3}
-.aio-hier-head .t small{display:block;color:var(--mut);font-size:12px;font-weight:400;
- line-height:1.45;margin-top:1px}
-.aio-hier-chev{margin-left:auto;width:9px;height:9px;flex:none;
- border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
- transform:rotate(-45deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
-.aio-hier.open>.aio-hier-head .aio-hier-chev,
-.aio-hier.force>.aio-hier-head .aio-hier-chev{transform:rotate(45deg)}
-.aio-hier-body{display:grid;grid-template-rows:0fr;opacity:0;
- transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-.aio-hier.open>.aio-hier-body,.aio-hier.force>.aio-hier-body{grid-template-rows:1fr;opacity:1}
-.aio-hier-inner{overflow:hidden;min-height:0}
-.aio-hier-main{border:1px solid var(--edge);border-radius:20px;padding:6px 14px 8px;
- background:linear-gradient(160deg,var(--card1),var(--card2))}
-.aio-hier-main>.aio-hier-head .t b{font-size:16.5px}
-.aio-hier-sub{margin:2px 0 2px 2px;padding-left:14px;border-left:2px solid var(--edge)}
-.aio-hier-sub>.aio-hier-head{padding:8px 2px}
-.aio-hier-sub>.aio-hier-head .t b{font-size:14.5px}
-.aio-hier-sub2{margin:2px 0 2px 2px;padding-left:14px;border-left:2px solid var(--edge)}
-.aio-hier-sub2>.aio-hier-head{padding:7px 2px}
-.aio-hier-sub2>.aio-hier-head .t b{font-size:13px;color:var(--mut);letter-spacing:.04em}
-.aio-hier-inner>*:first-child{border-top:none!important}
-.aio-hier-hide{display:none!important}
-@media(max-width:560px){.aio-hier-main{padding:4px 10px 6px;border-radius:18px}
- .aio-hier-sub,.aio-hier-sub2{padding-left:10px}}
-
-#setOverlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;
- background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
- opacity:0;pointer-events:none;transition:opacity .3s ease}
-#setOverlay.on{opacity:1;pointer-events:auto}
-#setPanel{width:min(560px,100%);max-height:min(88dvh,860px);display:flex;flex-direction:column;
- border-radius:26px;border:1px solid var(--edge);color:var(--tx);
- background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
- backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
- box-shadow:0 30px 80px var(--sh),0 0 24px -6px var(--edgeglow,transparent);
- transform:translateY(16px) scale(.98);opacity:0;
- transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .3s ease;overflow:hidden}
-#setOverlay.on #setPanel{transform:none;opacity:1}
-.set-head{flex:none;display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
-.set-head h2{margin:0;font-size:19px;font-weight:600;flex:1;min-width:0}
-.set-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);
- background:var(--card1);color:var(--mut);cursor:pointer;font-size:16px;line-height:1;
- transition:.25s;padding:0}
-.set-x:hover{background:var(--hover-bg);color:var(--hover-fg);transform:rotate(90deg)}
-.set-body{overflow-y:auto;padding:2px 20px 8px;overscroll-behavior:contain}
-.set-sec{margin:14px 0 4px}
-.set-sec>h3{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.12em;
- text-transform:uppercase;color:var(--mut)}
-.set-row{display:flex;align-items:center;gap:12px;padding:9px 0;
- border-top:1px solid var(--edge)}
-.set-row:first-of-type{border-top:none}
-.set-lab{flex:1;min-width:0;font-size:14px;font-weight:500;line-height:1.35}
-.set-lab small{display:block;color:var(--mut);font-size:12px;font-weight:400;margin-top:1px}
-.set-ctl{flex:none;display:flex;align-items:center;gap:8px;max-width:100%}
-.set-seg{display:flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--edge);
- background:var(--card1)}
-.set-seg button{border:none;background:transparent;color:var(--mut);font:inherit;
- font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;cursor:pointer;
- transition:background .25s,color .25s;white-space:nowrap}
-.set-seg button.sel{background:var(--hover-bg);color:var(--hover-fg)}
-.set-sw{position:relative;flex:none;width:48px;height:28px;border-radius:999px;cursor:pointer;
- border:1px solid var(--edge);background:var(--card1);padding:0;transition:background .3s}
-.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
- border-radius:50%;background:var(--mut);transition:transform .3s cubic-bezier(.34,1.4,.64,1),background .3s}
-.set-sw[aria-checked="true"]{background:var(--hover-bg)}
-.set-sw[aria-checked="true"]::after{transform:translateX(20px);background:var(--hover-fg)}
-.set-in,.set-sel{font:inherit;font-size:13.5px;color:var(--tx);background:var(--card1);
- border:1px solid var(--edge);border-radius:12px;padding:8px 10px;outline:none;
- font-variant-numeric:lining-nums tabular-nums;transition:border-color .25s,box-shadow .25s}
-.set-in:focus,.set-sel:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
-/* dropdown legibility (v3.4.1.1): native option lists inherit the
-   select's light text but fall back to a white popup when the select
-   background is translucent glass, so options were near-white on
-   white in dark styles. color-scheme makes the native popup follow
-   the mode; explicit solid option colours (theme bg + text) keep
-   every option legible in all styles/palettes. */
-:root{color-scheme:light}
-:root[data-theme="dark"]{color-scheme:dark}
-select{color-scheme:light}
-:root[data-theme="dark"] select,body.dark select{color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme]) select{color-scheme:dark}}
-select option,select optgroup{background-color:var(--bg1,#fff);color:var(--tx,#111)}
-select option:disabled{color:var(--mut,#888)}
-.set-in[type="time"]{width:112px}
-.set-in.wide{width:min(230px,52vw)}
-.set-in.num{width:110px}
-.set-range{width:min(170px,42vw);accent-color:var(--tx)}
-.set-val{font-size:12.5px;color:var(--mut);min-width:42px;text-align:right;
- font-variant-numeric:lining-nums tabular-nums}
-.set-btn{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;
- border:1px solid var(--edge);background:var(--card1);color:var(--tx);cursor:pointer;
- transition:.25s;white-space:nowrap}
-.set-btn:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-1px)}
-.set-btn.danger:hover{background:#dc2626;color:#fff;border-color:transparent}
-.set-note{font-size:12px;color:var(--mut);line-height:1.55;margin:6px 0 2px}
-.set-warn{color:#b91c1c;font-weight:600}
-:root[data-theme="dark"] .set-warn{color:#f87171}
-.set-tile-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--edge)}
-.set-tile-row:first-of-type{border-top:none}
-.set-tile-name{flex:1;min-width:0;font-size:14px;font-weight:500;white-space:nowrap;
- overflow:hidden;text-overflow:ellipsis}
-.set-tile-name small{color:var(--mut);font-weight:400}
-.set-mini{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--edge);
- background:var(--card1);color:var(--tx);cursor:pointer;font-size:14px;line-height:1;
- transition:.25s;padding:0;display:grid;place-items:center}
-.set-mini:hover:not(:disabled){background:var(--hover-bg);color:var(--hover-fg)}
-.set-mini:disabled{opacity:.3;cursor:default}
-.set-foot{flex:none;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));
- border-top:1px solid var(--edge);display:flex;align-items:center;gap:10px}
-#setVersion{flex:1;font-size:12px;color:var(--mut);cursor:default;user-select:none;
- font-variant-numeric:lining-nums tabular-nums}
-#setConfirm{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;
- background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
- opacity:0;pointer-events:none;transition:opacity .3s ease}
-#setConfirm.on{opacity:1;pointer-events:auto}
-.set-confirm-card{width:min(380px,100%);border-radius:24px;padding:22px;text-align:center;
- border:1px solid var(--edge);color:var(--tx);
- background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1);
- backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
- box-shadow:0 24px 60px var(--sh);
- transform:translateY(12px) scale(.98);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-#setConfirm.on .set-confirm-card{transform:none}
-.set-confirm-card h3{margin:0 0 6px;font-size:17px;font-weight:600}
-.set-confirm-card p{margin:0 0 16px;font-size:13.5px;color:var(--mut);line-height:1.55}
-.set-confirm-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#setToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:96;
- transform:translate(-50%,16px);opacity:0;pointer-events:none;
- padding:11px 18px;border-radius:999px;border:1px solid var(--edge);
- background:var(--hover-bg);color:var(--hover-fg);font-size:13.5px;font-weight:600;
- box-shadow:0 16px 40px var(--sh);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1);
- max-width:calc(100vw - 32px);text-align:center}
-#setToast.on{opacity:1;transform:translate(-50%,0)}
-@media(max-width:560px){
- .set-row{flex-wrap:wrap}
- .set-ctl{margin-left:auto}
- .set-in.wide{width:min(200px,60vw)}
- #setPanel{border-radius:22px}
-}
+.time,.greet,.dates,.maghrib,h1,.sub{transition:font-size .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}
+html[data-home-align="left"] main,html[data-home-align="right"] main{padding-top:64px}
+html[data-home-align="left"] .home-head{margin-left:0;margin-right:auto;text-align:left}
+html[data-home-align="right"] .home-head{margin-left:auto;margin-right:0;text-align:right}
+html[data-home-align="left"] .clock,html[data-home-align="right"] .clock{margin-bottom:6px}
+html[data-home-align="left"] .time,html[data-home-align="right"] .time{font-size:clamp(34px,6vw,44px)}
+html[data-home-align="left"] .greet,html[data-home-align="right"] .greet{font-size:10px}
+html[data-home-align="left"] .greet-row,html[data-home-align="right"] .greet-row{min-height:30px;gap:8px}
+html[data-home-align="left"] .greet-row{justify-content:flex-start}
+html[data-home-align="right"] .greet-row{justify-content:flex-end}
+html[data-home-align="left"] #homeAvatar,html[data-home-align="right"] #homeAvatar{width:30px;height:30px;font-size:12px}
+html[data-home-align="left"] .dates,html[data-home-align="right"] .dates{font-size:11.5px}
+html[data-home-align="left"] .maghrib{justify-content:flex-start;font-size:11.5px}
+html[data-home-align="right"] .maghrib{justify-content:flex-end;font-size:11.5px}
+html[data-home-align="left"] h1,html[data-home-align="right"] h1{font-size:18px;margin-bottom:2px}
+html[data-home-align="left"] h1,html[data-home-align="left"] .sub{text-align:left}
+html[data-home-align="right"] h1,html[data-home-align="right"] .sub{text-align:right}
+html[data-home-align="left"] .sub,html[data-home-align="right"] .sub{font-size:11.5px;margin-bottom:14px}
+html[data-home-align="left"] #stickyNotes{top:210px}
+@media(prefers-reduced-motion:reduce){main,.home-head,.clock,.time,.greet,.dates,h1,.sub{transition:none}}
+html.aio-no-anim main,html.aio-no-anim .home-head{transition:none}
 </style>
 <style id="aio-celebration-style">
 /* v3.5.0.0 celebrations: special-day confetti, greeting, 2027 UI.
@@ -1303,7 +943,8 @@ html.aio-2027 #aio2027Exit{display:block}
 <div class="orb o1"></div><div class="orb o2"></div>
 
 <main>
-  <div class="clock" id="homeClock" tabindex="0" role="slider" aria-label="Home alignment. Drag or flick left or right, or use arrow keys." aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-valuetext="Centre" title="Drag or flick to align left / centre / right">
+  <div class="home-head" id="homeHead">
+  <div class="clock" id="homeClock" tabindex="0" role="slider" aria-label="Clock position. Drag or flick left or right to shrink it into a top corner, or use arrow keys." aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-valuetext="Centre" title="Drag or flick: shrink clock to a top corner / centre">
     <div class="greet-row"><button type="button" class="aio-avatar" id="homeAvatar" title="User settings" aria-label="User settings"></button><div class="greet" id="greet">Hello</div></div>
     <div class="time"><span id="hm">--:--</span><span class="sec" id="sec"></span></div>
     <div class="dates"><span id="date"></span><span class="hij" id="hijri"></span></div>
@@ -1311,6 +952,7 @@ html.aio-2027 #aio2027Exit{display:block}
   </div>
   <h1>All in One</h1>
   <p class="sub">Your tools, one place. Press 1–8 to open.</p>
+  </div>
   <nav class="tiles">
     <a class="tile" style="--i:0" href="#daman-filler" data-tool="daman-filler">
       <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l20 7v16c0 14-8.5 23.5-20 29C20.5 52.5 12 43 12 29V13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 22v18M23 31h18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
@@ -1413,7 +1055,7 @@ html.aio-2027 #aio2027Exit{display:block}
   function applyHomeAlign(){
     var v=curAlign();root.setAttribute('data-home-align',v);
     var c=$('homeClock');if(c){c.setAttribute('aria-valuenow',ALIGN.indexOf(v));
-      c.setAttribute('aria-valuetext',v==='center'?'Centre':v[0].toUpperCase()+v.slice(1))}}
+      c.setAttribute('aria-valuetext',v==='center'?'Centre':('Top '+v))}}
   window.__aioApplyHomeAlign=applyHomeAlign;applyHomeAlign();
   function setAlign(v){if(ALIGN.indexOf(v)<0)v='center';
     if(window.AIO_SETTINGS)AIO_SETTINGS.set('homeAlign',v);applyHomeAlign()}
@@ -1422,7 +1064,7 @@ html.aio-2027 #aio2027Exit{display:block}
   addEventListener('aio-settings-change',applyHomeAlign);
   addEventListener('storage',function(e){if(e.key==='aio-settings')setTimeout(applyHomeAlign,0)});
   (function(){
-    var clock=$('homeClock'),main=document.querySelector('main');
+    var clock=$('homeClock'),main=$('homeHead');
     if(!clock||!main)return;
     var drag=null;
     clock.addEventListener('keydown',function(e){
@@ -1963,10 +1605,10 @@ html.aio-2027 #aio2027Exit{display:block}
    </section>
 
    <section class="set-sec"><h3>Home screen</h3>
-    <div class="set-row"><div class="set-lab">Home alignment<small>Or drag / flick the clock left or right</small></div>
+    <div class="set-row"><div class="set-lab">Clock position<small>Top corner shrinks the clock and lifts the cards · or drag / flick the clock</small></div>
      <div class="set-ctl"><div class="set-seg" id="setHomeAlign">
-      <button type="button" data-v="left">Left</button><button type="button" data-v="center">Centre</button>
-      <button type="button" data-v="right">Right</button></div></div></div>
+      <button type="button" data-v="left">Top-left</button><button type="button" data-v="center">Centre</button>
+      <button type="button" data-v="right">Top-right</button></div></div></div>
     <div class="set-row"><div class="set-lab">Invoice reminder</div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setInvOn" role="switch" aria-label="Invoice reminder"></button></div></div>
     <div class="set-row"><div class="set-lab">Reminder window</div>
@@ -2712,7 +2354,7 @@ html.aio-2027 #aio2027Exit{display:block}
   UiStyle:['Look / style','Original is the classic look · other looks have dark/light only'],
   Palette:['Colour palette','Original look only'],
   Celebrations:['Special-day celebrations','Christmas, New Year, Eid, Friday & more · in Ramadan, Maghrib time under the clock (Abu Dhabi)'],
-  HomeAlign:['Home alignment','Left, centre or right · or drag / flick the clock'],
+  HomeAlign:['Clock position','Top-left, centre or top-right · or drag / flick the clock'],
   InvOn:['Invoice reminder','Evening reminder on the home screen'],
   ShowQuran:['Show Quran','Quran in the bottom-left capsule · off hides it completely'],
   Anim:['Smooth animations','Gentle movement when things open and close'],
@@ -4024,7 +3666,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=89cb119413e6");
+    var r=await fetch(n+"?v=dc07c26a190c");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
