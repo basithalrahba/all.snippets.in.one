@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.3.0';
+window.AIO_VERSION='3.6.4.1';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -42,7 +42,7 @@ window.AIO_SETTINGS=(function(){
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,celebrations:true,
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,celebrations:true,pdfZipDefault:false,homeAlign:'center',
     /* v3.3.0 User: name null = not set yet (device-derived default
        shown); '' = user cleared it on purpose. Greeting name opt-in. */
     user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
@@ -58,6 +58,48 @@ window.AIO_SETTINGS=(function(){
     }
   }
   migrateInvoiceMsg();
+  /* v3.6.3.1: Quran left the tiles for the capsule (3.6.3.0). A
+     device that hid the old Quran TILE must not get the capsule,
+     Kahf popup and #quran back — migrate that hide to Show Quran
+     off, once (removing 'quran' from tilesHidden makes it stick
+     only until the user turns Show Quran back on themselves). */
+  function migrateQuranHidden(){
+    if(Array.isArray(cur.tilesHidden)&&cur.tilesHidden.indexOf('quran')>=0){
+      cur.tilesHidden=cur.tilesHidden.filter(function(id){return id!=='quran'});
+      cur.showQuran=false;
+      try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}
+    }
+  }
+  migrateQuranHidden();
+  /* v3.6.4.1 name persistence: the name also lives in its own key +
+     a long-lived cookie, and is restored if aio-settings is ever
+     missing it (cleared/partial storage, preview origins). Saving
+     is verified by read-back; flush on pagehide/close. */
+  function nameMirror(name){
+    try{
+      if(name){localStorage.setItem('aio-user-name',name);
+        document.cookie='aio_user_name='+encodeURIComponent(name)+
+         '; max-age=34560000; path=/; SameSite=Lax'+
+         (location.protocol==='https:'?'; Secure':'');}
+      else{localStorage.removeItem('aio-user-name');
+        document.cookie='aio_user_name=; max-age=0; path=/; SameSite=Lax';}
+    }catch(e){}
+  }
+  function storedName(){
+    try{var v=localStorage.getItem('aio-user-name');if(v)return v}catch(e){}
+    try{var m=document.cookie.match(/(?:^|; )aio_user_name=([^;]*)/);
+      if(m)return decodeURIComponent(m[1])}catch(e){}
+    return '';
+  }
+  (function restoreName(){
+    var u=(cur.user&&typeof cur.user==='object'&&!Array.isArray(cur.user))?cur.user:null;
+    if(u&&typeof u.name==='string'&&u.name){nameMirror(u.name);return}
+    if(u&&u.name==='')return; /* cleared on purpose */
+    var n=storedName();if(!n)return;
+    cur.user=u||{};cur.user.name=n;
+    try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}
+  })();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   function all(){var o={},k;for(k in DEFAULTS)o[k]=(k in cur)?cur[k]:DEFAULTS[k];return o}
   function get(k){
     if(k==='user'){var u=(cur.user&&typeof cur.user==='object'&&!Array.isArray(cur.user))?cur.user:{};
@@ -65,9 +107,14 @@ window.AIO_SETTINGS=(function(){
     return (k in cur)?cur[k]:DEFAULTS[k]}
   function set(k,v){cur[k]=v;save();notify(k)}
   function setMany(obj){for(var k in obj)cur[k]=obj[k];save();notify(null)}
-  function save(){try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}}
+  function save(){try{localStorage.setItem('aio-settings',JSON.stringify(cur));
+      if(cur.user&&typeof cur.user.name==='string')nameMirror(cur.user.name);
+      return localStorage.getItem('aio-settings')===JSON.stringify(cur)}catch(e){return false}}
+  addEventListener('pagehide',function(){save()});
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')save()});
   function notify(k){try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{key:k,settings:all()}}))}catch(e){}}
-  function reset(){cur={};try{localStorage.removeItem('aio-settings')}catch(e){}notify(null)}
+  function reset(){cur={};try{localStorage.removeItem('aio-settings')}catch(e){}nameMirror('');notify(null)}
   /* fresh device: seed theme/palette from the saved defaults once;
      an existing remembered choice always wins */
   try{
@@ -78,9 +125,14 @@ window.AIO_SETTINGS=(function(){
     if(e.key!==null&&e.key!=='aio-settings')return;
     try{cur=JSON.parse(e.newValue||'{}')||{}}catch(err){cur={}}
     if(typeof cur!=='object'||Array.isArray(cur))cur={};
-    migrateInvoiceMsg();
+    migrateInvoiceMsg();migrateQuranHidden();
+    if(!(cur.user&&typeof cur.user.name==='string'&&cur.user.name)&&
+       !(cur.user&&cur.user.name==='')){var rn=storedName();
+      if(rn){cur.user=cur.user||{};cur.user.name=rn;save()}}
     document.documentElement.classList.toggle('aio-no-anim',!get('animations'));
     applyUiStyle(get('uiStyle'));
+  document.documentElement.setAttribute('data-home-align',
+    ['left','center','right'].indexOf(get('homeAlign'))>=0?get('homeAlign'):'center');
     notify(null);
   });
   if(!get('animations'))document.documentElement.classList.add('aio-no-anim');
@@ -600,6 +652,7 @@ border:none;color:var(--paper-ink);line-height:26px;padding:2px 4px}
 #setPaletteRow{transition:opacity .3s ease} #setPaletteRow.ui-hidden{opacity:.35;pointer-events:none}
 body{transition:background .35s ease,color .3s ease} .tile{transition:border-radius .3s ease,background .3s ease,box-shadow .3s ease,transform .18s ease-out}
 
+
 /* embedded tool viewer */
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg1);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s;pointer-events:none}
 .viewer.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s ease,transform .3s ease;pointer-events:auto}
@@ -621,6 +674,30 @@ body{transition:background .35s ease,color .3s ease} .tile{transition:border-rad
 body.viewing{overflow:hidden}
 body.viewing .theme{display:none}
 </style>
+<style id="aio-home-align">
+/* v3.6.4.1 home alignment: drag/flick clock, whole set reforms */
+main{transition:margin .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1)}
+.clock{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.clock.dragging{cursor:grabbing}
+.clock:focus-visible{outline:2px solid var(--tx);outline-offset:6px;border-radius:18px}
+html[data-home-align="left"] main{margin-left:0;margin-right:auto}
+html[data-home-align="right"] main{margin-left:auto;margin-right:0}
+html[data-home-align="left"] .clock,html[data-home-align="left"] h1,
+html[data-home-align="left"] .sub,html[data-home-align="left"] .note{text-align:left}
+html[data-home-align="right"] .clock,html[data-home-align="right"] h1,
+html[data-home-align="right"] .sub,html[data-home-align="right"] .note{text-align:right}
+html[data-home-align="left"] .greet-row,html[data-home-align="left"] .maghrib{justify-content:flex-start}
+html[data-home-align="right"] .greet-row,html[data-home-align="right"] .maghrib{justify-content:flex-end}
+html[data-home-align="left"] .tile{justify-items:start}
+html[data-home-align="right"] .tile{justify-items:end}
+html[data-home-align="right"] .tile .bot{flex-direction:row-reverse}
+html[data-home-align="right"] .tl{text-align:right}
+html[data-home-align="left"] .eh-head{flex-direction:row}
+html[data-home-align="right"] .eh-head{flex-direction:row-reverse}
+html[data-home-align="right"] .expiry-home{text-align:right}
+@media(prefers-reduced-motion:reduce){main{transition:none}}
+html.aio-no-anim main{transition:none}
+
 
 
 
@@ -793,6 +870,11 @@ transform:translate(-50%,0);transition:opacity .25s ease,transform .3s ease,bott
 #aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]).open{height:108px}
 #aioDock:hover #quranDockBtn:hover{transform:translate(-50%,0);
 background:var(--hover-bg);color:var(--hover-fg)}
+/* v3.6.3.1: per-style icons pin their own colour — on the hover disc
+   they must invert too, or the icon vanishes into the background */
+#aioDock:hover #quranDockBtn:hover .qi{color:var(--hover-fg)}
+#aioDock:hover #quranDockBtn:hover .qi-verd .leaf{fill:var(--hover-fg)}
+#aioDock:hover #quranDockBtn:hover .qi-mauve .acc{stroke:var(--hover-fg)}
 #quranDockBtn:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
 #quranDockBtn .qi{width:27px;height:27px;display:block}
 #quranDockBtn .qi-duo,#quranDockBtn .qi-plan,#quranDockBtn .qi-mauve,
@@ -1221,7 +1303,7 @@ html.aio-2027 #aio2027Exit{display:block}
 <div class="orb o1"></div><div class="orb o2"></div>
 
 <main>
-  <div class="clock">
+  <div class="clock" id="homeClock" tabindex="0" role="slider" aria-label="Home alignment. Drag or flick left or right, or use arrow keys." aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-valuetext="Centre" title="Drag or flick to align left / centre / right">
     <div class="greet-row"><button type="button" class="aio-avatar" id="homeAvatar" title="User settings" aria-label="User settings"></button><div class="greet" id="greet">Hello</div></div>
     <div class="time"><span id="hm">--:--</span><span class="sec" id="sec"></span></div>
     <div class="dates"><span id="date"></span><span class="hij" id="hijri"></span></div>
@@ -1323,6 +1405,63 @@ html.aio-2027 #aio2027Exit{display:block}
     $('date').textContent=num(n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
     try{$('hijri').textContent=num(new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(n))}catch(e){}
   }
+
+  /* v3.6.4.1 home alignment drag/flick */
+  var ALIGN=['left','center','right'];
+  function curAlign(){var v=window.AIO_SETTINGS?AIO_SETTINGS.get('homeAlign'):'center';
+    return ALIGN.indexOf(v)>=0?v:'center'}
+  function applyHomeAlign(){
+    var v=curAlign();root.setAttribute('data-home-align',v);
+    var c=$('homeClock');if(c){c.setAttribute('aria-valuenow',ALIGN.indexOf(v));
+      c.setAttribute('aria-valuetext',v==='center'?'Centre':v[0].toUpperCase()+v.slice(1))}}
+  window.__aioApplyHomeAlign=applyHomeAlign;applyHomeAlign();
+  function setAlign(v){if(ALIGN.indexOf(v)<0)v='center';
+    if(window.AIO_SETTINGS)AIO_SETTINGS.set('homeAlign',v);applyHomeAlign()}
+  function stepAlign(dir){var i=ALIGN.indexOf(curAlign())+dir;
+    i=Math.max(0,Math.min(2,i));setAlign(ALIGN[i])}
+  addEventListener('aio-settings-change',applyHomeAlign);
+  addEventListener('storage',function(e){if(e.key==='aio-settings')setTimeout(applyHomeAlign,0)});
+  (function(){
+    var clock=$('homeClock'),main=document.querySelector('main');
+    if(!clock||!main)return;
+    var drag=null;
+    clock.addEventListener('keydown',function(e){
+      if(e.key==='ArrowLeft'){e.preventDefault();stepAlign(-1)}
+      if(e.key==='ArrowRight'){e.preventDefault();stepAlign(1)}});
+    clock.addEventListener('pointerdown',function(e){
+      if(e.target.closest('button,a,input,select,textarea'))return;
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),
+        lx:e.clientX,lt:performance.now(),vx:0,moved:false};
+      try{clock.setPointerCapture(e.pointerId)}catch(err){}
+    });
+    clock.addEventListener('pointermove',function(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved&&Math.abs(dx)<8)return;
+      if(!drag.moved&&Math.abs(dy)>Math.abs(dx)*1.4){drag=null;return}
+      drag.moved=true;clock.classList.add('dragging');
+      var now=performance.now();
+      if(now>drag.lt)drag.vx=(e.clientX-drag.lx)/(now-drag.lt);
+      drag.lx=e.clientX;drag.lt=now;
+      main.style.transition='none';
+      var shift=Math.max(-130,Math.min(130,dx*.38));
+      main.style.transform='translateX('+shift+'px)';
+      e.preventDefault();
+    });
+    function end(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      var dx=e.clientX-drag.x,vx=drag.vx,moved=drag.moved;drag=null;
+      clock.classList.remove('dragging');
+      main.style.transition='';main.style.transform='';
+      if(!moved)return;
+      if(dx<-64||vx<-.45)stepAlign(-1);
+      else if(dx>64||vx>.45)stepAlign(1);
+      else applyHomeAlign();
+    }
+    clock.addEventListener('pointerup',end);
+    clock.addEventListener('pointercancel',end);
+  })();
   tick();setInterval(tick,1000);
   var tiles=document.querySelectorAll('.tile');
   addEventListener('keydown',function(e){
@@ -1824,6 +1963,10 @@ html.aio-2027 #aio2027Exit{display:block}
    </section>
 
    <section class="set-sec"><h3>Home screen</h3>
+    <div class="set-row"><div class="set-lab">Home alignment<small>Or drag / flick the clock left or right</small></div>
+     <div class="set-ctl"><div class="set-seg" id="setHomeAlign">
+      <button type="button" data-v="left">Left</button><button type="button" data-v="center">Centre</button>
+      <button type="button" data-v="right">Right</button></div></div></div>
     <div class="set-row"><div class="set-lab">Invoice reminder</div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setInvOn" role="switch" aria-label="Invoice reminder"></button></div></div>
     <div class="set-row"><div class="set-lab">Reminder window</div>
@@ -1885,6 +2028,8 @@ html.aio-2027 #aio2027Exit{display:block}
       <button type="button" class="set-btn" id="setWifiSave">Save preset</button></div></div>
     <div class="set-row"><div class="set-lab">PDF file names<small>Optional pattern</small></div>
      <div class="set-ctl"><input type="text" class="set-in wide" id="setPdfNaming" placeholder="{name}-{tool}" autocomplete="off" spellcheck="false"></div></div>
+    <div class="set-row"><div class="set-lab">ZIP by default for multiple files<small>PDF Tools downloads</small></div>
+     <div class="set-ctl"><button type="button" class="set-sw" id="setPdfZip" role="switch" aria-label="ZIP by default for multiple files"></button></div></div>
    </section>
 
    <section class="set-sec"><h3>Data</h3>
@@ -2110,6 +2255,8 @@ html.aio-2027 #aio2027Exit{display:block}
  painters.push(sw('setPrinterAsk','printerAsk'));
  painters.push(sw('setQrTheme','qrTheme'));
  painters.push(sw('setShowQuran','showQuran',function(){applyTiles();renderTileRows()}));
+ painters.push(sw('setPdfZip','pdfZipDefault'));
+ painters.push(seg('setHomeAlign','homeAlign',null,function(){if(window.__aioApplyHomeAlign)window.__aioApplyHomeAlign()}));
 
 
  /* ---- User (v3.3.0): name, theme avatar, photo, greeting ---- */
@@ -2160,9 +2307,13 @@ html.aio-2027 #aio2027Exit{display:block}
   $('setUserWho').textContent=name||'No name set';
   var inp=$('setUserName');
   if(document.activeElement!==inp)inp.value=name;
-  $('setUserNameHint').textContent=(u.name===null||u.name===undefined)
+  var storageOk=true;try{localStorage.setItem('__aio_probe__','1');
+   localStorage.removeItem('__aio_probe__')}catch(e){storageOk=false}
+  $('setUserNameHint').textContent=!storageOk
+   ?'This browser is blocking saving here — the name cannot stick in this preview/private window.'
+   :(u.name===null||u.name===undefined)
    ?'Default from this device — browsers can’t read its real name. Make it yours.'
-   :'Shown in Settings and your avatar';
+   :'Saved on this device · shown in Settings and your avatar';
   $('setUserPhotoBtn').textContent=u.photo?'Change photo':'Add photo';
   $('setUserPhotoRemove').hidden=!u.photo;
   $('setUserAvatarStyle').querySelectorAll('button').forEach(function(b){
@@ -2176,6 +2327,8 @@ html.aio-2027 #aio2027Exit{display:block}
  function setUser(patch){var u=userCfg();for(var k in patch)u[k]=patch[k];
   S.set('user',u);paintUser()}
  $('setUserName').addEventListener('input',function(){setUser({name:this.value})});
+ $('setUserName').addEventListener('change',function(){setUser({name:this.value})});
+ $('setUserName').addEventListener('blur',function(){setUser({name:this.value})});
  $('setUserAvatarStyle').querySelectorAll('button').forEach(function(b){
   b.addEventListener('click',function(){setUser({avatarStyle:b.dataset.v})})});
  $('setUserGreet').addEventListener('click',function(){
@@ -2413,6 +2566,9 @@ html.aio-2027 #aio2027Exit{display:block}
   if(!dock.contains(e.target)){dock.classList.remove('open');gear.setAttribute('aria-expanded','false')}
  });
  dock.addEventListener('mouseenter',function(){gear.setAttribute('aria-expanded','true')});
+ dock.addEventListener('focusin',function(){gear.setAttribute('aria-expanded','true')});
+ dock.addEventListener('focusout',function(e){
+  if(!dock.contains(e.relatedTarget))gear.setAttribute('aria-expanded','false')});
  dock.addEventListener('mouseleave',function(){
   dock.classList.remove('open');gear.setAttribute('aria-expanded','false')});
 })();
@@ -2556,6 +2712,7 @@ html.aio-2027 #aio2027Exit{display:block}
   UiStyle:['Look / style','Original is the classic look · other looks have dark/light only'],
   Palette:['Colour palette','Original look only'],
   Celebrations:['Special-day celebrations','Christmas, New Year, Eid, Friday & more · in Ramadan, Maghrib time under the clock (Abu Dhabi)'],
+  HomeAlign:['Home alignment','Left, centre or right · or drag / flick the clock'],
   InvOn:['Invoice reminder','Evening reminder on the home screen'],
   ShowQuran:['Show Quran','Quran in the bottom-left capsule · off hides it completely'],
   Anim:['Smooth animations','Gentle movement when things open and close'],
@@ -2578,6 +2735,7 @@ html.aio-2027 #aio2027Exit{display:block}
   WifiSsid:['Guest WiFi name','Network name (SSID)'],
   WifiPass:['Guest WiFi password','Leave blank to keep the current one'],
   PdfNaming:['PDF file names','Optional pattern · {name} {tool} {page} {n} {date} · empty = sensible names'],
+  PdfZip:['ZIP by default for multiple files','Off = separate single files · one file is always a single download'],
   Backup:['Save a backup','Expiry list, notes, memo number, settings & theme — one file'],
   RestoreBtn:['Restore from backup','Replaces this browser\u2019s saved data']};
  Object.keys(LABELS).forEach(function(suffix){
@@ -2594,7 +2752,7 @@ html.aio-2027 #aio2027Exit{display:block}
    ['b-you','sub','You','Your name, photo and greeting',true,
     ['@userHead','UserName','UserAvatarStyle','UserEmojiRow','UserGreet','UserShowAvatar']],
    ['b-home','sub','Home screen','The first screen you see',true,
-    ['InvOn','ShowQuran']]]],
+    ['HomeAlign','InvOn','ShowQuran']]]],
   ['advanced','main','Advanced settings','Only if you need it — nothing here is required',false,[
    ['a-appearance','sub','Appearance, more','Movement, clock and colours',false,
     ['Anim','Tilt','Clock','Hijri','QrTheme','CelebTest']],
@@ -2607,7 +2765,7 @@ html.aio-2027 #aio2027Exit{display:block}
     ['a-tenancy','sub2','Tenancy Contract','',true,['Printer','PrinterAsk']],
     ['a-memo','sub2','Cash Memo','',true,['MemoFont','MemoNext']],
     ['a-wifi','sub2','Guest WiFi','',true,['WifiSsid','WifiPass']],
-    ['a-pdf','sub2','PDF Tools','',true,['PdfNaming']]]],
+    ['a-pdf','sub2','PDF Tools','',true,['PdfNaming','PdfZip']]]],
    ['a-data','sub','Your data','Backup, restore and reset',false,[
     ['a-backup','sub2','Backup & restore','',true,['Backup','RestoreBtn','@backupNote']],
     ['a-reset','sub2','Reset','Clear or reset individual things',true,['@reset']]]]]]];
@@ -3830,6 +3988,7 @@ banner.querySelector('.cb-x').addEventListener('click',function(e){
  lsSet('aio-quran-kahf-dismissed',dateKey(new Date()));hide();
 });
 banner.addEventListener('click',function(){
+ if(!quranShown()){hide();return} /* turned off while showing: no stale intent */
  var now=new Date();
  lsSet('aio-quran-kahf-dismissed',dateKey(now));hide();
  var prev=null;
@@ -3851,7 +4010,10 @@ document.addEventListener('visibilitychange',function(){
  if(!document.hidden)maybeShow()});
 addEventListener('hashchange',function(){setTimeout(maybeShow,400)});
 addEventListener('storage',function(e){
- if(e.key==='aio-quran-kahf-dismissed')maybeShow()});
+ if(e.key==='aio-quran-kahf-dismissed'||e.key==='aio-settings')maybeShow()});
+/* Show Quran toggled in this same document (home Settings): the
+   popup must obey at once, not up to 20s later */
+addEventListener('aio-settings-change',maybeShow);
 window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  state:function(){return{shownFor:shownFor,
   on:banner.classList.contains('on')}}};
@@ -3862,7 +4024,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=0bca0477901f");
+    var r=await fetch(n+"?v=89cb119413e6");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
@@ -4074,7 +4236,11 @@ window.__aioToolsReady=(async function(){
   function sync(){
     var id=location.hash.replace('#','');
     if(id==='quran'){try{var st=JSON.parse(localStorage.getItem('aio-settings')||'{}');
-     if(st&&st.showQuran===false){close();return}}catch(e){}}
+     if(st&&st.showQuran===false){
+      /* strip the blocked hash so turning Show Quran back on does
+         not leave the URL claiming Quran is open */
+      try{history.replaceState(null,'',location.pathname+location.search)}catch(e2){}
+      close();return}}catch(e){}}
     if(EMBEDDED_TOOLS[id]){open(id);return}
     /* Split build, payload still downloading: a tile click (or direct
        hash) before it lands shows the spinner in the viewer instead
@@ -4137,7 +4303,11 @@ window.__aioToolsReady=(async function(){
     lastDataKeys=dataKeys(e.data.settings);
     try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{settings:e.data.settings}}))}catch(err){}
     frames.querySelectorAll('iframe').forEach(sendPalette);
-    if(current==='quran'&&e.data.settings&&e.data.settings.showQuran===false)back();
+    if(current==='quran'&&e.data.settings&&e.data.settings.showQuran===false){
+      /* ejected from inside Quran's Settings: remount next time so
+         reopening lands on reading, not the leftover Settings panel */
+      if(cache.quran)cache.quran.dirty=true;
+      back()}
   });
   addEventListener('hashchange',sync);
   addEventListener('keydown',function(e){if(e.key==='Escape'&&current)back()});
