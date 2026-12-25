@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.2.6';
+window.AIO_VERSION='3.6.3.1';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -58,6 +58,19 @@ window.AIO_SETTINGS=(function(){
     }
   }
   migrateInvoiceMsg();
+  /* v3.6.3.1: Quran left the tiles for the capsule (3.6.3.0). A
+     device that hid the old Quran TILE must not get the capsule,
+     Kahf popup and #quran back — migrate that hide to Show Quran
+     off, once (removing 'quran' from tilesHidden makes it stick
+     only until the user turns Show Quran back on themselves). */
+  function migrateQuranHidden(){
+    if(Array.isArray(cur.tilesHidden)&&cur.tilesHidden.indexOf('quran')>=0){
+      cur.tilesHidden=cur.tilesHidden.filter(function(id){return id!=='quran'});
+      cur.showQuran=false;
+      try{localStorage.setItem('aio-settings',JSON.stringify(cur))}catch(e){}
+    }
+  }
+  migrateQuranHidden();
   function all(){var o={},k;for(k in DEFAULTS)o[k]=(k in cur)?cur[k]:DEFAULTS[k];return o}
   function get(k){
     if(k==='user'){var u=(cur.user&&typeof cur.user==='object'&&!Array.isArray(cur.user))?cur.user:{};
@@ -78,7 +91,7 @@ window.AIO_SETTINGS=(function(){
     if(e.key!==null&&e.key!=='aio-settings')return;
     try{cur=JSON.parse(e.newValue||'{}')||{}}catch(err){cur={}}
     if(typeof cur!=='object'||Array.isArray(cur))cur={};
-    migrateInvoiceMsg();
+    migrateInvoiceMsg();migrateQuranHidden();
     document.documentElement.classList.toggle('aio-no-anim',!get('animations'));
     applyUiStyle(get('uiStyle'));
     notify(null);
@@ -769,6 +782,68 @@ transform:translateX(-50%)}
 
 
 
+/* v3.6.3.0 Quran in the dock capsule (top of the roll-out, gear
+   pinned at the bottom; capsule height adapts to which of
+   Quran / bell are present, icons only fade/slide) */
+#aioDock #quranDockBtn{position:absolute;left:50%;bottom:159px;margin:0!important;
+width:48px;height:48px;border:none;background:transparent;box-shadow:none;
+border-radius:50%;color:var(--tx);cursor:pointer;display:grid;place-items:center;
+text-decoration:none;flex:none;opacity:0;visibility:hidden;pointer-events:none;
+transform:translate(-50%,10px);
+transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s linear .3s}
+#aioDock:has(#expiryFab[hidden]) #quranDockBtn{bottom:107px}
+#aioDock #quranDockBtn[hidden]{display:none}
+#aioDock:hover #quranDockBtn:not([hidden]),#aioDock:focus-within #quranDockBtn:not([hidden]),
+#aioDock.open #quranDockBtn:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;
+transform:translate(-50%,0);transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s}
+#aioDock:hover,#aioDock:focus-within,#aioDock.open{height:212px}
+#aioDock:has(#expiryFab[hidden]):hover,#aioDock:has(#expiryFab[hidden]):focus-within,
+#aioDock:has(#expiryFab[hidden]).open{height:160px}
+#aioDock:has(#quranDockBtn[hidden]):hover,#aioDock:has(#quranDockBtn[hidden]):focus-within,
+#aioDock:has(#quranDockBtn[hidden]).open{height:160px}
+#aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]):hover,
+#aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]):focus-within,
+#aioDock:has(#quranDockBtn[hidden]):has(#expiryFab[hidden]).open{height:108px}
+#aioDock:hover #quranDockBtn:hover{transform:translate(-50%,0);
+background:var(--hover-bg);color:var(--hover-fg)}
+/* v3.6.3.1: per-style icons pin their own colour — on the hover disc
+   they must invert too, or the icon vanishes into the background */
+#aioDock:hover #quranDockBtn:hover .qi{color:var(--hover-fg)}
+#aioDock:hover #quranDockBtn:hover .qi-verd .leaf{fill:var(--hover-fg)}
+#aioDock:hover #quranDockBtn:hover .qi-mauve .acc{stroke:var(--hover-fg)}
+#quranDockBtn:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+#quranDockBtn .qi{width:27px;height:27px;display:block}
+#quranDockBtn .qi-duo,#quranDockBtn .qi-plan,#quranDockBtn .qi-mauve,
+#quranDockBtn .qi-grad,#quranDockBtn .qi-verd{display:none}
+:root[data-ui="beige"] #quranDockBtn .qi{display:none}
+:root[data-ui="beige"] #quranDockBtn .qi-duo{display:block;color:var(--acc)}
+:root[data-ui="planner"] #quranDockBtn .qi{display:none}
+:root[data-ui="planner"] #quranDockBtn .qi-plan{display:block;color:var(--acc)}
+:root[data-ui="mauve"] #quranDockBtn .qi{display:none}
+:root[data-ui="mauve"] #quranDockBtn .qi-mauve{display:block;color:var(--acc);
+ filter:drop-shadow(0 0 5px var(--blob))}
+:root[data-ui="mauve"] #quranDockBtn .qi-mauve .acc{stroke:#e879c6}
+:root[data-ui="mauve"][data-theme="dark"] #quranDockBtn .qi-mauve .acc{stroke:#f0a6dd}
+:root[data-ui="gradient"] #quranDockBtn .qi{display:none}
+:root[data-ui="gradient"] #quranDockBtn .qi-grad{display:block}
+:root[data-ui="verdant"] #quranDockBtn .qi{display:none}
+:root[data-ui="verdant"] #quranDockBtn .qi-verd{display:block;color:var(--acc)}
+:root[data-ui="verdant"]:not([data-theme="dark"]) #quranDockBtn .qi-verd{color:#4c7a30}
+:root[data-ui="verdant"] #quranDockBtn .qi-verd .leaf{fill:#8fbf4d;stroke:none}
+:root[data-ui="verdant"][data-theme="dark"] #quranDockBtn .qi-verd .leaf{fill:#b7e26b}
+:root[data-ui="verdant"] #quranDockBtn .qi-verd .leaf-vein{stroke:var(--bg1);stroke-width:1.4}
+:root[data-palette="green"] #quranDockBtn{color:#0a6b34}
+:root[data-palette="blue"] #quranDockBtn{color:#1d4ed8}
+:root[data-palette="gold"] #quranDockBtn{color:#8a5a00}
+:root[data-palette="red"] #quranDockBtn{color:#991b1b}
+:root[data-theme="dark"] #quranDockBtn{color:#ffffff}
+:root[data-ui]:not([data-ui="original"]) #quranDockBtn{color:var(--acc)}
+.quran-fri-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;
+background:var(--btn-bg);box-shadow:0 0 0 2px var(--card1)}
+.quran-fri-dot[hidden]{display:none!important}
+#aioDock #stickyBtn{transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s linear .3s}
+#aioDock:hover #stickyBtn,#aioDock:focus-within #stickyBtn,#aioDock.open #stickyBtn{
+transition:opacity .25s ease,transform .3s ease,bottom .3s ease,background .2s,color .2s,visibility 0s}
 .sticky{--paper:color-mix(in srgb,var(--btn-solid) calc(var(--paper-mix-l,28)*1%),#ffec8a)}
 :root[data-theme="dark"] .sticky{--paper:color-mix(in srgb,var(--btn-solid) calc(var(--paper-mix-d,32)*1%),#6e5c1d)}
 .tile.tile-hidden{display:none!important}
@@ -1171,7 +1246,7 @@ html.aio-2027 #aio2027Exit{display:block}
     <div class="maghrib" id="maghribLine" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 14.2A8.8 8.8 0 1 1 9.8 3.4a7.2 7.2 0 1 0 10.8 10.8z"/></svg><span id="maghribText"></span></div>
   </div>
   <h1>All in One</h1>
-  <p class="sub">Your tools, one place. Press 1–9 to open.</p>
+  <p class="sub">Your tools, one place. Press 1–8 to open.</p>
   <nav class="tiles">
     <a class="tile" style="--i:0" href="#daman-filler" data-tool="daman-filler">
       <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l20 7v16c0 14-8.5 23.5-20 29C20.5 52.5 12 43 12 29V13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 22v18M23 31h18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
@@ -1207,11 +1282,7 @@ html.aio-2027 #aio2027Exit{display:block}
       <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6h24a6 6 0 0 1 6 6v34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="12" y="14" width="34" height="44" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 28h18M20 37h18M20 46h10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="48" r="11" fill="currentColor"/><path d="M52.5 42.5a4.6 4.6 0 0 0-6 5.6L42 52.6a2.1 2.1 0 1 0 3 3l4.5-4.5a4.6 4.6 0 0 0 5.6-6l-3.4 3.4-2.6-.7-.7-2.6z" fill="var(--bg1)"/></svg><svg class="ti ti-duo" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="5" width="26" height="34" rx="6" fill="currentColor" opacity=".28"/><rect x="8" y="10" width="26" height="34" rx="6" fill="currentColor" opacity=".85"/><path d="M14 20h14M14 27h14M14 34h8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/></svg><svg class="ti ti-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="16" height="30" rx="4"/><rect x="27" y="9" width="16" height="30" rx="4"/><path d="M10 18h6M10 25h6M32 18h6M32 25h6"/><path d="M24 6v36" stroke-dasharray="3 4"/><path d="M18 42h-4M30 42h4"/></svg><svg class="ti ti-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5l18 9-18 9L6 14z"/><path d="M8 23l16 8 16-8"/><path d="M8 31l16 8 16-8"/><path class="acc" d="M39 33l1.2 3.3L43.5 37.5l-3.3 1.2L39 42l-1.2-3.3-3.3-1.2 3.3-1.2z"/></svg><svg class="ti ti-grad" viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="5" width="26" height="34" rx="6" fill="url(#aioGrad)" opacity=".45"/><rect x="7" y="10" width="26" height="34" rx="6" fill="url(#aioGrad)"/><path d="M13 20h14M13 27h14M13 34h8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/></svg><svg class="ti ti-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7h18v29"/><rect x="9" y="12" width="25" height="32" rx="5"/><path d="M15 22h13M15 29h13M15 36h7"/><path class="leaf" d="M40 5c.8 5-1.6 8.4-6.6 9.2C33.4 9.2 35.8 5.8 40 5z"/><path class="leaf-vein" d="M40 5c-2 2.9-4.1 5.8-6.6 9.2"/></svg>
       <span class="bot"><span class="tl">PDF Tools<small>Merge · split · convert</small></span><span class="arr">→</span></span>
     </a>
-    <a class="tile" style="--i:7" href="#quran" data-tool="quran">
-      <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 15c-5-4.2-12-5.4-20-4.4V50c8-1 15 .2 20 4.4 5-4.2 12-5.4 20-4.4V10.6c-8-1-15 .2-20 4.4z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 15v39.4"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M18 20c3.5-.4 7 .1 10 1.6M18 28c3.5-.4 7 .1 10 1.6M36 21.6c3-1.5 6.5-2 10-1.6M36 29.6c3-1.5 6.5-2 10-1.6"/></svg><svg class="ti ti-duo" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" opacity=".28" d="M24 12C20 8.6 13.5 7.6 7 8.4V38c6.5-.8 13 .2 17 3.6 4-3.4 10.5-4.4 17-3.6V8.4C34.5 7.6 28 8.6 24 12z"/><path fill="currentColor" d="M24 12v29.6c-1.6-1.4-3.6-2.4-6-3V11.4c2.4.6 4.4 1.6 6 3z" opacity=".55"/><path fill="currentColor" d="M24 12c4-3.4 10.5-4.4 17-3.6V38c-6.5-.8-13 .2-17 3.6z" opacity=".8"/></svg><svg class="ti ti-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13c-4-3.4-10-4.4-16-3.6V37c6-.8 12 .2 16 3.6 4-3.4 10-4.4 16-3.6V9.4C34 8.6 28 9.6 24 13z"/><path d="M24 13v27.6"/><path d="M13 16.5c2.8-.3 5.6.1 8 1.3M27 17.8c2.4-1.2 5.2-1.6 8-1.3"/></svg><svg class="ti ti-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-4-3.4-10.5-4.4-17-3.6V38c6.5-.8 13 .2 17 3.6 4-3.4 10.5-4.4 17-3.6V8.4C34.5 7.6 28 8.6 24 12z"/><path d="M24 12v29.6"/><path class="acc" d="M13 17c2.8-.3 5.6.1 8 1.3M27 18.3c2.4-1.2 5.2-1.6 8-1.3"/></svg><svg class="ti ti-grad" viewBox="0 0 48 48" aria-hidden="true"><path fill="url(#aioGrad)" d="M24 11c-4.2-3.6-11-4.7-18-3.8V39c7-.9 13.8.2 18 3.8 4.2-3.6 11-4.7 18-3.8V7.2C35 6.3 28.2 7.4 24 11z"/><path fill="#fff" opacity=".85" d="M22.6 13.2v26.2c.5.4.9.8 1.4 1.2.5-.4.9-.8 1.4-1.2V13.2c-.5-.4-.9-.8-1.4-1.2-.5.4-.9.8-1.4 1.2z"/><path stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" d="M12 17c3-.3 6 .1 8.6 1.4M27.4 18.4c2.6-1.3 5.6-1.7 8.6-1.4"/></svg><svg class="ti ti-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3.2-9.5-4.2-15-3.4V37c5.5-.8 11 .2 15 3.4 4-3.2 9.5-4.2 15-3.4V10.6C33.5 9.8 28 10.8 24 14z"/><path d="M24 14v26.4"/><path class="leaf" d="M38 6c1 6-2 10-8 11 0-6 3-10 8-11z"/><path class="leaf-vein" d="M38 6c-2.5 3.5-5 6.5-8 11"/></svg>
-      <span class="bot"><span class="tl">Quran<small id="quranTileSub">Read · meanings</small></span><span class="arr">→</span></span>
-    </a>
-    <a class="tile" style="--i:8" href="#wifi-qr" data-tool="wifi-qr">
+    <a class="tile" style="--i:7" href="#wifi-qr" data-tool="wifi-qr">
       <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="36" y="10" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="10" y="36" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38 38h6v6h-6zM48 48h6v6h-6zM48 38h6M38 50h4" fill="currentColor"/></svg>
       <svg class="ti ti-duo" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="10" fill="currentColor" opacity=".22"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M14 22a15 15 0 0 1 20 0M18.5 28a9 9 0 0 1 11 0"/><circle cx="24" cy="34" r="3.2" fill="currentColor"/></svg><svg class="ti ti-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20a21 21 0 0 1 30 0M14.5 26.5a13 13 0 0 1 19 0M20 32.5a5.5 5.5 0 0 1 8 0"/><circle cx="24" cy="38" r="1.6" fill="currentColor"/></svg><svg class="ti ti-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="34" height="34" rx="9"/><path d="M14 22a14 14 0 0 1 20 0M18.5 28a7.5 7.5 0 0 1 11 0"/><circle class="acc" cx="24" cy="34" r="2.8"/></svg><svg class="ti ti-grad" viewBox="0 0 48 48" aria-hidden="true" ><rect x="5" y="5" width="38" height="38" rx="11" fill="url(#aioGrad)"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" d="M13.5 21.5a15 15 0 0 1 21 0M18 27.5a9 9 0 0 1 12 0"/><circle cx="24" cy="34" r="3.4" fill="#fff"/></svg><svg class="ti ti-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 21a20 20 0 0 1 28 0M15 27a12.5 12.5 0 0 1 18 0M20 32.5a5.5 5.5 0 0 1 8 0"/><circle cx="24" cy="38" r="1.7" fill="currentColor"/><path class="leaf" d="M38 6c1 6-2 10-8 11 0-6 3-10 8-11z"/><path class="leaf-vein" d="M38 6c-2.5 3.5-5 6.5-8 11"/></svg>
       <span class="bot"><span class="tl">WiFi QR<small>Share network</small></span><span class="arr">→</span></span>
@@ -1239,6 +1310,7 @@ html.aio-2027 #aio2027Exit{display:block}
 <div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Invoice System in a new tab">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
 
 <div id="aioDock"><button type="button" id="settingsBtn" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="eh-badge" id="dockBadge" hidden></span></button>
+<a id="quranDockBtn" href="#quran" data-tool="quran" title="Quran" aria-label="Quran"><svg class="qi" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 15c-5-4.2-12-5.4-20-4.4V50c8-1 15 .2 20 4.4 5-4.2 12-5.4 20-4.4V10.6c-8-1-15 .2-20 4.4z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 15v39.4"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M18 20c3.5-.4 7 .1 10 1.6M18 28c3.5-.4 7 .1 10 1.6M36 21.6c3-1.5 6.5-2 10-1.6M36 29.6c3-1.5 6.5-2 10-1.6"/></svg><svg class="qi qi-duo" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" opacity=".28" d="M24 12C20 8.6 13.5 7.6 7 8.4V38c6.5-.8 13 .2 17 3.6 4-3.4 10.5-4.4 17-3.6V8.4C34.5 7.6 28 8.6 24 12z"/><path fill="currentColor" d="M24 12v29.6c-1.6-1.4-3.6-2.4-6-3V11.4c2.4.6 4.4 1.6 6 3z" opacity=".55"/><path fill="currentColor" d="M24 12c4-3.4 10.5-4.4 17-3.6V38c-6.5-.8-13 .2-17 3.6z" opacity=".8"/></svg><svg class="qi qi-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13c-4-3.4-10-4.4-16-3.6V37c6-.8 12 .2 16 3.6 4-3.4 10-4.4 16-3.6V9.4C34 8.6 28 9.6 24 13z"/><path d="M24 13v27.6"/><path d="M13 16.5c2.8-.3 5.6.1 8 1.3M27 17.8c2.4-1.2 5.2-1.6 8-1.3"/></svg><svg class="qi qi-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-4-3.4-10.5-4.4-17-3.6V38c6.5-.8 13 .2 17 3.6 4-3.4 10.5-4.4 17-3.6V8.4C34.5 7.6 28 8.6 24 12z"/><path d="M24 12v29.6"/><path class="acc" d="M13 17c2.8-.3 5.6.1 8 1.3M27 18.3c2.4-1.2 5.2-1.6 8-1.3"/></svg><svg class="qi qi-grad" viewBox="0 0 48 48" aria-hidden="true"><path fill="url(#aioGrad)" d="M24 11c-4.2-3.6-11-4.7-18-3.8V39c7-.9 13.8.2 18 3.8 4.2-3.6 11-4.7 18-3.8V7.2C35 6.3 28.2 7.4 24 11z"/><path fill="#fff" opacity=".85" d="M22.6 13.2v26.2c.5.4.9.8 1.4 1.2.5-.4.9-.8 1.4-1.2V13.2c-.5-.4-.9-.8-1.4-1.2-.5.4-.9.8-1.4 1.2z"/><path stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" d="M12 17c3-.3 6 .1 8.6 1.4M27.4 18.4c2.6-1.3 5.6-1.7 8.6-1.4"/></svg><svg class="qi qi-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3.2-9.5-4.2-15-3.4V37c5.5-.8 11 .2 15 3.4 4-3.2 9.5-4.2 15-3.4V10.6C33.5 9.8 28 10.8 24 14z"/><path d="M24 14v26.4"/><path class="leaf" d="M38 6c1 6-2 10-8 11 0-6 3-10 8-11z"/><path class="leaf-vein" d="M38 6c-2.5 3.5-5 6.5-8 11"/></svg><span class="quran-fri-dot" id="quranFriDot" hidden aria-hidden="true"></span></a>
 <button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span></button>
 <button type="button" id="expiryFab" hidden title="Expiring soon" aria-label="Show expiring soon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10a16 16 0 0 1 16 16c0 12 4 16 4 16H12s4-4 4-16a16 16 0 0 1 16-16z"/><path d="M26 50a6 6 0 0 0 12 0"/></svg><span class="eh-badge" id="expiryBadge"></span></button></div>
 <div id="stickyNotes" aria-label="Sticky notes"></div>
@@ -1797,7 +1869,7 @@ html.aio-2027 #aio2027Exit{display:block}
     <div class="set-row"><div class="set-lab">Sticky note history<small>Closed notes, kept on this device</small></div>
      <div class="set-ctl"><button type="button" class="set-btn" id="setStickyHistBtn">Show history</button></div></div>
     <div id="setStickyHist"></div>
-    <div class="set-row"><div class="set-lab">Show Quran<small>Off removes the Quran tile completely</small></div>
+    <div class="set-row"><div class="set-lab">Show Quran<small>Quran in the bottom-left capsule · off hides it completely</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setShowQuran" role="switch" aria-label="Show Quran"></button></div></div>
     <div class="set-row"><div class="set-lab">Tiles<small>Reorder or hide · WiFi QR always last</small></div></div>
     <div id="setTiles"></div>
@@ -1898,7 +1970,7 @@ html.aio-2027 #aio2027Exit{display:block}
  var FILE2ID={'daman-filler.html':'daman-filler',
   'daman-submission-generator.html':'daman-submission',
   'tenancy-contract-filler.html':'tenancy','cv-creator.html':'cv-creator',
-  'expiry-reminder.html':'expiry-reminder','cash-memo.html':'cash-memo','pdf-tools.html':'pdf-tools','quran.html':'quran',
+  'expiry-reminder.html':'expiry-reminder','cash-memo.html':'cash-memo','pdf-tools.html':'pdf-tools',
   'wifi-qr.html':'wifi-qr'};
  var tileEls=[].slice.call(document.querySelectorAll('.tiles .tile'));
  tileEls.forEach(function(t){
@@ -1912,12 +1984,13 @@ html.aio-2027 #aio2027Exit{display:block}
   var saved=(S.get('tilesOrder')||[]).filter(function(id){return DEFAULT_ORDER.indexOf(id)>=0});
   var rest=DEFAULT_ORDER.filter(function(id){return saved.indexOf(id)<0});
   var order=saved.concat(rest).filter(function(id){return id!=='wifi-qr'});
-  /* v3.6.0.0: PDF Tools is new — on devices with a saved order it
-     slots in before Quran (its default place), not at the end */
+  /* v3.6.0.0: PDF Tools slots in at its default place (before
+     WiFi QR) on devices with an older saved order. v3.6.3.0:
+     Quran left the tile list, so saved orders/hidden lists that
+     still name it are filtered out by DEFAULT_ORDER above. */
   if(saved.length&&saved.indexOf('pdf-tools')<0){
    order=order.filter(function(id){return id!=='pdf-tools'});
-   var qi=order.indexOf('quran');
-   order.splice(qi<0?order.length:qi,0,'pdf-tools');
+   order.push('pdf-tools');
   }
   order.push('wifi-qr'); /* WiFi QR always last, enforced */
   return order;
@@ -1927,15 +2000,25 @@ html.aio-2027 #aio2027Exit{display:block}
   tileEls.forEach(function(t){
    var id=t.dataset.tileId;
    t.style.order=order.indexOf(id);
-   var hide=hidden.indexOf(id)>=0||(id==='quran'&&S.get('showQuran')===false);
+   var hide=hidden.indexOf(id)>=0;
    t.classList.toggle('tile-hidden',hide);
    if(!hide)visible++;
   });
-   try{var qp=JSON.parse(localStorage.getItem('aio-quran-pos')||'null'),qs=document.getElementById('quranTileSub');
-    if(qs){var qok=qp&&isFinite(qp.surah)&&qp.surah>=1&&qp.surah<=114;
-     qs.textContent=qok?'Continue · surah '+Math.round(qp.surah)
+   /* v3.6.3.0: Quran lives in the dock capsule; the old tile
+      subtitle (resume spot) is now its tooltip, Show Quran
+      controls the capsule icon, Fridays get a subtle dot */
+   try{var qb=document.getElementById('quranDockBtn');
+    if(qb){qb.hidden=S.get('showQuran')===false;
+     var qp=JSON.parse(localStorage.getItem('aio-quran-pos')||'null');
+     var qok=qp&&isFinite(qp.surah)&&qp.surah>=1&&qp.surah<=114;
+     var qlab='Quran · '+(qok?'Continue · surah '+Math.round(qp.surah)
       +(qp.ayah>=1?' · ayah '+Math.min(286,Math.round(qp.ayah)):'')
-      :'Read · meanings'}}catch(e){}
+      :'Read · meanings');
+     var fri=new Date().getDay()===5;
+     if(fri)qlab+=' · Friday: Surah Al-Kahf';
+     qb.title=qlab;qb.setAttribute('aria-label',qlab);
+     var fd=document.getElementById('quranFriDot');
+     if(fd)fd.hidden=!fri}}catch(e){}
   var sub=document.querySelector('.sub');
   if(sub)sub.textContent=visible>1?'Your tools, one place. Press 1–'+visible+' to open.'
    :visible===1?'Your tools, one place. Press 1 to open.'
@@ -1944,7 +2027,6 @@ html.aio-2027 #aio2027Exit{display:block}
  window.__aioVisibleTiles=function(){
   var order=effectiveOrder(),hidden=S.get('tilesHidden')||[];
   return order.filter(function(id){return hidden.indexOf(id)<0})
-   .filter(function(id){return !(id==='quran'&&S.get('showQuran')===false)})
    .map(function(id){return tileEls.filter(function(t){return t.dataset.tileId===id})[0]})
    .filter(Boolean);
  };
@@ -2349,6 +2431,9 @@ html.aio-2027 #aio2027Exit{display:block}
   if(!dock.contains(e.target)){dock.classList.remove('open');gear.setAttribute('aria-expanded','false')}
  });
  dock.addEventListener('mouseenter',function(){gear.setAttribute('aria-expanded','true')});
+ dock.addEventListener('focusin',function(){gear.setAttribute('aria-expanded','true')});
+ dock.addEventListener('focusout',function(e){
+  if(!dock.contains(e.relatedTarget))gear.setAttribute('aria-expanded','false')});
  dock.addEventListener('mouseleave',function(){
   dock.classList.remove('open');gear.setAttribute('aria-expanded','false')});
 })();
@@ -2370,7 +2455,7 @@ html.aio-2027 #aio2027Exit{display:block}
   if(e.key==='aio-settings'){applyAnim();applyTiles();applyPaper();paintUser();
    if(overlay.classList.contains('on'))refresh()}});
  /* returning from a tool (standalone hash, back button, refocus)
-    must show the fresh Quran resume subtitle, not the stale one */
+    must show the fresh Quran resume tooltip, not the stale one */
  addEventListener('hashchange',applyTiles);
  addEventListener('pageshow',applyTiles);
  addEventListener('focus',applyTiles);
@@ -2493,7 +2578,7 @@ html.aio-2027 #aio2027Exit{display:block}
   Palette:['Colour palette','Original look only'],
   Celebrations:['Special-day celebrations','Christmas, New Year, Eid, Friday & more · in Ramadan, Maghrib time under the clock (Abu Dhabi)'],
   InvOn:['Invoice reminder','Evening reminder on the home screen'],
-  ShowQuran:['Show Quran','Off removes the Quran tile completely'],
+  ShowQuran:['Show Quran','Quran in the bottom-left capsule · off hides it completely'],
   Anim:['Smooth animations','Gentle movement when things open and close'],
   Tilt:['Tile tilt on hover','Small cards only · never inside PDF Tools'],
   Clock:['Clock format','12-hour or 24-hour'],
@@ -3724,7 +3809,6 @@ function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2
 function quranShown(){
  try{var st=JSON.parse(lsGet('aio-settings')||'{}');
   if(st&&st.showQuran===false)return false;
-  if(st&&Array.isArray(st.tilesHidden)&&st.tilesHidden.indexOf('quran')>=0)return false;
  }catch(e){}
  return true;
 }
@@ -3743,6 +3827,8 @@ function eligible(now){
 }
 function maybeShow(){
  var now=new Date(),today=dateKey(now);
+ var fd=document.getElementById('quranFriDot');
+ if(fd)fd.hidden=now.getDay()!==5;
  /* v3.5.2.3: a popup left showing on Friday must not still be
     there on Saturday, nor after being settled in another tab */
  if(shownFor&&shownFor!==today){shownFor=null;tries=0;hide()}
@@ -3765,6 +3851,7 @@ banner.querySelector('.cb-x').addEventListener('click',function(e){
  lsSet('aio-quran-kahf-dismissed',dateKey(new Date()));hide();
 });
 banner.addEventListener('click',function(){
+ if(!quranShown()){hide();return} /* turned off while showing: no stale intent */
  var now=new Date();
  lsSet('aio-quran-kahf-dismissed',dateKey(now));hide();
  var prev=null;
@@ -3786,7 +3873,10 @@ document.addEventListener('visibilitychange',function(){
  if(!document.hidden)maybeShow()});
 addEventListener('hashchange',function(){setTimeout(maybeShow,400)});
 addEventListener('storage',function(e){
- if(e.key==='aio-quran-kahf-dismissed')maybeShow()});
+ if(e.key==='aio-quran-kahf-dismissed'||e.key==='aio-settings')maybeShow()});
+/* Show Quran toggled in this same document (home Settings): the
+   popup must obey at once, not up to 20s later */
+addEventListener('aio-settings-change',maybeShow);
 window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  state:function(){return{shownFor:shownFor,
   on:banner.classList.contains('on')}}};
@@ -3797,7 +3887,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=9ff57582942c");
+    var r=await fetch(n+"?v=afa3b92517a3");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
@@ -4009,7 +4099,11 @@ window.__aioToolsReady=(async function(){
   function sync(){
     var id=location.hash.replace('#','');
     if(id==='quran'){try{var st=JSON.parse(localStorage.getItem('aio-settings')||'{}');
-     if(st&&st.showQuran===false){close();return}}catch(e){}}
+     if(st&&st.showQuran===false){
+      /* strip the blocked hash so turning Show Quran back on does
+         not leave the URL claiming Quran is open */
+      try{history.replaceState(null,'',location.pathname+location.search)}catch(e2){}
+      close();return}}catch(e){}}
     if(EMBEDDED_TOOLS[id]){open(id);return}
     /* Split build, payload still downloading: a tile click (or direct
        hash) before it lands shows the spinner in the viewer instead
@@ -4072,7 +4166,11 @@ window.__aioToolsReady=(async function(){
     lastDataKeys=dataKeys(e.data.settings);
     try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{settings:e.data.settings}}))}catch(err){}
     frames.querySelectorAll('iframe').forEach(sendPalette);
-    if(current==='quran'&&e.data.settings&&e.data.settings.showQuran===false)back();
+    if(current==='quran'&&e.data.settings&&e.data.settings.showQuran===false){
+      /* ejected from inside Quran's Settings: remount next time so
+         reopening lands on reading, not the leftover Settings panel */
+      if(cache.quran)cache.quran.dirty=true;
+      back()}
   });
   addEventListener('hashchange',sync);
   addEventListener('keydown',function(e){if(e.key==='Escape'&&current)back()});
