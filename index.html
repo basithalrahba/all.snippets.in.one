@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.5.11';
+window.AIO_VERSION='3.6.5.12';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -1209,6 +1209,27 @@ select option:disabled{color:var(--mut,#888)}
  padding:6px 11px;cursor:pointer;margin:0;width:auto;
  transition:background .25s,color .25s;font-variant-numeric:lining-nums}
 .aio-sb-quick button:hover{background:var(--hover-bg);color:var(--hover-fg)}
+.aio-sb-results{display:none;margin-top:12px;max-height:min(46dvh,380px);
+ overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--edge);
+ padding-top:6px}
+.aio-sb-results.on{display:block}
+.aio-sb-result{display:flex;align-items:center;gap:10px;width:100%;
+ box-sizing:border-box;border:0;background:transparent;color:var(--tx);
+ font:inherit;text-align:left;padding:10px 10px;border-radius:12px;
+ cursor:pointer;margin:0;transition:background .2s ease}
+.aio-sb-result:hover,.aio-sb-result.active{background:var(--hover-bg);color:var(--hover-fg)}
+.aio-sb-result-main{flex:1;min-width:0}
+.aio-sb-result-main b{display:block;font-size:13.5px;font-weight:600;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aio-sb-result-main small{display:block;color:var(--mut);font-size:12px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.aio-sb-result:hover small,.aio-sb-result.active small{color:inherit;opacity:.75}
+.aio-sb-result-cat{flex:none;font-size:11px;font-weight:600;color:var(--mut);
+ border:1px solid var(--edge);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.aio-sb-result:hover .aio-sb-result-cat,.aio-sb-result.active .aio-sb-result-cat{color:inherit}
+.aio-sb-noresult{color:var(--mut);font-size:13px;text-align:center;padding:14px 8px}
+@media(max-width:640px){.aio-sb-results{max-height:52dvh}
+ .aio-sb-result-cat{display:none}}
 @media(max-width:640px){
  .aio-sb-searchbar{top:12px;width:calc(100% - 24px);padding:12px}
 }
@@ -3077,7 +3098,91 @@ html.aio-2027 #aio2027Exit{display:block}
    if(head)head.parentNode.insertBefore(frag2,head);
    if(head)frag2.appendChild(head);if(wrap2)frag2.appendChild(wrap2);
    return frag2}
+  if(kind==='@about')return aboutApp();
   return null}
+
+ /* v3.6.5.12 About App: honest in both places. In the Windows
+    app the shell bridge (window.AIO_APP, preload) supplies app
+    version, folders, update check and app toggles; on the
+    website the same page says so plainly, with no fake controls. */
+ function aboutApp(){
+  var B=(P==='set'?'set':'aio-set');
+  var wrap=document.createElement('div');wrap.className='aio-sb-item';
+  var bridge=null;
+  try{bridge=window.AIO_APP||(window.parent&&window.parent!==window?window.parent.AIO_APP:null)}catch(e){}
+  var ver=(window.AIO_VERSION||(typeof VERSION!=='undefined'?VERSION:''));
+  function row(title,small,ctl){
+   var r=document.createElement('div');r.className=ROW;
+   var lab=document.createElement('div');lab.className=B+'-lab';
+   lab.textContent=title;
+   if(small){var sm=document.createElement('small');sm.textContent=small;lab.appendChild(sm)}
+   r.appendChild(lab);
+   if(ctl){var c=document.createElement('div');c.className=B+'-ctl';c.appendChild(ctl);r.appendChild(c)}
+   wrap.appendChild(r);return r}
+  function btn(text,fn){
+   var b=document.createElement('button');b.type='button';b.className=B+'-btn';
+   b.textContent=text;b.addEventListener('click',fn);return b}
+  function sub(text){
+   var d=document.createElement('div');d.className='aio-sb-sub';d.textContent=text;wrap.appendChild(d)}
+  row('All in One · Version '+ver,
+      (bridge?'Windows app':'Website')+' · '+
+      (window.AIO_CHANNEL==='main'?'Main version':'Test version')+
+      ' · Your tools, one place.');
+  row('Tools included',
+      'Domestic Daman · Company Daman · Tenancy Contract · CV Creator · Expiry Reminder · Cash Memo · PDF Tools · Quran · WiFi QR');
+  if(!bridge){
+   sub('Windows app');
+   row('You are using the website',
+       'The Windows app adds a tray icon, Ctrl+Alt+A show/hide, reminder notifications and one-click updates. App options appear here when you open Settings inside the app.');
+   sub('Your data');
+   row('Saved in this browser',
+       'Settings, notes and expiry data stay on this device. Use Your data → Save a backup to move them.');
+   return wrap}
+  var infoRow=row('Windows app','Loading app details…');
+  var updRow=row('Updates','One-click updates come from the main website. Test versions never reach the app.',
+   btn('Check for updates',function(){try{bridge.checkUpdates()}catch(e){}}));
+  sub('App options');
+  var toggles=[
+   ['startWithWindows','Start with Windows','Opens quietly in the tray when Windows starts'],
+   ['closeToTray','Close button hides to tray','The app keeps reminding you; Quit in the tray really exits'],
+   ['reminders','Reminder notifications','Invoice and expiry reminders while the app is hidden'],
+   ['alwaysOnTop','Always on top','Keep the app window above other windows'],
+   ['spellcheck','Spellcheck','Off keeps names free of red squiggles']];
+  var switches={};
+  toggles.forEach(function(t){
+   var sw=document.createElement('button');sw.type='button';sw.className=B+'-sw';
+   sw.setAttribute('role','switch');sw.setAttribute('aria-checked','false');
+   sw.setAttribute('aria-label',t[1]);
+   sw.addEventListener('click',function(){
+    var on=sw.getAttribute('aria-checked')!=='true';
+    sw.setAttribute('aria-checked',String(on));
+    try{Promise.resolve(bridge.setSetting(t[0],on)).then(paint).catch(function(){})}catch(e){}});
+   switches[t[0]]=sw;row(t[1],t[2],sw)});
+  sub('Folders');
+  row('Downloads','Files you export are saved here, never overwriting.',
+   btn('Open Downloads',function(){try{bridge.openDownloads()}catch(e){}}));
+  row('Saved data','Settings, notes and expiry data for the app.',
+   btn('Open folder',function(){try{bridge.openDataFolder()}catch(e){}}));
+  sub('Shortcuts');
+  row('Ctrl+Alt+A','Show or hide the app from anywhere in Windows');
+  row('Ctrl+Shift+U','Check for updates');
+  row('Number keys 1–8','Open a tool from the home screen');
+  function paint(info){
+   if(!info)return;
+   var lab=infoRow.querySelector('.'+B+'-lab');
+   if(lab){lab.textContent='Windows app · Version '+(info.appVersion||ver);
+    var sm=document.createElement('small');
+    sm.textContent='Works offline · saved data stays on this PC'+
+     (info.shortcutOk===false?' · Ctrl+Alt+A is used by another app':'');
+    lab.appendChild(sm)}
+   var s=info.settings||{};
+   Object.keys(switches).forEach(function(k){
+    if(k in s)switches[k].setAttribute('aria-checked',String(!!s[k]))})}
+  function load(){try{Promise.resolve(bridge.getInfo()).then(paint).catch(function(){})}catch(e){}}
+  load();
+  var gear=$(P==='set'?'settingsBtn':'aioSetGear');
+  if(gear)gear.addEventListener('click',function(){setTimeout(load,60)});
+  return wrap}
  var LABELS={
   Theme:['Dark or light','Choose what is easier on your eyes'],
   UiStyle:['Look / style','Original is the classic look · other looks have dark/light only'],
@@ -3124,6 +3229,7 @@ html.aio-2027 #aio2027Exit{display:block}
   spark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>',
   grid:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
   tools:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6l-3 3 1.4 2.8 3.1-.8a4 4 0 0 1-5.3 4.3L7 21.5a2.1 2.1 0 0 1-3-3l9.3-9.3a4 4 0 0 1 1.2-2.7z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>',
   data:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13"/><path d="M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></svg>'};
  /* [key, cap, title, desc, icon, items] — item = suffix, @special,
     or ['#','Subheading'] flat subheading inside the page */
@@ -3148,7 +3254,9 @@ html.aio-2027 #aio2027Exit{display:block}
     ['#','PDF Tools'],'PdfNaming','PdfZip']],
   ['data','Advanced','Your data','Backup, restore and reset','data',
    [['#','Backup & restore'],'Backup','RestoreBtn','@backupNote',
-    ['#','Reset · clear or reset individual things'],'@reset']]];
+    ['#','Reset · clear or reset individual things'],'@reset']],
+  ['about','Advanced','About App','Version, updates and app details','info',
+   ['@about']]];
  var wrap=document.createElement('div');wrap.className='aio-sb';
  var rail=document.createElement('nav');rail.className='aio-sb-rail';
  rail.setAttribute('aria-label','Settings categories');
@@ -3180,6 +3288,11 @@ html.aio-2027 #aio2027Exit{display:block}
   var b=document.createElement('button');b.type='button';
   b.textContent=chip[0];b.dataset.q=chip[1];searchQuick.appendChild(b)});
  searchBar.appendChild(searchQuick);
+ var searchResults=document.createElement('div');
+ searchResults.className='aio-sb-results';
+ searchResults.setAttribute('role','listbox');
+ searchResults.setAttribute('aria-label','Search results');
+ searchBar.appendChild(searchResults);
  wrap.appendChild(searchBar);
  var none=document.createElement('p');none.className='aio-sb-none aio-sb-hide';
  none.textContent='No setting matches that search.';
@@ -3271,38 +3384,79 @@ html.aio-2027 #aio2027Exit{display:block}
    if(n.id&&/UserEmojiRow$/.test(n.id)&&n.style.display==='none'){
     n.style.display='';revealed.push({kind:'display',el:n})}
    n=n.parentNode}}
+ /* v3.6.5.12: results live INSIDE the floating card. Typing
+    only lists matches (setting + category); clicking a result
+    (or Enter) closes the card, opens that category and
+    scrolls to + highlights the exact row. */
+ var resultEls=[],activeResult=-1;
+ function resultLabel(el){
+  var lab=el.querySelector('.set-lab,.aio-set-lab');
+  var title='',small='';
+  if(lab){title=(lab.childNodes[0]&&lab.childNodes[0].textContent||'').trim();
+   var sm=lab.querySelector('small');if(sm)small=sm.textContent.trim()}
+  if(!title)title=el.textContent.trim().replace(/\s+/g,' ').slice(0,60);
+  return [title,small]}
+ function openResult(el){
+  var key=pageOf(el);
+  collapseSearch();
+  if(key)go(key,true);
+  revealHit(el);
+  el.classList.add('aio-sb-hit');
+  setTimeout(function(){
+   try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
+   try{dispatchEvent(new Event('resize'))}catch(e){}},90);
+  setTimeout(function(){el.classList.remove('aio-sb-hit');undoReveal()},2600)}
+ function paintActive(){
+  resultEls.forEach(function(b,i){
+   b.classList.toggle('active',i===activeResult);
+   b.setAttribute('aria-selected',String(i===activeResult))});
+  if(activeResult>=0&&resultEls[activeResult])
+   try{resultEls[activeResult].scrollIntoView({block:'nearest'})}catch(e){}}
  function runSearch(){
-  undoReveal();
   var q=search.value.trim().toLowerCase();
   items.forEach(function(el){el.classList.remove('aio-sb-hit')});
   Object.keys(btns).forEach(function(k){
    btns[k].classList.remove('has-hit');
    btns[k].querySelector('.aio-sb-n').textContent=''});
-  if(!q){none.classList.add('aio-sb-hide');return}
-  var counts={},first=null,any=false;
+  resultEls=[];activeResult=-1;searchResults.innerHTML='';
+  none.classList.add('aio-sb-hide');
+  if(!q){searchResults.classList.remove('on');return}
+  var counts={},matches=[];
   items.forEach(function(el){
-   /* v3.6.5.5: a row removed from the document (main-channel
-      celebration test keys) must not count as a silent match;
-      page title/description no longer highlights every row on
-      the page — counts mean matching settings only */
    if(!document.contains(el))return;
    if(el.hasAttribute&&el.hasAttribute('data-celeb-test')&&
       window.AIO_CHANNEL==='main')return;
    var key=pageOf(el);if(!key)return;
-   var hit=el.textContent.toLowerCase().indexOf(q)>=0;
-   if(hit){any=true;counts[key]=(counts[key]||0)+1;
-    el.classList.add('aio-sb-hit');if(!first)first=el}});
+   if(el.textContent.toLowerCase().indexOf(q)>=0){
+    counts[key]=(counts[key]||0)+1;matches.push(el)}});
   Object.keys(counts).forEach(function(k){
    if(!btns[k])return;btns[k].classList.add('has-hit');
    btns[k].querySelector('.aio-sb-n').textContent=counts[k]});
-  none.classList.toggle('aio-sb-hide',any);
-  if(!any)pane.scrollTop=0; /* no-match note sits at pane top */
-  if(first){revealHit(first);
-   var fk=pageOf(first);
-   if(fk&&fk!==current)go(fk,false);
-   setTimeout(function(){
-    try{first.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
-    try{dispatchEvent(new Event('resize'))}catch(e){}},80)}}
+  searchResults.classList.add('on');
+  if(!matches.length){
+   var nr=document.createElement('div');nr.className='aio-sb-noresult';
+   nr.textContent='No setting matches that search.';
+   searchResults.appendChild(nr);return}
+  matches.slice(0,30).forEach(function(el){
+   var key=pageOf(el),lab=resultLabel(el);
+   var cat=pages[key]?pages[key].querySelector('h3').textContent:key;
+   var b=document.createElement('button');b.type='button';
+   b.className='aio-sb-result';b.setAttribute('role','option');
+   b.setAttribute('aria-selected','false');
+   var main=document.createElement('span');main.className='aio-sb-result-main';
+   var t=document.createElement('b');t.textContent=lab[0];main.appendChild(t);
+   if(lab[1]){var sm=document.createElement('small');sm.textContent=lab[1];main.appendChild(sm)}
+   var c=document.createElement('span');c.className='aio-sb-result-cat';c.textContent=cat;
+   b.appendChild(main);b.appendChild(c);
+   b.addEventListener('click',function(){openResult(el)});
+   b.addEventListener('mouseenter',function(){
+    activeResult=resultEls.indexOf(b);paintActive()});
+   searchResults.appendChild(b);resultEls.push(b)});
+  if(matches.length>30){
+   var more=document.createElement('div');more.className='aio-sb-noresult';
+   more.textContent='Showing first 30 of '+matches.length+' — keep typing to narrow it down.';
+   searchResults.appendChild(more)}
+  activeResult=0;paintActive()}
  var searchOpen=false;
  function expandSearch(){
   if(searchOpen){search.focus();return}
@@ -3336,6 +3490,15 @@ html.aio-2027 #aio2027Exit{display:block}
   search.focus()});
  search.addEventListener('input',function(){
   searchClear.classList.toggle('has-q',!!search.value);runSearch()});
+ search.addEventListener('keydown',function(e){
+  if(!resultEls.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   activeResult=(activeResult+(e.key==='ArrowDown'?1:-1)+resultEls.length)%resultEls.length;
+   paintActive()}
+  else if(e.key==='Enter'){
+   e.preventDefault();
+   if(activeResult>=0&&resultEls[activeResult])resultEls[activeResult].click()}});
  searchQuick.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button[data-q]'):null;
   if(!b)return;search.value=b.dataset.q;
@@ -4550,7 +4713,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=98bd5219d382");
+    var r=await fetch(n+"?v=5054a455acd6");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
