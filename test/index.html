@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.5.3';
+window.AIO_VERSION='3.6.5.5';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -107,7 +107,7 @@ window.AIO_SETTINGS=(function(){
     return (k in cur)?cur[k]:DEFAULTS[k]}
   function set(k,v){cur[k]=v;save();notify(k)}
   function setMany(obj){for(var k in obj)cur[k]=obj[k];save();notify(null)}
-  function save(){try{localStorage.setItem('aio-settings',JSON.stringify(cur));
+  function save(){if(window.__aioRestoring)return false;try{localStorage.setItem('aio-settings',JSON.stringify(cur));
       if(cur.user&&typeof cur.user.name==='string')nameMirror(cur.user.name);
       return localStorage.getItem('aio-settings')===JSON.stringify(cur)}catch(e){return false}}
   addEventListener('pagehide',function(){save()});
@@ -144,7 +144,7 @@ window.AIO_SETTINGS=(function(){
     return v;
   }
   applyUiStyle(get('uiStyle'));
-  return{get:get,set:set,setMany:setMany,all:all,reset:reset,defaults:DEFAULTS,applyUiStyle:applyUiStyle,uiStyles:UI_STYLES};
+  return{get:get,set:set,setMany:setMany,all:all,reset:reset,defaults:DEFAULTS,applyUiStyle:applyUiStyle,uiStyles:UI_STYLES,nameMirror:nameMirror};
 })();
 </script>
 <style>
@@ -168,7 +168,7 @@ background:repeating-linear-gradient(90deg,transparent 0 79px,var(--vline) 79px 
 border:1px solid var(--edge);background:var(--card1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 color:var(--tx);font-size:18px;cursor:pointer;box-shadow:0 8px 22px var(--sh);transition:.2s}
 .theme:hover{background:var(--hover-bg);color:var(--hover-fg)}
-main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:64px 18px 56px}
+main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top,0px)) 18px 56px}
 .clock{text-align:center;margin-bottom:34px;animation:pop .7s cubic-bezier(.2,.9,.3,1) backwards}
 
 /* v3.3.0 User: theme-based avatar (initials / person / emoji / photo) */
@@ -451,7 +451,7 @@ color:var(--mut);cursor:pointer;font-size:14px;line-height:1;transition:.2s;padd
 padding:1px 9px;font-size:11px;font-weight:600;margin-right:4px}
 
 /* daily invoice reminder capsule (top-left, 7-10 PM) */
-#invoiceReminder{position:fixed;top:12px;left:12px;z-index:60;display:flex;align-items:center;
+#invoiceReminder{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:60;display:flex;align-items:center;
 height:40px;border-radius:999px;border:1px solid var(--edge);background:var(--card1);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);
 box-shadow:0 10px 24px var(--sh),0 0 14px -4px var(--edgeglow,transparent);
@@ -517,7 +517,8 @@ box-shadow:0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);trans
 #stickyBtn:hover{background:var(--hover-bg);color:var(--hover-fg);transform:translateY(-2px)}
 #stickyBtn svg{width:25px;height:25px}
 #stickyNotes{position:absolute;left:14px;top:76px;z-index:59;
-display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 220px);overflow:visible}
+display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 220px);overflow:visible;
+transition:top .45s cubic-bezier(.4,0,.2,1)}
 .sticky{width:248px;border-radius:18px;border:1px solid var(--edge);
 background:linear-gradient(145deg,var(--card1),var(--card2));backdrop-filter:blur(16px);
 -webkit-backdrop-filter:blur(16px);box-shadow:0 14px 36px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
@@ -684,7 +685,7 @@ main{transition:padding .45s cubic-bezier(.4,0,.2,1)}
 .clock.dragging{cursor:grabbing}
 .clock:focus-visible{outline:2px solid var(--tx);outline-offset:6px;border-radius:18px}
 .time,.greet,.dates,.maghrib,h1{transition:font-size .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}
-html[data-home-align="left"] main,html[data-home-align="right"] main{padding-top:64px}
+html[data-home-align="left"] main,html[data-home-align="right"] main{padding-top:calc(64px + env(safe-area-inset-top,0px))}
 html[data-home-align="left"] .home-head{margin-left:0;margin-right:auto;text-align:left}
 html[data-home-align="right"] .home-head{margin-left:auto;margin-right:0;text-align:right}
 html[data-home-align="left"] .clock,html[data-home-align="right"] .clock{margin-bottom:6px}
@@ -706,7 +707,7 @@ html[data-home-align="right"] .maghrib{justify-content:flex-end;font-size:11.5px
 html[data-home-align="left"] h1,html[data-home-align="right"] h1{font-size:18px;margin-bottom:14px}
 html[data-home-align="left"] h1{text-align:left}
 html[data-home-align="right"] h1{text-align:right}
-html[data-home-align="left"] #stickyNotes{top:210px}
+html[data-home-align="left"] #stickyNotes{top:var(--aio-sticky-top,210px)}
 /* v3.6.5.1 easter egg: flicked to the right, the whole clock set
    turns Arabic RTL (dir=rtl on .home-head only; tiles, Settings,
    capsule untouched). Arabic script must not be letter-spaced or
@@ -714,6 +715,12 @@ html[data-home-align="left"] #stickyNotes{top:210px}
    is the right edge, so rows pack flush right with flex-start. */
 html[data-home-align="right"] .home-head{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
 html[data-home-align="right"] .greet{letter-spacing:0;text-transform:none;font-size:12px}
+html[data-home-align="right"][data-ui] .greet{font-style:normal;font-family:inherit}
+.greet.has-ar{letter-spacing:0;text-transform:none;font-style:normal}
+html[data-home-align="left"] #aio2027{text-align:left;margin-left:0;margin-right:auto}
+html[data-home-align="right"] #aio2027{text-align:right;margin-left:auto;margin-right:0}
+html[data-home-align="left"] #aio2027 .y,html[data-home-align="right"] #aio2027 .y{font-size:clamp(40px,8vw,64px)}
+html[data-home-align="left"] #aio2027 .cd,html[data-home-align="right"] #aio2027 .cd{font-size:12px}
 html[data-home-align="right"] .time{letter-spacing:0}
 html[data-home-align="right"] h1{letter-spacing:0}
 html[data-home-align="right"] .greet-row{justify-content:flex-start}
@@ -1147,38 +1154,54 @@ select option:disabled{color:var(--mut,#888)}
  #setPanel .set-lab{flex-basis:140px;min-width:min(140px,100%)}
  #setPanel .aio-sb-pane{padding:12px 12px 18px}
 }
-/* v3.6.5.3 Search is a rail option above BASICS: clicking it
-   stretches the search bar across the whole panel length;
-   clicking anywhere outside it (or Escape) shrinks it back to
-   the rail option and clears the search. Overlay, so nothing
-   underneath shifts while it stretches. */
+/* v3.6.5.4 Search is a rail option above BASICS (Take D):
+   clicking it opens a floating search card centre-top over the
+   softly blurred panel, with quick suggestion chips; clicking
+   anywhere outside it (or Escape) closes it back to the rail
+   option and clears the search. Overlay, so nothing underneath
+   shifts while it opens. */
 .aio-sb{position:relative}
-.aio-sb-searchbar{position:absolute;left:12px;top:14px;width:184px;height:46px;
- z-index:6;border-radius:14px;overflow:hidden;opacity:0;visibility:hidden;
- pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.28);
- transition:width .35s cubic-bezier(.4,0,.2,1),opacity .18s ease .17s,
+.aio-sb-rail,.aio-sb-pane{transition:filter .35s ease,opacity .35s ease}
+.aio-sb.searching .aio-sb-rail,.aio-sb.searching .aio-sb-pane{
+ filter:blur(1.5px);opacity:.65}
+.aio-sb-searchbar{position:absolute;left:50%;top:18px;
+ width:min(480px,calc(100% - 32px));z-index:6;border-radius:20px;
+ padding:14px;box-sizing:border-box;opacity:0;visibility:hidden;
+ pointer-events:none;border:1px solid var(--edge);
+ background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1,#fff);
+ box-shadow:0 24px 60px rgba(0,0,0,.38);
+ transform:translate(-50%,-18px) scale(.96);
+ transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .25s ease,
   visibility 0s linear .35s}
-.aio-sb-searchbar.on{width:calc(100% - 24px);opacity:1;visibility:visible;
- pointer-events:auto;
- transition:width .35s cubic-bezier(.4,0,.2,1),opacity .18s ease,visibility 0s}
-.aio-sb-searchbar>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);
+.aio-sb-searchbar.on{opacity:1;visibility:visible;pointer-events:auto;
+ transform:translate(-50%,0) scale(1);
+ transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .25s ease,
+  visibility 0s}
+.aio-sb-searchrow{position:relative;display:flex;align-items:center}
+.aio-sb-searchrow>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);
  width:19px;height:19px;stroke:var(--mut);fill:none;stroke-width:1.8;
  stroke-linecap:round;stroke-linejoin:round;pointer-events:none;z-index:1}
 .aio-sb-searchbar .aio-sb-search{width:100%;height:46px;margin:0;box-sizing:border-box;
- padding:12px 44px 12px 43px;border-radius:14px;
- background:linear-gradient(160deg,var(--card1),var(--card2)),var(--bg1,#fff)}
+ padding:12px 44px 12px 43px;border-radius:999px;
+ background:var(--card1)}
 .aio-sb-searchclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);
  width:34px;height:34px;flex:none;border:0;border-radius:999px;background:transparent;
  color:var(--mut);font:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0;
  margin:0;display:none;place-items:center;transition:background .25s,color .25s}
 .aio-sb-searchclear:hover{background:var(--hover-bg);color:var(--hover-fg)}
 .aio-sb-searchclear.has-q{display:grid}
+.aio-sb-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.aio-sb-quick button{border:1px solid var(--edge);background:transparent;
+ color:var(--mut);font:inherit;font-size:12px;border-radius:999px;
+ padding:6px 11px;cursor:pointer;margin:0;width:auto;
+ transition:background .25s,color .25s;font-variant-numeric:lining-nums}
+.aio-sb-quick button:hover{background:var(--hover-bg);color:var(--hover-fg)}
 @media(max-width:640px){
- .aio-sb-searchbar{left:8px;top:12px;width:50px}
- .aio-sb-searchbar.on{width:calc(100% - 16px)}
+ .aio-sb-searchbar{top:12px;width:calc(100% - 24px);padding:12px}
 }
 @media (prefers-reduced-motion:reduce){
- .aio-sb-searchbar,.aio-sb-searchbar.on{transition:none}
+ .aio-sb-searchbar,.aio-sb-searchbar.on,
+ .aio-sb-rail,.aio-sb-pane{transition:none}
 }
 </style>
 <style id="aio-celebration-style">
@@ -1518,6 +1541,7 @@ html.aio-2027 #aio2027Exit{display:block}
       /* name kept exactly as typed, bidi-isolated in Arabic mode */
       greet+=(ar?'\u060C \u2068':', ')+String(uu.name).trim().split(/\s+/)[0]+(ar?'\u2069':'')}catch(e){}
     $('greet').textContent=greet;
+    $('greet').classList.toggle('has-ar',/[\u0600-\u06FF]/.test(greet));
     var c24=window.AIO_SETTINGS&&AIO_SETTINGS.get('clock24');
     /* v3.5.0.3 Arabic Language Day: numbers in Arabic-Indic
        numerals (lining, legible) while the day/test is active;
@@ -1547,6 +1571,12 @@ html.aio-2027 #aio2027Exit{display:block}
       else{head.removeAttribute('dir');head.removeAttribute('lang')}
       var h1=head.querySelector('h1');
       if(h1)h1.textContent=ar?'\u0627\u0644\u0643\u0644 \u0641\u064A \u0648\u0627\u062D\u062F':'All in One'}
+    /* v3.6.5.5: sticky notes sit below the real head height in
+       left mode (Maghrib line / wrapped dates), not a fixed guess */
+    if(head&&v==='left'){var hb=head.getBoundingClientRect().bottom+
+      (window.scrollY||0);
+     document.documentElement.style.setProperty('--aio-sticky-top',
+      Math.round(hb+14)+'px')}
     var c=$('homeClock');if(c){c.setAttribute('aria-valuenow',ALIGN.indexOf(v));
       c.setAttribute('aria-valuetext',v==='center'?'Centre':('Top '+v))}
     tick()}
@@ -1556,6 +1586,7 @@ html.aio-2027 #aio2027Exit{display:block}
   function stepAlign(dir){var i=ALIGN.indexOf(curAlign())+dir;
     i=Math.max(0,Math.min(2,i));setAlign(ALIGN[i])}
   addEventListener('aio-settings-change',applyHomeAlign);
+  addEventListener('resize',applyHomeAlign);
   addEventListener('storage',function(e){if(e.key==='aio-settings')setTimeout(applyHomeAlign,0)});
   (function(){
     var clock=$('homeClock'),main=$('homeHead');
@@ -1565,10 +1596,11 @@ html.aio-2027 #aio2027Exit{display:block}
       if(e.key==='ArrowLeft'){e.preventDefault();stepAlign(-1)}
       if(e.key==='ArrowRight'){e.preventDefault();stepAlign(1)}});
     clock.addEventListener('pointerdown',function(e){
+      if(drag)return; /* second finger must not reset the gesture */
       if(e.target.closest('button,a,input,select,textarea'))return;
       if(e.pointerType==='mouse'&&e.button!==0)return;
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),
-        lx:e.clientX,lt:performance.now(),vx:0,moved:false};
+        pts:[{x:e.clientX,t:performance.now()}],moved:false};
       try{clock.setPointerCapture(e.pointerId)}catch(err){}
     });
     clock.addEventListener('pointermove',function(e){
@@ -1578,8 +1610,8 @@ html.aio-2027 #aio2027Exit{display:block}
       if(!drag.moved&&Math.abs(dy)>Math.abs(dx)*1.4){drag=null;return}
       drag.moved=true;clock.classList.add('dragging');
       var now=performance.now();
-      if(now>drag.lt)drag.vx=(e.clientX-drag.lx)/(now-drag.lt);
-      drag.lx=e.clientX;drag.lt=now;
+      drag.pts.push({x:e.clientX,t:now});
+      while(drag.pts.length>2&&now-drag.pts[0].t>140)drag.pts.shift();
       main.style.transition='none';
       var shift=Math.max(-130,Math.min(130,dx*.38));
       main.style.transform='translateX('+shift+'px)';
@@ -1587,16 +1619,27 @@ html.aio-2027 #aio2027Exit{display:block}
     });
     function end(e){
       if(!drag||e.pointerId!==drag.id)return;
-      var dx=e.clientX-drag.x,vx=drag.vx,moved=drag.moved;drag=null;
+      var dx=e.clientX-drag.x,moved=drag.moved,pts=drag.pts;drag=null;
       clock.classList.remove('dragging');
       main.style.transition='';main.style.transform='';
       if(!moved)return;
+      /* velocity from the last ~140ms only: a flick-then-hold or
+         a 1ms jitter segment must not step the clock */
+      var now=performance.now(),vx=0;
+      var recent=pts.filter(function(p){return now-p.t<=160});
+      if(recent.length>1){var a=recent[0],b=recent[recent.length-1];
+       if(b.t-a.t>=40)vx=(b.x-a.x)/(b.t-a.t)}
       if(dx<-64||vx<-.45)stepAlign(-1);
       else if(dx>64||vx>.45)stepAlign(1);
       else applyHomeAlign();
     }
+    function cancel(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      drag=null;clock.classList.remove('dragging');
+      main.style.transition='';main.style.transform='';applyHomeAlign();
+    }
     clock.addEventListener('pointerup',end);
-    clock.addEventListener('pointercancel',end);
+    clock.addEventListener('pointercancel',cancel);
   })();
   tick();setInterval(tick,1000);
   var tiles=document.querySelectorAll('.tile');
@@ -1755,8 +1798,10 @@ html.aio-2027 #aio2027Exit{display:block}
       home.style.paddingTop='0px';home.style.paddingBottom='0px';
       fab.hidden=false;fab.classList.remove('eh-pop');void fab.offsetWidth;
       fab.classList.add('eh-pop');
-      setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');home.style.height='';home.style.marginTop='';home.style.paddingTop='';home.style.paddingBottom='';ehAnimating=false},370);
+      clearTimeout(window.__ehMinTimer);
+      window.__ehMinTimer=setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');home.style.height='';home.style.marginTop='';home.style.paddingTop='';home.style.paddingBottom='';ehAnimating=false},370);
     }else if(animate==='max'){
+      clearTimeout(window.__ehMinTimer); /* bell tap wins the race */
       ehAnimating=true;setTimeout(function(){ehAnimating=false},380);
       fab.hidden=false;home.hidden=false;
       home.classList.remove('eh-out');
@@ -1785,6 +1830,7 @@ html.aio-2027 #aio2027Exit{display:block}
     else render();
   });
   addEventListener('storage',function(e){
+    if(e.key==='aio-expiry-min')ehSessionMin=null; /* other tab wins */
     if(e.key==='aio-expiry-data-v1'||e.key==='aio-expiry-min'||
        e.key==='aio-expiry-dismissed')render()});
   addEventListener('focus',function(){render()});
@@ -2408,11 +2454,12 @@ html.aio-2027 #aio2027Exit{display:block}
   return 'This Device';
  }
  function userCfg(){return S.get('user')}
- function userName(u){return (u.name===null||u.name===undefined)?deviceDefaultName():String(u.name)}
+ function userName(u){return (u.name===null||u.name===undefined)?deviceDefaultName():String(u.name).trim()}
  function userInitials(u){
   var n=userName(u).trim();if(!n)return '';
   var parts=n.split(/\s+/).filter(Boolean);
-  var a=parts[0].charAt(0),b=parts.length>1?parts[parts.length-1].charAt(0):'';
+  /* code points, not UTF-16 units: emoji-first names */
+  var a=Array.from(parts[0])[0]||'',b=parts.length>1?(Array.from(parts[parts.length-1])[0]||''):'';
   return (a+b).toUpperCase();
  }
  var PERSON_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>';
@@ -2462,9 +2509,16 @@ html.aio-2027 #aio2027Exit{display:block}
  }
  function setUser(patch){var u=userCfg();for(var k in patch)u[k]=patch[k];
   S.set('user',u);paintUser()}
- $('setUserName').addEventListener('input',function(){setUser({name:this.value})});
- $('setUserName').addEventListener('change',function(){setUser({name:this.value})});
- $('setUserName').addEventListener('blur',function(){setUser({name:this.value})});
+ (function(){var inp=$('setUserName');
+  function saveName(trim){
+   var u=userCfg();
+   /* v3.6.5.5: merely focusing/blurring must not persist the
+      device guess as a real name; whitespace-only = cleared */
+   if((u.name===null||u.name===undefined)&&inp.value===deviceDefaultName())return;
+   setUser({name:trim?inp.value.trim():inp.value})}
+  inp.addEventListener('input',function(){saveName(false)});
+  inp.addEventListener('change',function(){saveName(true)});
+  inp.addEventListener('blur',function(){saveName(true)})})();
  $('setUserAvatarStyle').querySelectorAll('button').forEach(function(b){
   b.addEventListener('click',function(){setUser({avatarStyle:b.dataset.v})})});
  $('setUserGreet').addEventListener('click',function(){
@@ -2612,10 +2666,17 @@ html.aio-2027 #aio2027Exit{display:block}
     ' items from '+(payload.exportedAt?String(payload.exportedAt).slice(0,10):'the backup')+
     '). The page will reload.',
     function(){
+     /* v3.6.5.5: pagehide save must not clobber the restore with
+        the stale in-memory settings; cookie name follows backup */
+     window.__aioRestoring=true;
      collectKeys().forEach(function(k){
       try{localStorage.removeItem(k)}catch(e){}});
      keys.forEach(function(k){
       try{localStorage.setItem(k,String(payload.data[k]))}catch(e){}});
+     var rn='';
+     try{var rs=JSON.parse(payload.data['aio-settings']||'null');
+      if(rs&&rs.user&&typeof rs.user.name==='string')rn=rs.user.name}catch(e){}
+     if(S.nameMirror)S.nameMirror(rn);
      location.reload();
     });
   };
@@ -2668,7 +2729,9 @@ html.aio-2027 #aio2027Exit{display:block}
   try{refresh()}catch(e){}
   setTimeout(function(){$('setClose').focus()},60)}
  function close(){overlay.classList.remove('on');
-  document.body.style.overflow=''}
+  document.body.style.overflow='';
+  if(window.__aioCollapseSetSearch)window.__aioCollapseSetSearch();
+  if(window.__aioLockResets)window.__aioLockResets()}
  $('settingsBtn').addEventListener('click',open);
 
 /* dock capsule: tap expands on touch, second tap opens settings;
@@ -2702,14 +2765,26 @@ html.aio-2027 #aio2027Exit{display:block}
   if(!dock.contains(e.relatedTarget))gear.setAttribute('aria-expanded','false')});
  dock.addEventListener('mouseleave',function(){
   dock.classList.remove('open');gear.setAttribute('aria-expanded','false')});
+ /* v3.6.5.5: returning from Quran/Settings must not leave the
+    capsule rolled out (touch has no mouseleave) */
+ function closeDock(){dock.classList.remove('open');
+  gear.setAttribute('aria-expanded','false')}
+ var qBtn=document.getElementById('quranDockBtn');
+ if(qBtn)qBtn.addEventListener('click',closeDock);
+ gear.addEventListener('click',function(){
+  var ov=document.getElementById('setOverlay');
+  if(ov&&ov.classList.contains('on'))closeDock()});
+ addEventListener('hashchange',closeDock);
+ addEventListener('pageshow',closeDock);
 })();
 
  $('setClose').addEventListener('click',close);
  $('setDone').addEventListener('click',close);
  overlay.addEventListener('click',function(e){if(e.target===overlay)close()});
  addEventListener('keydown',function(e){
-  if(e.key==='Escape'){if($('setConfirm').classList.contains('on'))closeConfirm();
-   else if(overlay.classList.contains('on'))close()}});
+  if(e.key==='Escape'){if($('setConfirm').classList.contains('on')){
+    e.stopPropagation();closeConfirm()}
+   else if(overlay.classList.contains('on')){e.stopPropagation();close()}}});
  /* version easter egg */
  $('setVersion').textContent='All in One · Version '+window.AIO_VERSION;
  var taps=0;
@@ -2914,9 +2989,9 @@ html.aio-2027 #aio2027Exit{display:block}
  var rail=document.createElement('nav');rail.className='aio-sb-rail';
  rail.setAttribute('aria-label','Settings categories');
  var pane=document.createElement('div');pane.className='aio-sb-pane';
- /* v3.6.5.3: Search is a rail option above BASICS; clicking it
-    stretches the bar across the whole panel, clicking outside
-    (or Escape) shrinks it back and clears the search. */
+ /* v3.6.5.4: Search is a rail option above BASICS; clicking it
+    opens a floating search card centre-top (Take D), clicking
+    outside (or Escape) closes it and clears the search. */
  var searchBtn=document.createElement('button');searchBtn.type='button';
  searchBtn.className='aio-sb-searchbtn';searchBtn.title='Search';
  searchBtn.setAttribute('aria-label','Search settings');
@@ -2924,15 +2999,23 @@ html.aio-2027 #aio2027Exit{display:block}
  searchBtn.innerHTML=ICONS.search+'<span class="aio-sb-lab">Search</span>';
  rail.appendChild(searchBtn);
  var searchBar=document.createElement('div');searchBar.className='aio-sb-searchbar';
- searchBar.innerHTML=ICONS.search;
+ var searchRow=document.createElement('div');searchRow.className='aio-sb-searchrow';
+ searchRow.innerHTML=ICONS.search;
  var search=document.createElement('input');search.type='search';
  search.className='aio-sb-search';search.placeholder='Search settings…';
  search.setAttribute('aria-label','Search settings');
- searchBar.appendChild(search);
+ searchRow.appendChild(search);
  var searchClear=document.createElement('button');searchClear.type='button';
  searchClear.className='aio-sb-searchclear';searchClear.textContent='\u00d7';
  searchClear.title='Clear search';searchClear.setAttribute('aria-label','Clear search');
- searchBar.appendChild(searchClear);
+ searchRow.appendChild(searchClear);
+ searchBar.appendChild(searchRow);
+ var searchQuick=document.createElement('div');searchQuick.className='aio-sb-quick';
+ var searchChips=[['Dark or light','dark'],['Memo number','memo'],['ZIP','zip']];
+ searchChips.forEach(function(chip){
+  var b=document.createElement('button');b.type='button';
+  b.textContent=chip[0];b.dataset.q=chip[1];searchQuick.appendChild(b)});
+ searchBar.appendChild(searchQuick);
  wrap.appendChild(searchBar);
  var none=document.createElement('p');none.className='aio-sb-none aio-sb-hide';
  none.textContent='No setting matches that search.';
@@ -3005,7 +3088,27 @@ html.aio-2027 #aio2027Exit{display:block}
   var n=el;while(n&&n!==body){
    if(n.classList&&n.classList.contains('aio-sb-page'))return n.dataset.sbKey;
    n=n.parentNode}return ''}
+ var revealed=[];
+ function undoReveal(){revealed.forEach(function(r){
+   if(r.kind==='open')r.el.classList.remove('open');
+   else if(r.kind==='hidden')r.el.hidden=true;
+   else if(r.kind==='display')r.el.style.display='none'});
+  revealed=[]}
+ /* v3.6.5.5: a hit inside a collapsed wrap (reset buttons,
+    tiles, emoji row) was highlighted invisibly — open the wrap
+    for the search, restore it when the search clears */
+ function revealHit(el){
+  var n=el;
+  while(n&&n!==body){
+   if(n.id&&/ResetWrap$|TilesWrap$|StickyHist$/.test(n.id)){
+    if(n.hidden){n.hidden=false;revealed.push({kind:'hidden',el:n})}
+    else if(!n.classList.contains('open')){
+     n.classList.add('open');revealed.push({kind:'open',el:n})}}
+   if(n.id&&/UserEmojiRow$/.test(n.id)&&n.style.display==='none'){
+    n.style.display='';revealed.push({kind:'display',el:n})}
+   n=n.parentNode}}
  function runSearch(){
+  undoReveal();
   var q=search.value.trim().toLowerCase();
   items.forEach(function(el){el.classList.remove('aio-sb-hit')});
   Object.keys(btns).forEach(function(k){
@@ -3014,18 +3117,23 @@ html.aio-2027 #aio2027Exit{display:block}
   if(!q){none.classList.add('aio-sb-hide');return}
   var counts={},first=null,any=false;
   items.forEach(function(el){
-   var key=pageOf(el);
-   var pageText=key?pages[key].querySelector('h3').textContent+' '+
-    pages[key].querySelector('.aio-sb-pd').textContent:'';
-   var hit=el.textContent.toLowerCase().indexOf(q)>=0||
-    pageText.toLowerCase().indexOf(q)>=0;
+   /* v3.6.5.5: a row removed from the document (main-channel
+      celebration test keys) must not count as a silent match;
+      page title/description no longer highlights every row on
+      the page — counts mean matching settings only */
+   if(!document.contains(el))return;
+   if(el.hasAttribute&&el.hasAttribute('data-celeb-test')&&
+      window.AIO_CHANNEL==='main')return;
+   var key=pageOf(el);if(!key)return;
+   var hit=el.textContent.toLowerCase().indexOf(q)>=0;
    if(hit){any=true;counts[key]=(counts[key]||0)+1;
     el.classList.add('aio-sb-hit');if(!first)first=el}});
   Object.keys(counts).forEach(function(k){
    if(!btns[k])return;btns[k].classList.add('has-hit');
    btns[k].querySelector('.aio-sb-n').textContent=counts[k]});
   none.classList.toggle('aio-sb-hide',any);
-  if(first){
+  if(!any)pane.scrollTop=0; /* no-match note sits at pane top */
+  if(first){revealHit(first);
    var fk=pageOf(first);
    if(fk&&fk!==current)go(fk,false);
    setTimeout(function(){
@@ -3034,7 +3142,7 @@ html.aio-2027 #aio2027Exit{display:block}
  var searchOpen=false;
  function expandSearch(){
   if(searchOpen){search.focus();return}
-  searchOpen=true;searchBar.classList.add('on');
+  searchOpen=true;searchBar.classList.add('on');wrap.classList.add('searching');
   searchBtn.classList.add('on');
   searchBtn.setAttribute('aria-expanded','true');
   setTimeout(function(){
@@ -3042,26 +3150,43 @@ html.aio-2027 #aio2027Exit{display:block}
  function collapseSearch(){
   if(!searchOpen)return;
   searchOpen=false;searchBar.classList.remove('on');
+  wrap.classList.remove('searching');
   searchBtn.classList.remove('on');
   searchBtn.setAttribute('aria-expanded','false');
   searchClear.classList.remove('has-q');
   if(search.value){search.value='';runSearch()}
   if(document.activeElement===search)search.blur()}
+ window.__aioCollapseSetSearch=collapseSearch;
+ /* v3.6.5.5: category changed in another tab/tool applies to
+    this already-loaded page on next open (and live via storage) */
+ function syncCat(){var k=null;
+  try{k=localStorage.getItem('aio-set-cat')}catch(e){}
+  if(k&&pages[k]&&k!==current)go(k,false)}
+ var gearEl=$(P==='set'?'settingsBtn':'aioSetGear');
+ if(gearEl)gearEl.addEventListener('click',syncCat);
+ addEventListener('storage',function(e){
+  if(e.key==='aio-set-cat')syncCat()});
  searchBtn.addEventListener('click',expandSearch);
  searchClear.addEventListener('click',function(){
   search.value='';searchClear.classList.remove('has-q');runSearch();
   search.focus()});
  search.addEventListener('input',function(){
   searchClear.classList.toggle('has-q',!!search.value);runSearch()});
- /* clicking anywhere outside the stretched bar shrinks it back;
+ searchQuick.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button[data-q]'):null;
+  if(!b)return;search.value=b.dataset.q;
+  searchClear.classList.add('has-q');runSearch();search.focus()});
+ /* clicking anywhere outside the floating card closes it back;
     the click itself still lands (category, control, Done…) */
  addEventListener('pointerdown',function(e){
   if(searchOpen&&!searchBar.contains(e.target)&&
      !searchBtn.contains(e.target))collapseSearch()},true);
- /* Escape shrinks the bar first; a second Escape closes Settings
+ /* Escape closes the card first; a second Escape closes Settings
     (registered before the panel's own Escape handler) */
  addEventListener('keydown',function(e){
   if(e.key==='Escape'&&searchOpen){
+   var cf=$(P+'Confirm');
+   if(cf&&cf.classList.contains('on'))return; /* confirm is on top */
    e.preventDefault();e.stopImmediatePropagation();
    collapseSearch();searchBtn.focus()}},true);
 })();
@@ -3152,7 +3277,8 @@ html.aio-2027 #aio2027Exit{display:block}
   if(btn)btn.textContent=on?'Deactivate':'Activate';
  }
  lock(false);
- var pending=false;
+ var pending=false,pendingReset=false;
+ window.__aioLockResets=function(){pending=false;pendingReset=false;lock(false)};
  if(btn)btn.addEventListener('click',function(){
   if(btn.textContent!=='Activate'){lock(false);return}
   /* warning popup before unlocking */
@@ -3165,10 +3291,12 @@ html.aio-2027 #aio2027Exit{display:block}
  var yes=document.getElementById('setConfirmYes'),
      no=document.getElementById('setConfirmNo');
  if(yes)yes.addEventListener('click',function(){
-  if(pending){pending=false;lock(true)}});
- if(no)no.addEventListener('click',function(){pending=false});
+  if(pending){pending=false;lock(true)}
+  else if(pendingReset){pendingReset=false;lock(false)}});
+ if(no)no.addEventListener('click',function(){
+  pending=false;pendingReset=false});
  resets.forEach(function(b){
-  b.addEventListener('click',function(){setTimeout(function(){lock(false)},50)})});
+  b.addEventListener('click',function(){pendingReset=true})});
 })();
 </script>
 <script>
@@ -3444,8 +3572,14 @@ banner.innerHTML='<span class="cb-ico" aria-hidden="true"></span>'+
  '<button type="button" class="cb-x" aria-label="Dismiss celebration">&times;</button>';
 document.body.appendChild(flash);document.body.appendChild(glow);
 document.body.appendChild(canvas);document.body.appendChild(banner);
-var bannerTimer=null;
+var bannerTimer=null,pendingBanner=null;
+function kahfOn(){var k=document.getElementById('aioKahfBanner');
+ return !!(k&&k.classList.contains('on'))}
 function showBanner(ev,ms){
+ /* v3.6.5.5: queue is two-way — a banner raised while the Kahf
+    card is up (Celebrations toggled back on, test cycle) waits
+    for it instead of landing on top of it */
+ if(kahfOn()){pendingBanner={ev:ev,ms:ms};return}
  banner.querySelector('.cb-ico').textContent=ev.icon||'\u2726';
  var bt=banner.querySelector('.cb-title');bt.textContent=ev.title;
  if(ev.arabicNumerals)bt.setAttribute('dir','rtl');else bt.removeAttribute('dir');
@@ -3456,7 +3590,10 @@ function showBanner(ev,ms){
  clearTimeout(bannerTimer);
  bannerTimer=setTimeout(hideBanner,ms||6500);
 }
-function hideBanner(){banner.classList.remove('on');clearTimeout(bannerTimer)}
+function hideBanner(){banner.classList.remove('on');clearTimeout(bannerTimer);pendingBanner=null}
+addEventListener('aio-kahf-hidden',function(){
+ if(pendingBanner&&!kahfOn()){var p=pendingBanner;pendingBanner=null;
+  showBanner(p.ev,p.ms)}});
 banner.addEventListener('click',hideBanner);
 
 /* ---------- particles ---------- */
@@ -4191,13 +4328,15 @@ function maybeShow(){
  }
  if(!eligible(now)||shownFor===today)return; /* in a tool: wait */
  var celeb=document.getElementById('aioCelebBanner');
- if(celeb&&celeb.classList.contains('on')&&tries<120){
-  tries++;setTimeout(maybeShow,500);return; /* celebration card first */
+ if(celeb&&celeb.classList.contains('on')){
+  tries++;setTimeout(maybeShow,500);return; /* celebration card first, no cap */
  }
  shownFor=today;tries=0;
  requestAnimationFrame(function(){banner.classList.add('on')});
 }
-function hide(){banner.classList.remove('on')}
+function hide(){var was=banner.classList.contains('on');
+ banner.classList.remove('on');
+ if(was)try{dispatchEvent(new Event('aio-kahf-hidden'))}catch(e){}}
 banner.querySelector('.cb-x').addEventListener('click',function(e){
  e.stopPropagation();
  lsSet('aio-quran-kahf-dismissed',dateKey(new Date()));hide();
@@ -4239,7 +4378,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=121ae08b0359");
+    var r=await fetch(n+"?v=a3a79c5dbd85");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
