@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.8.0';
+window.AIO_VERSION='3.6.8.1';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -5393,7 +5393,7 @@ var TOOLS=[
   aliases:['pdf','pdf tools','merge pdf','split pdf'],
   desc:'Local-only PDF tools — files never leave this device. Merge, Compress, Images to PDF, PDF to JPG, Split, Pages, Watermark, Metadata and Sign (keys 1–9 inside). Every sub-tool handles images beside PDFs in upload order, each image one page at its original size, 1/2/4/6 items per page, and the imported list clears itself after successful work.'},
  {id:'letters',file:'letters.html',name:'Letters',
-  aliases:['letters','letter','salary certificate','noc','leave letter','resignation letter','warning letter','offer letter'],
+  aliases:['letters','letter','notepad','letterhead','create a notepad','salary certificate','noc','leave letter','resignation letter','warning letter','offer letter'],
   desc:'41 ready company letters — salary and employment certificates, NOC, leave, resignation, warning, offer, bank, visa, payment and more. Pin favourites to the top, pick Simple (plainest English) or Professional, Short, Medium or Long, type only the names and details, add anything extra above the signature, then save the A4 PDF and print if you want.'},
  {id:'quran',file:'quran.html',name:'Quran',
   aliases:['quran','koran','surah','hadith'],
@@ -6127,7 +6127,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=2111ae1201c8");
+    var r=await fetch(n+"?v=f744778c3e6d");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
