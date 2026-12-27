@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.7.3';
+window.AIO_VERSION='3.6.7.4';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -4860,7 +4860,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
   on:banner.classList.contains('on')}}};
 })();
 </script>
-<!-- aio-chatbot:start v3.6.7.3 -->
+<!-- aio-chatbot:start v3.6.7.4 -->
 <style id="aio-chat-style">
 /* Extras centre chatbot button (Scherzo's held design): bevel
    circle, code-drawn 4-square logo, one square filled. It sits
@@ -5094,6 +5094,20 @@ html.aio-no-anim .aio-chat-table-wrap{animation:none}
 html.aio-no-anim #aioChatPanel{transition:opacity .15s ease}
 html.aio-no-anim #aioChatBtn:hover .aio-chat-disc,html.aio-no-anim #aioChatBtn:focus-visible .aio-chat-disc{transform:none}
 html.aio-no-anim .aio-chat-msg{animation:none}
+
+/* v3.6.7.4 Extras pinned a lot lower: fixed near the viewport
+   bottom, independent of cards, clock mode and page scroll.
+   Main gets bottom scroll room so cards/expiry preview can
+   scroll clear of it on short screens. */
+main{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))!important;
+ transition:padding-top .58s cubic-bezier(.22,1,.36,1)}
+#aioDock{position:fixed;left:18px;right:18px;
+ bottom:calc(18px + env(safe-area-inset-bottom,0px));
+ width:auto;max-width:1244px;margin:0 auto;z-index:70}
+@media(max-width:640px){
+ main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
+ #aioDock{left:10px;right:10px;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
 @media print{#aioChatBackdrop,#aioChatBtn{display:none!important}}
 </style>
 <div id="aioChatBackdrop" aria-hidden="true">
@@ -5862,9 +5876,12 @@ function setChips(list){
 }
 setChips(DEFAULT_CHIPS);
 function placePanel(){
-  var r=btn.getBoundingClientRect();
+  /* anchor to the fixed Extras row, not the button: the press
+     spring/hover lift moves the button rect mid-click */
+  var dock=document.getElementById('aioDock'),
+      r=dock?dock.getBoundingClientRect():btn.getBoundingClientRect();
   panel.style.setProperty('--aio-chat-bottom',
-    Math.max(12,window.innerHeight-r.top+14)+'px');
+    Math.max(12,window.innerHeight-r.top+10)+'px');
 }
 function openChat(){
   if(open){input.focus();return}
@@ -5995,7 +6012,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=3d1827159789");
+    var r=await fetch(n+"?v=1174ebefd10f");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
