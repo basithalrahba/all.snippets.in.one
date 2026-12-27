@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.7.2';
+window.AIO_VERSION='3.6.7.3';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -1490,7 +1490,7 @@ body.viewing #aio2027Exit{display:none!important} /* v3.6.6.3: never floats over
    rewriting that whole stack. */
 #aioDock{position:relative;left:auto;bottom:auto;z-index:2;
  display:flex;flex-direction:row;align-items:stretch;gap:0;
- width:100%;height:auto!important;margin:20px 0 0;padding:0;
+ width:100%;height:auto!important;margin:34px 0 0;padding:0;
  border:0;background:transparent;box-shadow:none;overflow:visible;
  backdrop-filter:none;-webkit-backdrop-filter:none;
  animation:pop .7s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:.3s}
@@ -1583,7 +1583,7 @@ html.aio-2027 #aioDock #quranDockBtn::before,html.aio-2027 #aioDock #stickyBtn::
 html.aio-2027 #aioDock #expiryFab::before,html.aio-2027 #aioDock #settingsBtn::before{
  background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
 @media(max-width:640px){
- #aioDock{margin-top:16px}
+ #aioDock{margin-top:26px}
  #aioDock #quranDockBtn,#aioDock #stickyBtn,#aioDock #expiryFab,#aioDock #settingsBtn{gap:16px}
  #aioDock #quranDockBtn::before,#aioDock #stickyBtn::before,
  #aioDock #expiryFab::before,#aioDock #settingsBtn::before{width:48px;height:48px}
@@ -1703,7 +1703,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   <div class="vframes" id="vframes"><div class="vload" id="vload" role="status" aria-label="Loading"></div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Invoice System in a new tab">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="aio-ext-invoice" rel="noreferrer" title="Open Invoice System (reuses its tab if already open)">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
 
 <div id="stickyNotes" aria-label="Sticky notes"></div>
 
@@ -4860,14 +4860,14 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
   on:banner.classList.contains('on')}}};
 })();
 </script>
-<!-- aio-chatbot:start v3.6.7.2 -->
+<!-- aio-chatbot:start v3.6.7.3 -->
 <style id="aio-chat-style">
 /* Extras centre chatbot button (Scherzo's held design): bevel
    circle, code-drawn 4-square logo, one square filled. It sits
    in the Extras row as the middle of five, same disc size as
    its neighbours, no visible text or branding. */
 #aioDock #aioChatBtn{flex:1 1 0;min-width:0;position:relative;
- display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:19px;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;
  padding:4px 2px 2px;border:0;background:transparent;box-shadow:none;border-radius:18px;
  font:inherit;cursor:pointer;overflow:visible;color:var(--tx);
  opacity:1!important;visibility:visible!important;pointer-events:none;
@@ -4907,7 +4907,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  border:1.5px solid currentColor;opacity:0;transform:translate(-50%,-50%) scale(.12)}
 #aioChatBtn .dock-lab{visibility:hidden}
 @media(max-width:640px){
- #aioDock #aioChatBtn{gap:12px}
+ #aioDock #aioChatBtn{gap:6px}
  #aioChatBtn .aio-chat-disc{width:56px;height:56px}
  #aioChatBtn .aio-chat-logo{width:31px;height:31px}}
 /* v3.6.7.1: chatbot exactly at the centre of Extras, a bit
@@ -4955,7 +4955,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
 #aioDock>#expiryFab>.dock-lab,#aioDock>#settingsBtn>.dock-lab,
 #aioDock .eh-badge,#aioDock .quran-fri-dot{pointer-events:auto}
 #aioDock>#quranDockBtn,#aioDock>#stickyBtn,#aioDock>#expiryFab,
-#aioDock>#settingsBtn{gap:11px;padding:0 2px 2px}
+#aioDock>#settingsBtn{gap:23px;padding:0 2px 2px}
 #aioDock>#quranDockBtn::before,#aioDock>#stickyBtn::before,
 #aioDock>#expiryFab::before,#aioDock>#settingsBtn::before{
  top:8px;width:52px;height:52px;box-sizing:border-box}
@@ -4967,7 +4967,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
 #aioDock .quran-fri-dot{top:12px}
 @media(max-width:640px){
  #aioDock>#quranDockBtn,#aioDock>#stickyBtn,#aioDock>#expiryFab,
- #aioDock>#settingsBtn{gap:12px}
+ #aioDock>#settingsBtn{gap:22px}
  #aioDock>#quranDockBtn::before,#aioDock>#stickyBtn::before,
  #aioDock>#expiryFab::before,#aioDock>#settingsBtn::before{
   top:8px;width:48px;height:48px}
@@ -5379,8 +5379,40 @@ function openSettings(page,label){
     },140);
   },80);
 }
+/* v3.6.7.3 tab reuse: every external service opens in its own
+   named tab (aio-ext-<service>). Asking again focuses that tab
+   instead of a duplicate and does not reload it, so a Gemini /
+   WhatsApp / invoice session stays exactly as left; a different
+   address for the same service (a new Google search) navigates
+   the existing tab. Honest browser limits: a tab opened by hand
+   has no name to look up, and another browser/profile cannot be
+   seen — reuse covers tabs All in One opened (every command and
+   the invoice button, from now on). 'noopener' is deliberately
+   not passed: it forces a brand-new tab and kills reuse. */
+var extWins={};
+function extKey(url){
+  try{var h=new URL(url).hostname.replace(/^www\./,'');
+    var map={'gemini.google.com':'gemini','web.whatsapp.com':'whatsapp',
+      'badrtype.ae':'invoice','mail.google.com':'gmail',
+      'drive.google.com':'drive','calendar.google.com':'calendar',
+      'translate.google.com':'translate','youtube.com':'youtube',
+      'chatgpt.com':'chatgpt','maps.google.com':'maps',
+      'google.com':'google'};
+    return map[h]||h.replace(/[^a-z0-9]+/gi,'-')}catch(e){return 'site'}}
 function openExternal(url){closeChat();
-  window.open(url,'_blank','noopener,noreferrer')}
+  var key=extKey(url),name='aio-ext-'+key,w=extWins[key];
+  if(w&&!w.closed){
+    if(extWins[key+':url']!==url){
+      try{w.location.href=url}catch(e){w=window.open(url,name)}
+      if(w){extWins[key]=w;extWins[key+':url']=url}}
+    try{w.focus()}catch(e){}
+    return}
+  w=window.open(url,name);
+  if(w){extWins[key]=w;extWins[key+':url']=url;try{w.focus()}catch(e){}}}
+var irOpen=document.getElementById('irOpen');
+if(irOpen)irOpen.addEventListener('click',function(e){
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();openExternal(irOpen.href)});
 function expiryRows(){
   if(Array.isArray(window.__aioExpiryRows))return window.__aioExpiryRows;
   try{var r=JSON.parse(localStorage.getItem('aio-expiry-data-v1')||'null');
@@ -5963,7 +5995,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=4d0538ac6528");
+    var r=await fetch(n+"?v=3d1827159789");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
