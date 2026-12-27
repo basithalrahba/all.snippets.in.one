@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.7.2';
+window.AIO_VERSION='3.6.8.0';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -1490,7 +1490,7 @@ body.viewing #aio2027Exit{display:none!important} /* v3.6.6.3: never floats over
    rewriting that whole stack. */
 #aioDock{position:relative;left:auto;bottom:auto;z-index:2;
  display:flex;flex-direction:row;align-items:stretch;gap:0;
- width:100%;height:auto!important;margin:20px 0 0;padding:0;
+ width:100%;height:auto!important;margin:34px 0 0;padding:0;
  border:0;background:transparent;box-shadow:none;overflow:visible;
  backdrop-filter:none;-webkit-backdrop-filter:none;
  animation:pop .7s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:.3s}
@@ -1583,7 +1583,7 @@ html.aio-2027 #aioDock #quranDockBtn::before,html.aio-2027 #aioDock #stickyBtn::
 html.aio-2027 #aioDock #expiryFab::before,html.aio-2027 #aioDock #settingsBtn::before{
  background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
 @media(max-width:640px){
- #aioDock{margin-top:16px}
+ #aioDock{margin-top:26px}
  #aioDock #quranDockBtn,#aioDock #stickyBtn,#aioDock #expiryFab,#aioDock #settingsBtn{gap:16px}
  #aioDock #quranDockBtn::before,#aioDock #stickyBtn::before,
  #aioDock #expiryFab::before,#aioDock #settingsBtn::before{width:48px;height:48px}
@@ -1670,13 +1670,18 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6h24a6 6 0 0 1 6 6v34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="12" y="14" width="34" height="44" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 28h18M20 37h18M20 46h10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="48" r="11" fill="currentColor"/><path d="M52.5 42.5a4.6 4.6 0 0 0-6 5.6L42 52.6a2.1 2.1 0 1 0 3 3l4.5-4.5a4.6 4.6 0 0 0 5.6-6l-3.4 3.4-2.6-.7-.7-2.6z" fill="var(--bg1)"/></svg><svg class="ti ti-duo" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="5" width="26" height="34" rx="6" fill="currentColor" opacity=".28"/><rect x="8" y="10" width="26" height="34" rx="6" fill="currentColor" opacity=".85"/><path d="M14 20h14M14 27h14M14 34h8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/></svg><svg class="ti ti-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="16" height="30" rx="4"/><rect x="27" y="9" width="16" height="30" rx="4"/><path d="M10 18h6M10 25h6M32 18h6M32 25h6"/><path d="M24 6v36" stroke-dasharray="3 4"/><path d="M18 42h-4M30 42h4"/></svg><svg class="ti ti-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5l18 9-18 9L6 14z"/><path d="M8 23l16 8 16-8"/><path d="M8 31l16 8 16-8"/><path class="acc" d="M39 33l1.2 3.3L43.5 37.5l-3.3 1.2L39 42l-1.2-3.3-3.3-1.2 3.3-1.2z"/></svg><svg class="ti ti-grad" viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="5" width="26" height="34" rx="6" fill="url(#aioGrad)" opacity=".45"/><rect x="7" y="10" width="26" height="34" rx="6" fill="url(#aioGrad)"/><path d="M13 20h14M13 27h14M13 34h8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/></svg><svg class="ti ti-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7h18v29"/><rect x="9" y="12" width="25" height="32" rx="5"/><path d="M15 22h13M15 29h13M15 36h7"/><path class="leaf" d="M40 5c.8 5-1.6 8.4-6.6 9.2C33.4 9.2 35.8 5.8 40 5z"/><path class="leaf-vein" d="M40 5c-2 2.9-4.1 5.8-6.6 9.2"/></svg>
       <span class="bot"><span class="tl">PDF Tools<small>Merge · split · convert</small></span><span class="arr">→</span></span>
     </a>
-    <a class="tile" style="--i:7" href="#wifi-qr" data-tool="wifi-qr">
+    <a class="tile" style="--i:7" href="#letters" data-tool="letters">
+      <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 18l22 16 22-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="ti ti-duo" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="6" fill="currentColor" opacity=".28"/><path d="M6 13l18 13 18-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ti ti-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="38" height="26" rx="4"/><path d="M7 14l17 12 17-12"/></svg><svg class="ti ti-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="38" height="26" rx="5"/><path class="acc" d="M7 14l17 12 17-12"/></svg><svg class="ti ti-grad" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="9" width="42" height="30" rx="7" fill="url(#aioGrad)"/><path d="M6 13l18 13 18-13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ti ti-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="38" height="26" rx="7"/><path d="M7 14l17 12 17-12"/><path class="leaf" d="M38 6c1 6-2 10-8 11 0-6 3-10 8-11z"/><path class="leaf-vein" d="M38 6c-2.5 3.5-5 6.5-8 11"/></svg>
+      <span class="bot"><span class="tl">Letters<small>Company letters · simple &amp; professional</small></span><span class="arr">→</span></span>
+    </a>
+    <a class="tile" style="--i:8" href="#wifi-qr" data-tool="wifi-qr">
       <svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="36" y="10" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="10" y="36" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38 38h6v6h-6zM48 48h6v6h-6zM48 38h6M38 50h4" fill="currentColor"/></svg>
       <svg class="ti ti-duo" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="10" fill="currentColor" opacity=".22"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M14 22a15 15 0 0 1 20 0M18.5 28a9 9 0 0 1 11 0"/><circle cx="24" cy="34" r="3.2" fill="currentColor"/></svg><svg class="ti ti-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20a21 21 0 0 1 30 0M14.5 26.5a13 13 0 0 1 19 0M20 32.5a5.5 5.5 0 0 1 8 0"/><circle cx="24" cy="38" r="1.6" fill="currentColor"/></svg><svg class="ti ti-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="34" height="34" rx="9"/><path d="M14 22a14 14 0 0 1 20 0M18.5 28a7.5 7.5 0 0 1 11 0"/><circle class="acc" cx="24" cy="34" r="2.8"/></svg><svg class="ti ti-grad" viewBox="0 0 48 48" aria-hidden="true" ><rect x="5" y="5" width="38" height="38" rx="11" fill="url(#aioGrad)"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" d="M13.5 21.5a15 15 0 0 1 21 0M18 27.5a9 9 0 0 1 12 0"/><circle cx="24" cy="34" r="3.4" fill="#fff"/></svg><svg class="ti ti-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 21a20 20 0 0 1 28 0M15 27a12.5 12.5 0 0 1 18 0M20 32.5a5.5 5.5 0 0 1 8 0"/><circle cx="24" cy="38" r="1.7" fill="currentColor"/><path class="leaf" d="M38 6c1 6-2 10-8 11 0-6 3-10 8-11z"/><path class="leaf-vein" d="M38 6c-2.5 3.5-5 6.5-8 11"/></svg>
       <span class="bot"><span class="tl">WiFi QR<small>Share network</small></span><span class="arr">→</span></span>
     </a>
   </nav>
-  <p class="sub">Your tools, one place. Press 1–8 to open.</p>
+  <p class="sub">Your tools, one place. Press 1–9 to open.</p>
 <nav id="aioDock" aria-label="Extras">
 <a id="quranDockBtn" href="#quran" data-tool="quran" title="Quran" aria-label="Quran"><svg class="qi" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 15c-5-4.2-12-5.4-20-4.4V50c8-1 15 .2 20 4.4 5-4.2 12-5.4 20-4.4V10.6c-8-1-15 .2-20 4.4z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 15v39.4"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M18 20c3.5-.4 7 .1 10 1.6M18 28c3.5-.4 7 .1 10 1.6M36 21.6c3-1.5 6.5-2 10-1.6M36 29.6c3-1.5 6.5-2 10-1.6"/></svg><svg class="qi qi-duo" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" opacity=".28" d="M24 12C20 8.6 13.5 7.6 7 8.4V38c6.5-.8 13 .2 17 3.6 4-3.4 10.5-4.4 17-3.6V8.4C34.5 7.6 28 8.6 24 12z"/><path fill="currentColor" d="M24 12v29.6c-1.6-1.4-3.6-2.4-6-3V11.4c2.4.6 4.4 1.6 6 3z" opacity=".55"/><path fill="currentColor" d="M24 12c4-3.4 10.5-4.4 17-3.6V38c-6.5-.8-13 .2-17 3.6z" opacity=".8"/></svg><svg class="qi qi-plan" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13c-4-3.4-10-4.4-16-3.6V37c6-.8 12 .2 16 3.6 4-3.4 10-4.4 16-3.6V9.4C34 8.6 28 9.6 24 13z"/><path d="M24 13v27.6"/><path d="M13 16.5c2.8-.3 5.6.1 8 1.3M27 17.8c2.4-1.2 5.2-1.6 8-1.3"/></svg><svg class="qi qi-mauve" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-4-3.4-10.5-4.4-17-3.6V38c6.5-.8 13 .2 17 3.6 4-3.4 10.5-4.4 17-3.6V8.4C34.5 7.6 28 8.6 24 12z"/><path d="M24 12v29.6"/><path class="acc" d="M13 17c2.8-.3 5.6.1 8 1.3M27 18.3c2.4-1.2 5.2-1.6 8-1.3"/></svg><svg class="qi qi-grad" viewBox="0 0 48 48" aria-hidden="true"><path fill="url(#aioGrad)" d="M24 11c-4.2-3.6-11-4.7-18-3.8V39c7-.9 13.8.2 18 3.8 4.2-3.6 11-4.7 18-3.8V7.2C35 6.3 28.2 7.4 24 11z"/><path fill="#fff" opacity=".85" d="M22.6 13.2v26.2c.5.4.9.8 1.4 1.2.5-.4.9-.8 1.4-1.2V13.2c-.5-.4-.9-.8-1.4-1.2-.5.4-.9.8-1.4 1.2z"/><path stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" d="M12 17c3-.3 6 .1 8.6 1.4M27.4 18.4c2.6-1.3 5.6-1.7 8.6-1.4"/></svg><svg class="qi qi-verd" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3.2-9.5-4.2-15-3.4V37c5.5-.8 11 .2 15 3.4 4-3.2 9.5-4.2 15-3.4V10.6C33.5 9.8 28 10.8 24 14z"/><path d="M24 14v26.4"/><path class="leaf" d="M38 6c1 6-2 10-8 11 0-6 3-10 8-11z"/><path class="leaf-vein" d="M38 6c-2.5 3.5-5 6.5-8 11"/></svg><span class="quran-fri-dot" id="quranFriDot" hidden aria-hidden="true"></span><span class="dock-lab">Quran</span></a>
 <button type="button" id="stickyBtn" title="New sticky note" aria-label="New sticky note"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h36v30L36 54H14z"/><path d="M50 40H36v14"/></svg><span class="eh-badge" id="stickyBadge" hidden></span><span class="dock-lab">Sticky note</span></button>
@@ -1686,12 +1691,21 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
 </nav>
 
   <section class="expiry-home" id="expiryHome" hidden>
-    <div class="eh-head"><h2>Expiring soon <span class="eh-count" id="expiryCount"></span></h2>
+    <div id="expiredBlock" hidden>
+    <div class="eh-head" id="expiredHead"><h2>Already expired <span class="eh-count" id="expiredCount"></span></h2></div>
+    <div class="eh-wrap"><table class="eh-table">
+      <thead><tr><th>Name</th><th>Renewals</th><th></th></tr></thead>
+      <tbody id="expiredBody"></tbody></table></div>
+    <p class="eh-more" id="expiredMore" hidden></p>
+    </div>
+    <div id="soonBlock">
+    <div class="eh-head" id="soonHead"><h2>Expiring soon <span class="eh-count" id="expiryCount"></span></h2>
     <button type="button" class="eh-min" id="expiryMin" title="Minimize" aria-label="Minimize expiry table">–</button></div>
     <div class="eh-wrap"><table class="eh-table">
       <thead><tr><th>Name</th><th>Renewals</th><th></th></tr></thead>
       <tbody id="expiryBody"></tbody></table></div>
     <p class="eh-more" id="expiryMore" hidden></p>
+    </div>
   </section>
   </main>
 <div class="viewer" id="viewer" aria-hidden="true">
@@ -1703,7 +1717,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   <div class="vframes" id="vframes"><div class="vload" id="vload" role="status" aria-label="Loading"></div></div>
 </div>
 
-<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="_blank" rel="noopener noreferrer" title="Open Invoice System in a new tab">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
+<div id="invoiceReminder" role="status"><button type="button" class="ir-cover" id="irCover" title="Reminder" aria-label="Reminder" aria-expanded="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h22l8 8v44H18z"/><path d="M40 6v8h8"/><path d="M25 26h16M25 36h16M25 46h10"/></svg></button><span class="ir-text"><span id="irMsg">Do invoice :</span> <span class="ir-test" id="irTest" hidden>test preview</span></span><a class="ir-open" id="irOpen" href="https://www.badrtype.ae/" target="aio-ext-invoice" rel="noreferrer" title="Open Invoice System (reuses its tab if already open)">Open Invoice System <span aria-hidden="true">↗</span></a><button type="button" class="ir-day" id="irDay" title="Close the invoice reminder for the rest of today" aria-label="Close for the day" tabindex="-1" aria-hidden="true">Close for the day</button><button type="button" class="ir-x" id="irX" title="Remove reminder — hold for more options" aria-label="Remove reminder. Hold for more options" aria-expanded="false" aria-haspopup="true">×</button></div>
 
 <div id="stickyNotes" aria-label="Sticky notes"></div>
 
@@ -2070,7 +2084,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     })()}
     window.__aioExpiryRows=rows; /* v3.6.7.0: chatbot expiry answers */
     var n=new Date(),today=new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));
-    var gone=dismissed(),items=[];
+    var gone=dismissed(),items=[],expired=[];
     /* a newer entry for same sponsor+name supersedes older Active ones
        (renewals delivered by seed-merge; mirror Expiry Reminder process()) */
     var latestExp={};
@@ -2088,6 +2102,23 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'){
         var m=Math.round((iq-today)/86400000);
         if(m>=0&&m<=win)parts.push({type:'Iqama',date:iq,days:m})}
+      /* v3.6.7.5 already expired: Active/Expired Daman past its
+         date, Iqama past its date unless Cancelled/Superseded/
+         Renewed; the superseded-by-newer check above already ran */
+      var expParts=[];
+      if((r.status==='Active'||r.status==='Expired')&&exp){
+        var ed=Math.round((exp-today)/86400000);
+        if(ed<0)expParts.push({type:'Daman',date:exp,days:ed,ago:-ed})}
+      if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'&&r.status!=='Renewed'){
+        var em=Math.round((iq-today)/86400000);
+        if(em<0)expParts.push({type:'Iqama',date:iq,days:em,ago:-em})}
+      if(expParts.length){
+        expParts.sort(function(a,b){return b.ago-a.ago});
+        var ekey='expired|'+(r.sponsor||'')+'|'+r.name+'|'+expParts.map(function(x){
+          return x.type+':'+x.date.toISOString().slice(0,10)}).join(',');
+        if(gone.indexOf(ekey)<0)expired.push({name:r.name,sponsor:r.sponsor,
+          parts:expParts,key:ekey,ago:expParts[0].ago});
+      }
       if(!parts.length)return;
       parts.sort(function(a,b){return a.days-b.days});
       var key=(r.sponsor||'')+'|'+r.name+'|'+parts.map(function(x){
@@ -2096,14 +2127,38 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       items.push({name:r.name,sponsor:r.sponsor,parts:parts,key:key,min:parts[0].days});
     });
     items.sort(function(a,b){return a.min-b.min});
+    /* expired grouped by sponsor (sponsor with the longest-expired
+       first), longest ago first inside each sponsor */
+    var sponsorAgo={};
+    expired.forEach(function(it){var k=String(it.sponsor||'').toLowerCase();
+      if(!sponsorAgo[k]||it.ago>sponsorAgo[k])sponsorAgo[k]=it.ago});
+    expired.sort(function(a,b){
+      var sa=sponsorAgo[String(a.sponsor||'').toLowerCase()],
+          sb=sponsorAgo[String(b.sponsor||'').toLowerCase()];
+      if(sb!==sa)return sb-sa;
+      var sp=String(a.sponsor||'').localeCompare(String(b.sponsor||''));
+      if(sp)return sp;
+      if(b.ago!==a.ago)return b.ago-a.ago;
+      return String(a.name).localeCompare(String(b.name))});
     var minimized=false;try{minimized=localStorage.getItem('aio-expiry-min')==='1'}catch(e){}
     var startMode=window.AIO_SETTINGS?AIO_SETTINGS.get('previewStart'):'remembered';
     if(ehSessionMin!==null)minimized=ehSessionMin;
     else if(startMode==='open')minimized=false;
     else if(startMode==='minimized')minimized=true;
-    if(!items.length){home.hidden=true;fab.hidden=true;return}
+    if(!items.length&&!expired.length){home.hidden=true;fab.hidden=true;
+      document.body.classList.remove('aio-expiry-open');return}
     document.getElementById('expiryCount').textContent='\u00b7 '+items.length+' people within '+((window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30)||30)+' days';
-    document.getElementById('expiryBadge').textContent=items.length;
+    document.getElementById('expiredCount').textContent='\u00b7 '+expired.length+(expired.length===1?' person':' people');
+    document.getElementById('expiredBlock').hidden=!expired.length;
+    document.getElementById('soonBlock').hidden=!items.length;
+    /* minimize button rides the first visible table's head */
+    document.getElementById(expired.length?'expiredHead':'soonHead')
+      .appendChild(document.getElementById('expiryMin'));
+    /* badge = unique people across both tables */
+    var badgePeople={};
+    items.concat(expired).forEach(function(it){
+      badgePeople[String(it.sponsor||'').toLowerCase()+'|'+String(it.name).toLowerCase()]=1});
+    document.getElementById('expiryBadge').textContent=Object.keys(badgePeople).length;
     var shown=items.slice(0,12);
     document.getElementById('expiryBody').innerHTML=shown.map(function(it){
       var renewals=it.parts.map(function(x){
@@ -2117,9 +2172,24 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     if(items.length>shown.length){more.hidden=false;
       more.textContent='+'+(items.length-shown.length)+' more in Expiry Reminder'}
     else more.hidden=true;
+    var eshown=expired.slice(0,12);
+    document.getElementById('expiredBody').innerHTML=eshown.map(function(it){
+      var renewals=it.parts.map(function(x){
+        return '<span class="eh-type">'+x.type+'</span>'+fmt(x.date)+
+        ' <span class="eh-days red ago">'+x.ago+'d ago</span>'}).join(' &nbsp; ');
+      return '<tr><td><b>'+esc(it.name)+'</b><small>'+esc(it.sponsor)+'</small></td><td>'+renewals+
+      '</td><td><button type="button" class="eh-x" data-dismiss="'+esc(it.key)+
+      '" title="Hide from home preview (stays in Expiry Reminder)" aria-label="Hide '+esc(it.name)+
+      ' from home preview">\u00d7</button></td></tr>'}).join('');
+    var emore=document.getElementById('expiredMore');
+    if(expired.length>eshown.length){emore.hidden=false;
+      emore.textContent='+'+(expired.length-eshown.length)+' more in Expiry Reminder'}
+    else emore.hidden=true;
     var effMin=animate==='min'?true:animate==='max'?false:minimized;
+    /* v3.6.7.5: gradual blur behind Extras only while preview on */
+    document.body.classList.toggle('aio-expiry-open',!effMin);
     fab.setAttribute('aria-expanded',String(!effMin));
-    fab.setAttribute('aria-label',(effMin?'Show':'Hide')+' expiring soon');
+    fab.setAttribute('aria-label',(effMin?'Show':'Hide')+' expiry preview');
     if(animate==='min'&&!home.hidden){
       ehAnimating=true;
       home.classList.remove('eh-in');
@@ -2150,7 +2220,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     ehSessionMin=!minimized;
     try{localStorage.setItem('aio-expiry-min',ehSessionMin?'1':'0')}catch(e){}
     render(minimized?'max':'min')});
-  document.getElementById('expiryBody').addEventListener('click',function(e){
+  home.addEventListener('click',function(e){ /* dismiss x in either table */
     var k=e.target.dataset&&e.target.dataset.dismiss;
     if(!k)return;
     var gone=dismissed();if(gone.indexOf(k)<0)gone.push(k);
@@ -2617,7 +2687,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
  var FILE2ID={'daman-filler.html':'daman-filler',
   'daman-submission-generator.html':'daman-submission',
   'tenancy-contract-filler.html':'tenancy','cv-creator.html':'cv-creator',
-  'expiry-reminder.html':'expiry-reminder','cash-memo.html':'cash-memo','pdf-tools.html':'pdf-tools',
+  'expiry-reminder.html':'expiry-reminder','cash-memo.html':'cash-memo','pdf-tools.html':'pdf-tools','letters.html':'letters',
   'wifi-qr.html':'wifi-qr'};
  var tileEls=[].slice.call(document.querySelectorAll('.tiles .tile'));
  tileEls.forEach(function(t){
@@ -3268,7 +3338,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       ' \u00b7 Windows app created '+fmtDate(APP_CREATED));
   var updDateRow=row('Last updated',fmtDate(updated)||'Not recorded');
   row('Tools included',
-      'Domestic Daman · Company Daman · Tenancy Contract · CV Creator · Expiry Reminder · Cash Memo · PDF Tools · Quran · WiFi QR');
+      'Domestic Daman · Company Daman · Tenancy Contract · CV Creator · Expiry Reminder · Cash Memo · PDF Tools · Letters · Quran · WiFi QR');
   if(!bridge&&inApp){
    sub('Windows app');
    row('You are using the Windows app',
@@ -3313,7 +3383,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   sub('Shortcuts');
   row('Ctrl+Alt+A','Show or hide the app from anywhere in Windows');
   row('Ctrl+Shift+U','Check for updates');
-  row('Number keys 1–8','Open a tool from the home screen');
+  row('Number keys 1–9','Open a tool from the home screen');
   function paint(info){
    if(!info)return;
    var cDate=fmtDate(info.contentDate||info.contentUpdated||
@@ -4860,14 +4930,14 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
   on:banner.classList.contains('on')}}};
 })();
 </script>
-<!-- aio-chatbot:start v3.6.7.2 -->
+<!-- aio-chatbot:start v3.6.7.7 -->
 <style id="aio-chat-style">
 /* Extras centre chatbot button (Scherzo's held design): bevel
    circle, code-drawn 4-square logo, one square filled. It sits
    in the Extras row as the middle of five, same disc size as
    its neighbours, no visible text or branding. */
 #aioDock #aioChatBtn{flex:1 1 0;min-width:0;position:relative;
- display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:19px;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;
  padding:4px 2px 2px;border:0;background:transparent;box-shadow:none;border-radius:18px;
  font:inherit;cursor:pointer;overflow:visible;color:var(--tx);
  opacity:1!important;visibility:visible!important;pointer-events:none;
@@ -4907,7 +4977,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  border:1.5px solid currentColor;opacity:0;transform:translate(-50%,-50%) scale(.12)}
 #aioChatBtn .dock-lab{visibility:hidden}
 @media(max-width:640px){
- #aioDock #aioChatBtn{gap:12px}
+ #aioDock #aioChatBtn{gap:6px}
  #aioChatBtn .aio-chat-disc{width:56px;height:56px}
  #aioChatBtn .aio-chat-logo{width:31px;height:31px}}
 /* v3.6.7.1: chatbot exactly at the centre of Extras, a bit
@@ -4955,7 +5025,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
 #aioDock>#expiryFab>.dock-lab,#aioDock>#settingsBtn>.dock-lab,
 #aioDock .eh-badge,#aioDock .quran-fri-dot{pointer-events:auto}
 #aioDock>#quranDockBtn,#aioDock>#stickyBtn,#aioDock>#expiryFab,
-#aioDock>#settingsBtn{gap:11px;padding:0 2px 2px}
+#aioDock>#settingsBtn{gap:23px;padding:0 2px 2px}
 #aioDock>#quranDockBtn::before,#aioDock>#stickyBtn::before,
 #aioDock>#expiryFab::before,#aioDock>#settingsBtn::before{
  top:8px;width:52px;height:52px;box-sizing:border-box}
@@ -4967,7 +5037,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
 #aioDock .quran-fri-dot{top:12px}
 @media(max-width:640px){
  #aioDock>#quranDockBtn,#aioDock>#stickyBtn,#aioDock>#expiryFab,
- #aioDock>#settingsBtn{gap:12px}
+ #aioDock>#settingsBtn{gap:22px}
  #aioDock>#quranDockBtn::before,#aioDock>#stickyBtn::before,
  #aioDock>#expiryFab::before,#aioDock>#settingsBtn::before{
   top:8px;width:48px;height:48px}
@@ -5094,7 +5164,61 @@ html.aio-no-anim .aio-chat-table-wrap{animation:none}
 html.aio-no-anim #aioChatPanel{transition:opacity .15s ease}
 html.aio-no-anim #aioChatBtn:hover .aio-chat-disc,html.aio-no-anim #aioChatBtn:focus-visible .aio-chat-disc{transform:none}
 html.aio-no-anim .aio-chat-msg{animation:none}
+
+/* v3.6.7.4 Extras pinned a lot lower: fixed near the viewport
+   bottom, independent of cards, clock mode and page scroll.
+   Main gets bottom scroll room so cards/expiry preview can
+   scroll clear of it on short screens. */
+main{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))!important;
+ transition:padding-top .58s cubic-bezier(.22,1,.36,1)}
+#aioDock{position:fixed;left:18px;right:18px;
+ bottom:calc(18px + env(safe-area-inset-bottom,0px));
+ width:auto;max-width:1244px;margin:0 auto;z-index:70}
+@media(max-width:640px){
+ main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
+ #aioDock{left:10px;right:10px;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
 @media print{#aioChatBackdrop,#aioChatBtn{display:none!important}}
+
+/* v3.6.7.7 gradual blur behind Extras, only while the
+   expiring-soon preview is open (Scherzo: legibility where the
+   preview scrolls behind the pinned row; stretched to the whole
+   page horizontally, no side cut-off). A masked backdrop layer
+   spanning the full viewport width: gradual vertically only --
+   no blur at its top edge, full blur + theme tint behind the
+   discs/names, running edge to edge with no horizontal feather.
+   Fades in/out with the preview, sits behind every Extra
+   (children z-index 1), never takes the pointer, and changes no
+   layout. body.aio-expiry-open is set by the preview render()
+   below in every open/minimized/empty state. */
+#aioDock::before{content:"";position:absolute;z-index:0;
+ top:-30px;bottom:calc(-18px - env(safe-area-inset-bottom,0px));
+ left:50%;width:100vw;transform:translateX(-50%);
+ pointer-events:none;opacity:0;visibility:hidden;
+ background:linear-gradient(180deg,
+  color-mix(in srgb,var(--bg1) 0%,transparent) 0%,
+  color-mix(in srgb,var(--bg1) 42%,transparent) 46%,
+  color-mix(in srgb,var(--bg1) 72%,transparent) 100%);
+ backdrop-filter:blur(16px) saturate(1.12);
+ -webkit-backdrop-filter:blur(16px) saturate(1.12);
+ -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42%,#000 100%);
+ mask-image:linear-gradient(180deg,transparent 0,#000 42%,#000 100%);
+ transition:opacity .35s ease,visibility 0s linear .35s}
+body.aio-expiry-open:not(.viewing) #aioDock::before{
+ opacity:1;visibility:visible;transition:opacity .35s ease}
+#aioDock>*{z-index:1}
+@media(max-width:640px){
+ #aioDock::before{top:-26px;bottom:calc(-12px - env(safe-area-inset-bottom,0px));
+  backdrop-filter:blur(14px) saturate(1.12);
+  -webkit-backdrop-filter:blur(14px) saturate(1.12)}}
+@media(prefers-reduced-motion:reduce){
+ #aioDock::before,body.aio-expiry-open:not(.viewing) #aioDock::before{transition:none}}
+html.aio-no-anim #aioDock::before,
+html.aio-no-anim body.aio-expiry-open:not(.viewing) #aioDock::before{transition:none!important}
+#expiredBlock{margin-bottom:18px}
+#expiredBlock[hidden],#soonBlock[hidden]{display:none}
+.eh-days.ago{white-space:nowrap}
+@media print{#aioDock::before{display:none!important}}
 </style>
 <div id="aioChatBackdrop" aria-hidden="true">
  <div id="aioChatPanel" role="dialog" aria-modal="true" aria-label="Ask All in One">
@@ -5261,13 +5385,16 @@ var TOOLS=[
   desc:'Builds CVs from templates. “Suggest duties” generates short random duty phrases for a role (re-roll with “Another set”) and appends them without overwriting text you typed. The Look text size has a smooth sliding indicator.'},
  {id:'expiry-reminder',file:'expiry-reminder.html',name:'Expiry Reminder',
   aliases:['expiry','expiry reminder','iqama','renewals','expiring'],
-  desc:'Tracks Daman and Iqama expiries by sponsor. Renewed entries roll their dates, Active past expiry becomes Expired, and a newer entry for the same sponsor and name supersedes the older one. The home “Expiring soon” preview shows the next 0–30 days.'},
+  desc:'Tracks Daman and Iqama expiries by sponsor. Renewed entries roll their dates, Active past expiry becomes Expired, and a newer entry for the same sponsor and name supersedes the older one. The home preview shows an “Already expired” table above “Expiring soon” (next 0–30 days).'},
  {id:'cash-memo',file:'cash-memo.html',name:'Cash Memo',
   aliases:['cash memo','memo','receipt','cash receipt'],
   desc:'An A5 replica of the Al Rahba Palace Typing Services cash memo. Black design, red memo number counting up per browser, blue-ink handwriting with 5 fonts (Caveat is the default), and the total in words includes fils. It zooms out on screen to fit; print stays A5.'},
  {id:'pdf-tools',file:'pdf-tools.html',name:'PDF Tools',
   aliases:['pdf','pdf tools','merge pdf','split pdf'],
   desc:'Local-only PDF tools — files never leave this device. Merge, Compress, Images to PDF, PDF to JPG, Split, Pages, Watermark, Metadata and Sign (keys 1–9 inside). Every sub-tool handles images beside PDFs in upload order, each image one page at its original size, 1/2/4/6 items per page, and the imported list clears itself after successful work.'},
+ {id:'letters',file:'letters.html',name:'Letters',
+  aliases:['letters','letter','salary certificate','noc','leave letter','resignation letter','warning letter','offer letter'],
+  desc:'41 ready company letters — salary and employment certificates, NOC, leave, resignation, warning, offer, bank, visa, payment and more. Pin favourites to the top, pick Simple (plainest English) or Professional, Short, Medium or Long, type only the names and details, add anything extra above the signature, then save the A4 PDF and print if you want.'},
  {id:'quran',file:'quran.html',name:'Quran',
   aliases:['quran','koran','surah','hadith'],
   desc:'Uthmani Arabic with Sahih International meanings, all 114 surahs offline. Ayahs flow across the width, tap an ayah for its meaning, resume where you left off, bookmarks and shortcuts (Ya-Sin, Al-Mulk, Al-Waqi’ah), a Friday Surah Al-Kahf section, and a Hadith library of 7 books fetched live with grades and simple summaries.'},
@@ -5298,7 +5425,7 @@ var SETTINGS=[
  ['Sticky note colour','home-more','Home screen, more',['sticky colour','sticky color','paper colour','note colour'],'How strong the sticky-note paper colour is.'],
  ['Sticky notes open','home-more','Home screen, more',['sticky open','notes open','hover pin'],'Sticky notes open on hover, or click to pin. Notes are private to this device; closing one archives it to history.'],
  ['Sticky note history','home-more','Home screen, more',['sticky history','note history','closed notes'],'Closed sticky notes kept on this device — restore or delete them here.'],
- ['Tiles','home-more','Home screen, more',['tiles','rearrange','hide tile','tile order','reorder'],'Reorder or hide home tiles per device. WiFi QR always stays last. Number keys 1–8 open the visible tiles.'],
+ ['Tiles','home-more','Home screen, more',['tiles','rearrange','hide tile','tile order','reorder'],'Reorder or hide home tiles per device. WiFi QR always stays last. Number keys 1–9 open the visible tiles.'],
  ['Tenancy printer','tools','Tools',['printer','canon','hp printer'],'Canon keeps the original spacing; HP offsets down. Remembered per device.'],
  ['Ask which printer each time','tools','Tools',['ask printer','printer each time'],'Ask Canon or HP before every tenancy export, or use the remembered printer.'],
  ['Cash Memo handwriting','tools','Tools',['memo font','handwriting','memo handwriting'],'The handwriting style on cash memos — 5 fonts, Caveat by default.'],
@@ -5379,8 +5506,40 @@ function openSettings(page,label){
     },140);
   },80);
 }
+/* v3.6.7.3 tab reuse: every external service opens in its own
+   named tab (aio-ext-<service>). Asking again focuses that tab
+   instead of a duplicate and does not reload it, so a Gemini /
+   WhatsApp / invoice session stays exactly as left; a different
+   address for the same service (a new Google search) navigates
+   the existing tab. Honest browser limits: a tab opened by hand
+   has no name to look up, and another browser/profile cannot be
+   seen — reuse covers tabs All in One opened (every command and
+   the invoice button, from now on). 'noopener' is deliberately
+   not passed: it forces a brand-new tab and kills reuse. */
+var extWins={};
+function extKey(url){
+  try{var h=new URL(url).hostname.replace(/^www\./,'');
+    var map={'gemini.google.com':'gemini','web.whatsapp.com':'whatsapp',
+      'badrtype.ae':'invoice','mail.google.com':'gmail',
+      'drive.google.com':'drive','calendar.google.com':'calendar',
+      'translate.google.com':'translate','youtube.com':'youtube',
+      'chatgpt.com':'chatgpt','maps.google.com':'maps',
+      'google.com':'google'};
+    return map[h]||h.replace(/[^a-z0-9]+/gi,'-')}catch(e){return 'site'}}
 function openExternal(url){closeChat();
-  window.open(url,'_blank','noopener,noreferrer')}
+  var key=extKey(url),name='aio-ext-'+key,w=extWins[key];
+  if(w&&!w.closed){
+    if(extWins[key+':url']!==url){
+      try{w.location.href=url}catch(e){w=window.open(url,name)}
+      if(w){extWins[key]=w;extWins[key+':url']=url}}
+    try{w.focus()}catch(e){}
+    return}
+  w=window.open(url,name);
+  if(w){extWins[key]=w;extWins[key+':url']=url;try{w.focus()}catch(e){}}}
+var irOpen=document.getElementById('irOpen');
+if(irOpen)irOpen.addEventListener('click',function(e){
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();openExternal(irOpen.href)});
 function expiryRows(){
   if(Array.isArray(window.__aioExpiryRows))return window.__aioExpiryRows;
   try{var r=JSON.parse(localStorage.getItem('aio-expiry-data-v1')||'null');
@@ -5538,14 +5697,16 @@ function answer(text){
     watermark:function(){openTool(TOOLS[6])},
     metadata:function(){openTool(TOOLS[6])},
     sign:function(){openTool(TOOLS[6])},
-    quran:function(){openTool(TOOLS[7])},
-    koran:function(){openTool(TOOLS[7])},
-    hadith:function(){openTool(TOOLS[7])},
-    surah:function(){openTool(TOOLS[7])},
-    kahf:function(){openTool(TOOLS[7])},
-    wifi:function(){openTool(TOOLS[8])},
-    qr:function(){openTool(TOOLS[8])},
-    guest:function(){openTool(TOOLS[8])}};
+    letters:function(){openTool(TOOLS[7])},
+    letter:function(){openTool(TOOLS[7])},
+    quran:function(){openTool(TOOLS[8])},
+    koran:function(){openTool(TOOLS[8])},
+    hadith:function(){openTool(TOOLS[8])},
+    surah:function(){openTool(TOOLS[8])},
+    kahf:function(){openTool(TOOLS[8])},
+    wifi:function(){openTool(TOOLS[9])},
+    qr:function(){openTool(TOOLS[9])},
+    guest:function(){openTool(TOOLS[9])}};
   if(single[q])return{act:single[q]};
   /* --- sticky note with text --- */
   var note=raw.match(/^(?:note|sticky(?:\s+note)?)\s*[:\-]\s*(.+)$/i)||
@@ -5694,7 +5855,7 @@ function answer(text){
              'images to pdf','pdf to jpg','jpg to pdf'])&&wantsOpen)
     return{act:function(){openTool(TOOLS[6])}};
   if(has(q,['surah','kahf','ya sin','yasin','al mulk','al waqiah'])&&wantsOpen)
-    return{act:function(){openTool(TOOLS[7])}};
+    return{act:function(){openTool(TOOLS[8])}};
   return null;
 }
 function writtenAnswer(text){
@@ -5740,7 +5901,7 @@ function writtenAnswer(text){
       [{label:'Open About App',fn:function(){openSettings('about',null)}}],
       ['How do updates work?','What is new?','Help']);
   if(has(q,['what is new','new feature','changelog','latest changes','recent changes','new stuff','latest feature']))
-    return R('The newest addition is me — the centre Extras button. Recent work also brought: Extras icon motions (gear turns, bell rings, sticky unrolls, Quran opens), the horizontal Extras row, Quran ayahs flowing across the width, PDF Tools auto-clearing its imported list after successful work, tilt on homepage cards only, Settings search results inside the popup, About App with creation/update dates, and the transparent 4-cube app logo.',
+    return R('The newest addition is Letters — 41 company letters in Simple or Professional, Short, Medium or Long, with pinning to the top. Before that came me — the centre Extras button. Recent work also brought: Extras icon motions (gear turns, bell rings, sticky unrolls, Quran opens), the horizontal Extras row, Quran ayahs flowing across the width, PDF Tools auto-clearing its imported list after successful work, tilt on homepage cards only, Settings search results inside the popup, About App with creation/update dates, and the transparent 4-cube app logo.',
       [],['Version','How do updates work?','Help']);
   if(has(q,['update','upgrade','new version','how to update','get latest','check for update'])&&
      !has(q,['last update']))
@@ -5782,7 +5943,7 @@ function writtenAnswer(text){
       [{label:'Open that setting',fn:function(){openSettings('appearance','Special-day celebrations')}}],
       ['Show Quran','Version','Help']);
   if(has(q,['shortcut','keyboard','keys','press 1','hotkey','key binding','keyboard shortcut']))
-    return R('Home: number keys 1–8 open the visible tiles. Inside PDF Tools: 1–9 open its sub-tools (Merge, Compress, Images→PDF, PDF→JPG, Split, Pages, Watermark, Metadata, Sign). Escape closes the topmost panel only. In the Windows app: Ctrl+Alt+A shows/hides the app anywhere, Ctrl+Shift+U checks for updates.',
+    return R('Home: number keys 1–9 open the visible tiles. Inside PDF Tools: 1–9 open its sub-tools (Merge, Compress, Images→PDF, PDF→JPG, Split, Pages, Watermark, Metadata, Sign). Escape closes the topmost panel only. In the Windows app: Ctrl+Alt+A shows/hides the app anywhere, Ctrl+Shift+U checks for updates.',
       [],['Help','Open PDF Tools']);
   if(has(q,['reset','clear all','factory','clear everything','wipe settings','start over','erase settings']))
     return R('Resets live in Settings → Your data, behind an activation lock with a warning popup — they re-lock after use, because prevention beats undo. You can reset sticky notes, the expiry list, memo number, guest WiFi preset, tiles, or all settings (your data stays). I will not run a reset from chat; open it and confirm there.',
@@ -5830,9 +5991,12 @@ function setChips(list){
 }
 setChips(DEFAULT_CHIPS);
 function placePanel(){
-  var r=btn.getBoundingClientRect();
+  /* anchor to the fixed Extras row, not the button: the press
+     spring/hover lift moves the button rect mid-click */
+  var dock=document.getElementById('aioDock'),
+      r=dock?dock.getBoundingClientRect():btn.getBoundingClientRect();
   panel.style.setProperty('--aio-chat-bottom',
-    Math.max(12,window.innerHeight-r.top+14)+'px');
+    Math.max(12,window.innerHeight-r.top+10)+'px');
 }
 function openChat(){
   if(open){input.focus();return}
@@ -5963,7 +6127,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=4d0538ac6528");
+    var r=await fetch(n+"?v=2111ae1201c8");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
