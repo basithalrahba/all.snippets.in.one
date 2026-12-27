@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.7.4';
+window.AIO_VERSION='3.6.7.7';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -1686,12 +1686,21 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
 </nav>
 
   <section class="expiry-home" id="expiryHome" hidden>
-    <div class="eh-head"><h2>Expiring soon <span class="eh-count" id="expiryCount"></span></h2>
+    <div id="expiredBlock" hidden>
+    <div class="eh-head" id="expiredHead"><h2>Already expired <span class="eh-count" id="expiredCount"></span></h2></div>
+    <div class="eh-wrap"><table class="eh-table">
+      <thead><tr><th>Name</th><th>Renewals</th><th></th></tr></thead>
+      <tbody id="expiredBody"></tbody></table></div>
+    <p class="eh-more" id="expiredMore" hidden></p>
+    </div>
+    <div id="soonBlock">
+    <div class="eh-head" id="soonHead"><h2>Expiring soon <span class="eh-count" id="expiryCount"></span></h2>
     <button type="button" class="eh-min" id="expiryMin" title="Minimize" aria-label="Minimize expiry table">–</button></div>
     <div class="eh-wrap"><table class="eh-table">
       <thead><tr><th>Name</th><th>Renewals</th><th></th></tr></thead>
       <tbody id="expiryBody"></tbody></table></div>
     <p class="eh-more" id="expiryMore" hidden></p>
+    </div>
   </section>
   </main>
 <div class="viewer" id="viewer" aria-hidden="true">
@@ -2070,7 +2079,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     })()}
     window.__aioExpiryRows=rows; /* v3.6.7.0: chatbot expiry answers */
     var n=new Date(),today=new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));
-    var gone=dismissed(),items=[];
+    var gone=dismissed(),items=[],expired=[];
     /* a newer entry for same sponsor+name supersedes older Active ones
        (renewals delivered by seed-merge; mirror Expiry Reminder process()) */
     var latestExp={};
@@ -2088,6 +2097,23 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'){
         var m=Math.round((iq-today)/86400000);
         if(m>=0&&m<=win)parts.push({type:'Iqama',date:iq,days:m})}
+      /* v3.6.7.5 already expired: Active/Expired Daman past its
+         date, Iqama past its date unless Cancelled/Superseded/
+         Renewed; the superseded-by-newer check above already ran */
+      var expParts=[];
+      if((r.status==='Active'||r.status==='Expired')&&exp){
+        var ed=Math.round((exp-today)/86400000);
+        if(ed<0)expParts.push({type:'Daman',date:exp,days:ed,ago:-ed})}
+      if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'&&r.status!=='Renewed'){
+        var em=Math.round((iq-today)/86400000);
+        if(em<0)expParts.push({type:'Iqama',date:iq,days:em,ago:-em})}
+      if(expParts.length){
+        expParts.sort(function(a,b){return b.ago-a.ago});
+        var ekey='expired|'+(r.sponsor||'')+'|'+r.name+'|'+expParts.map(function(x){
+          return x.type+':'+x.date.toISOString().slice(0,10)}).join(',');
+        if(gone.indexOf(ekey)<0)expired.push({name:r.name,sponsor:r.sponsor,
+          parts:expParts,key:ekey,ago:expParts[0].ago});
+      }
       if(!parts.length)return;
       parts.sort(function(a,b){return a.days-b.days});
       var key=(r.sponsor||'')+'|'+r.name+'|'+parts.map(function(x){
@@ -2096,14 +2122,38 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       items.push({name:r.name,sponsor:r.sponsor,parts:parts,key:key,min:parts[0].days});
     });
     items.sort(function(a,b){return a.min-b.min});
+    /* expired grouped by sponsor (sponsor with the longest-expired
+       first), longest ago first inside each sponsor */
+    var sponsorAgo={};
+    expired.forEach(function(it){var k=String(it.sponsor||'').toLowerCase();
+      if(!sponsorAgo[k]||it.ago>sponsorAgo[k])sponsorAgo[k]=it.ago});
+    expired.sort(function(a,b){
+      var sa=sponsorAgo[String(a.sponsor||'').toLowerCase()],
+          sb=sponsorAgo[String(b.sponsor||'').toLowerCase()];
+      if(sb!==sa)return sb-sa;
+      var sp=String(a.sponsor||'').localeCompare(String(b.sponsor||''));
+      if(sp)return sp;
+      if(b.ago!==a.ago)return b.ago-a.ago;
+      return String(a.name).localeCompare(String(b.name))});
     var minimized=false;try{minimized=localStorage.getItem('aio-expiry-min')==='1'}catch(e){}
     var startMode=window.AIO_SETTINGS?AIO_SETTINGS.get('previewStart'):'remembered';
     if(ehSessionMin!==null)minimized=ehSessionMin;
     else if(startMode==='open')minimized=false;
     else if(startMode==='minimized')minimized=true;
-    if(!items.length){home.hidden=true;fab.hidden=true;return}
+    if(!items.length&&!expired.length){home.hidden=true;fab.hidden=true;
+      document.body.classList.remove('aio-expiry-open');return}
     document.getElementById('expiryCount').textContent='\u00b7 '+items.length+' people within '+((window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30)||30)+' days';
-    document.getElementById('expiryBadge').textContent=items.length;
+    document.getElementById('expiredCount').textContent='\u00b7 '+expired.length+(expired.length===1?' person':' people');
+    document.getElementById('expiredBlock').hidden=!expired.length;
+    document.getElementById('soonBlock').hidden=!items.length;
+    /* minimize button rides the first visible table's head */
+    document.getElementById(expired.length?'expiredHead':'soonHead')
+      .appendChild(document.getElementById('expiryMin'));
+    /* badge = unique people across both tables */
+    var badgePeople={};
+    items.concat(expired).forEach(function(it){
+      badgePeople[String(it.sponsor||'').toLowerCase()+'|'+String(it.name).toLowerCase()]=1});
+    document.getElementById('expiryBadge').textContent=Object.keys(badgePeople).length;
     var shown=items.slice(0,12);
     document.getElementById('expiryBody').innerHTML=shown.map(function(it){
       var renewals=it.parts.map(function(x){
@@ -2117,9 +2167,24 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     if(items.length>shown.length){more.hidden=false;
       more.textContent='+'+(items.length-shown.length)+' more in Expiry Reminder'}
     else more.hidden=true;
+    var eshown=expired.slice(0,12);
+    document.getElementById('expiredBody').innerHTML=eshown.map(function(it){
+      var renewals=it.parts.map(function(x){
+        return '<span class="eh-type">'+x.type+'</span>'+fmt(x.date)+
+        ' <span class="eh-days red ago">'+x.ago+'d ago</span>'}).join(' &nbsp; ');
+      return '<tr><td><b>'+esc(it.name)+'</b><small>'+esc(it.sponsor)+'</small></td><td>'+renewals+
+      '</td><td><button type="button" class="eh-x" data-dismiss="'+esc(it.key)+
+      '" title="Hide from home preview (stays in Expiry Reminder)" aria-label="Hide '+esc(it.name)+
+      ' from home preview">\u00d7</button></td></tr>'}).join('');
+    var emore=document.getElementById('expiredMore');
+    if(expired.length>eshown.length){emore.hidden=false;
+      emore.textContent='+'+(expired.length-eshown.length)+' more in Expiry Reminder'}
+    else emore.hidden=true;
     var effMin=animate==='min'?true:animate==='max'?false:minimized;
+    /* v3.6.7.5: gradual blur behind Extras only while preview on */
+    document.body.classList.toggle('aio-expiry-open',!effMin);
     fab.setAttribute('aria-expanded',String(!effMin));
-    fab.setAttribute('aria-label',(effMin?'Show':'Hide')+' expiring soon');
+    fab.setAttribute('aria-label',(effMin?'Show':'Hide')+' expiry preview');
     if(animate==='min'&&!home.hidden){
       ehAnimating=true;
       home.classList.remove('eh-in');
@@ -2150,7 +2215,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     ehSessionMin=!minimized;
     try{localStorage.setItem('aio-expiry-min',ehSessionMin?'1':'0')}catch(e){}
     render(minimized?'max':'min')});
-  document.getElementById('expiryBody').addEventListener('click',function(e){
+  home.addEventListener('click',function(e){ /* dismiss x in either table */
     var k=e.target.dataset&&e.target.dataset.dismiss;
     if(!k)return;
     var gone=dismissed();if(gone.indexOf(k)<0)gone.push(k);
@@ -4860,7 +4925,7 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
   on:banner.classList.contains('on')}}};
 })();
 </script>
-<!-- aio-chatbot:start v3.6.7.4 -->
+<!-- aio-chatbot:start v3.6.7.7 -->
 <style id="aio-chat-style">
 /* Extras centre chatbot button (Scherzo's held design): bevel
    circle, code-drawn 4-square logo, one square filled. It sits
@@ -5109,6 +5174,46 @@ main{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))!important;
  #aioDock{left:10px;right:10px;
   bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
 @media print{#aioChatBackdrop,#aioChatBtn{display:none!important}}
+
+/* v3.6.7.7 gradual blur behind Extras, only while the
+   expiring-soon preview is open (Scherzo: legibility where the
+   preview scrolls behind the pinned row; stretched to the whole
+   page horizontally, no side cut-off). A masked backdrop layer
+   spanning the full viewport width: gradual vertically only --
+   no blur at its top edge, full blur + theme tint behind the
+   discs/names, running edge to edge with no horizontal feather.
+   Fades in/out with the preview, sits behind every Extra
+   (children z-index 1), never takes the pointer, and changes no
+   layout. body.aio-expiry-open is set by the preview render()
+   below in every open/minimized/empty state. */
+#aioDock::before{content:"";position:absolute;z-index:0;
+ top:-30px;bottom:calc(-18px - env(safe-area-inset-bottom,0px));
+ left:50%;width:100vw;transform:translateX(-50%);
+ pointer-events:none;opacity:0;visibility:hidden;
+ background:linear-gradient(180deg,
+  color-mix(in srgb,var(--bg1) 0%,transparent) 0%,
+  color-mix(in srgb,var(--bg1) 42%,transparent) 46%,
+  color-mix(in srgb,var(--bg1) 72%,transparent) 100%);
+ backdrop-filter:blur(16px) saturate(1.12);
+ -webkit-backdrop-filter:blur(16px) saturate(1.12);
+ -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42%,#000 100%);
+ mask-image:linear-gradient(180deg,transparent 0,#000 42%,#000 100%);
+ transition:opacity .35s ease,visibility 0s linear .35s}
+body.aio-expiry-open:not(.viewing) #aioDock::before{
+ opacity:1;visibility:visible;transition:opacity .35s ease}
+#aioDock>*{z-index:1}
+@media(max-width:640px){
+ #aioDock::before{top:-26px;bottom:calc(-12px - env(safe-area-inset-bottom,0px));
+  backdrop-filter:blur(14px) saturate(1.12);
+  -webkit-backdrop-filter:blur(14px) saturate(1.12)}}
+@media(prefers-reduced-motion:reduce){
+ #aioDock::before,body.aio-expiry-open:not(.viewing) #aioDock::before{transition:none}}
+html.aio-no-anim #aioDock::before,
+html.aio-no-anim body.aio-expiry-open:not(.viewing) #aioDock::before{transition:none!important}
+#expiredBlock{margin-bottom:18px}
+#expiredBlock[hidden],#soonBlock[hidden]{display:none}
+.eh-days.ago{white-space:nowrap}
+@media print{#aioDock::before{display:none!important}}
 </style>
 <div id="aioChatBackdrop" aria-hidden="true">
  <div id="aioChatPanel" role="dialog" aria-modal="true" aria-label="Ask All in One">
@@ -5275,7 +5380,7 @@ var TOOLS=[
   desc:'Builds CVs from templates. “Suggest duties” generates short random duty phrases for a role (re-roll with “Another set”) and appends them without overwriting text you typed. The Look text size has a smooth sliding indicator.'},
  {id:'expiry-reminder',file:'expiry-reminder.html',name:'Expiry Reminder',
   aliases:['expiry','expiry reminder','iqama','renewals','expiring'],
-  desc:'Tracks Daman and Iqama expiries by sponsor. Renewed entries roll their dates, Active past expiry becomes Expired, and a newer entry for the same sponsor and name supersedes the older one. The home “Expiring soon” preview shows the next 0–30 days.'},
+  desc:'Tracks Daman and Iqama expiries by sponsor. Renewed entries roll their dates, Active past expiry becomes Expired, and a newer entry for the same sponsor and name supersedes the older one. The home preview shows an “Already expired” table above “Expiring soon” (next 0–30 days).'},
  {id:'cash-memo',file:'cash-memo.html',name:'Cash Memo',
   aliases:['cash memo','memo','receipt','cash receipt'],
   desc:'An A5 replica of the Al Rahba Palace Typing Services cash memo. Black design, red memo number counting up per browser, blue-ink handwriting with 5 fonts (Caveat is the default), and the total in words includes fils. It zooms out on screen to fit; print stays A5.'},
@@ -6012,7 +6117,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=1174ebefd10f");
+    var r=await fetch(n+"?v=3b3ea8e7bfc3");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
