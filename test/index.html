@@ -22,11 +22,11 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.8.2';
+window.AIO_VERSION='3.6.8.14';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
-window.AIO_UPDATED='2026-12-27';
+window.AIO_UPDATED='2026-12-28';
 /* Channel gating (Scherzo's rule): celebration TEST keys
    (Test Christmas / Preview 2027) never ship to main; always
    present in test + standalone. Split main index sets
@@ -46,7 +46,7 @@ window.AIO_SETTINGS=(function(){
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,showQuran:true,celebrations:true,pdfZipDefault:false,homeAlign:'center',
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,chatButton:'aurora',showQuran:true,celebrations:true,pdfZipDefault:false,homeAlign:'center',
     /* v3.3.0 User: name null = not set yet (device-derived default
        shown); '' = user cleared it on purpose. Greeting name opt-in. */
     user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
@@ -422,6 +422,8 @@ background:var(--card1);color:var(--tx);font-size:18px;line-height:1;cursor:poin
 .eh-table th{text-align:left;padding:9px 12px;font-weight:600;white-space:nowrap;
 border-bottom:1px solid var(--edge);background:var(--card1)}
 .eh-table td{padding:8px 12px;border-bottom:1px solid var(--edge);color:var(--tx);vertical-align:middle}
+@media(max-width:420px){.eh-table td{padding:8px 7px;overflow-wrap:anywhere}
+.eh-table th{padding:9px 7px}}
 .eh-table td small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
 .eh-days{font-weight:700;border-radius:999px;padding:2px 10px;display:inline-block;min-width:42px;text-align:center}
 .eh-days.red{background:rgba(220,38,38,.16);color:#dc2626}
@@ -1727,7 +1729,13 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   var th='dark';try{th=localStorage.getItem('aio-mode')||localStorage.getItem('aio-theme')||'dark'}catch(e){}
   function setTheme(t){th=t;root.setAttribute('data-theme',t);try{localStorage.setItem('aio-mode',t);localStorage.setItem('aio-theme',t)}catch(e){}dispatchEvent(new CustomEvent('aio-mode-change',{detail:t}))}
   setTheme(th);
-  function smooth(fn){if(!document.body.classList.contains('viewing')&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){try{document.startViewTransition(fn);return}catch(e){}}fn()}
+  function smooth(fn){if(!document.body.classList.contains('viewing')&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches){try{var vt=document.startViewTransition(fn);
+   /* v3.6.8.6: a skipped transition (rapid toggles) rejects its
+      promises; swallow those instead of console errors */
+   if(vt){if(vt.ready)vt.ready.catch(function(){});
+    if(vt.finished)vt.finished.catch(function(){});
+    if(vt.updateCallbackDone)vt.updateCallbackDone.catch(function(){})}
+   return}catch(e){}}fn()}
   $('theme') && ($('theme').onclick=function(){smooth(function(){th=th==='dark'?'light':'dark';setTheme(th);try{localStorage.setItem('aio-theme',th)}catch(e){}})});
   function tick(){
     var n=new Date(),h=n.getHours();
@@ -1906,7 +1914,9 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     var drag=null;
     clock.addEventListener('keydown',function(e){
       if(e.key==='ArrowLeft'){e.preventDefault();stepAlign(-1)}
-      if(e.key==='ArrowRight'){e.preventDefault();stepAlign(1)}});
+      if(e.key==='ArrowRight'){e.preventDefault();stepAlign(1)}
+      if(e.key==='Home'){e.preventDefault();setAlign('left')}
+      if(e.key==='End'){e.preventDefault();setAlign('right')}});
     clock.addEventListener('pointerdown',function(e){
       if(drag)return; /* second finger must not reset the gesture */
       if(e.target.closest('button,a,input,select,textarea'))return;
@@ -1952,7 +1962,8 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       if(!drag||e.pointerId!==drag.id)return;
       var dx=e.clientX-drag.x,moved=drag.moved,pts=drag.pts;drag=null;
       clock.classList.remove('dragging');
-      if(clockAnim&&moved)return; /* external change already moving it */
+      if(clockAnim&&moved){main.style.transition='';
+        main.style.transform='';main.style.transformOrigin='';return}
       if(!moved){/* plain click: a running motion finishes untouched */
         if(!clockAnim){main.style.transition='';main.style.transform='';
           main.style.transformOrigin=''}return}
@@ -1961,8 +1972,9 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
          a 1ms jitter segment must not step the clock */
       var now=performance.now(),vx=0;
       var recent=pts.filter(function(p){return now-p.t<=160});
+      recent.push({x:e.clientX,t:now});
       if(recent.length>1){var a=recent[0],b=recent[recent.length-1];
-       if(b.t-a.t>=40)vx=(b.x-a.x)/(b.t-a.t)}
+       if(b.t-a.t>=16&&Math.abs(dx)>=24)vx=(b.x-a.x)/(b.t-a.t)}
       if(dx<-64||vx<-.45)stepAlign(-1,fromRect);
       else if(dx>64||vx>.45)stepAlign(1,fromRect);
       else{/* snap back: one motion home whose ending springs
@@ -1975,7 +1987,10 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       if(!drag||e.pointerId!==drag.id)return;
       var dx=e.clientX-drag.x,fromRect=main.getBoundingClientRect();
       var wasMoved=drag.moved;drag=null;clock.classList.remove('dragging');
-      if(clockAnim&&wasMoved)return;
+      if(!wasMoved){if(!clockAnim){main.style.transition='';
+        main.style.transform='';main.style.transformOrigin=''}return}
+      if(clockAnim){main.style.transition='';main.style.transform='';
+        main.style.transformOrigin='';return}
       main.style.transition='none';main.style.transform='';
       applyHomeAlign();
       animateClockSet(fromRect,main.getBoundingClientRect(),-dx,0);
@@ -2061,24 +2076,51 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   var SEED=[{"sponsor": "Saleh Majren Alameri", "name": "Salimah Macalanggan Dirampatan", "gender": "Female", "nationality": "Philippines", "effective": "2026-02-24", "expiry": "2026-12-24", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-12-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Esmael Muhamed Wakeyo", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Jemal Nebi Shano", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Mohamed Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Mohammed Amir Reyaz Ahmad", "gender": "Male", "nationality": "India", "effective": "2026-01-07", "expiry": "2027-01-06", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-04"}, {"sponsor": "Saleh Majren Alameri", "name": "Eva Nyambura Mbuthia", "gender": "Female", "nationality": "Kenya", "effective": "2026-01-16", "expiry": "2027-01-15", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Najeebullah Malak Muhammad", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-16", "expiry": "2027-01-15", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-25"}, {"sponsor": "Saleh Majren Alameri", "name": "Hamza Said Rawan Said Rawan", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-09-09"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary June Constancio Quiatchon", "gender": "Female", "nationality": "Philippines", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-10-26"}, {"sponsor": "Saleh Majren Alameri", "name": "Maricon Rabara Catilod", "gender": "Female", "nationality": "Philippines", "effective": "2026-01-24", "expiry": "2027-01-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-26"}, {"sponsor": "Saleh Majren Alameri", "name": "Muhammad Khair Din Allah Din Allah", "gender": "Male", "nationality": "Pakistan", "effective": "2026-02-23", "expiry": "2027-02-22", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Asif Nadeem Sagheer Ahmad Ahmad", "gender": "Male", "nationality": "Pakistan", "effective": "2026-02-24", "expiry": "2027-02-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Abd El Kader Abdella Ould Ely Abdella", "gender": "Male", "nationality": "Mauritania", "effective": "2026-03-06", "expiry": "2027-03-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-11"}, {"sponsor": "Saleh Majren Alameri", "name": "Yeba Ely Hemed", "gender": "Male", "nationality": "Mauritania", "effective": "2026-03-06", "expiry": "2027-03-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-11"}, {"sponsor": "Saleh Majren Alameri", "name": "Arbab Ali Nabi Bux Brohi Bux", "gender": "Male", "nationality": "Pakistan", "effective": "2026-03-13", "expiry": "2027-03-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-17"}, {"sponsor": "Saleh Majren Alameri", "name": "Charles Boakye", "gender": "Male", "nationality": "Ghana", "effective": "2026-03-13", "expiry": "2027-03-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-03-17"}, {"sponsor": "Saleh Majren Alameri", "name": "Nerissa Punzalan Dela Cruz", "gender": "Female", "nationality": "Philippines", "effective": "2026-05-30", "expiry": "2027-05-29", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Ali Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2026-12-09", "expiry": "2027-12-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-02"}, {"sponsor": "Saleh Majren Alameri", "name": "Abdley Shemsu Sunemo", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-13", "expiry": "2027-06-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-15"}, {"sponsor": "Saleh Majren Alameri", "name": "Nuredin Ashim Ahmed", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-20", "expiry": "2027-06-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-22"}, {"sponsor": "Saleh Majren Alameri", "name": "Sidiya Sidi Boubacar", "gender": "Male", "nationality": "Mauritania", "effective": "2026-11-03", "expiry": "2027-11-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-08-12"}, {"sponsor": "Saleh Majren Alameri", "name": "Abuhoraira Mordus Elgeraish Ahmed", "gender": "Male", "nationality": "Sudan", "effective": "2026-11-11", "expiry": "2027-11-10", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-11-12"}, {"sponsor": "Saleh Majren Alameri", "name": "jamshair ali muhammad ali", "gender": "Male", "nationality": "Pakistan", "effective": "2026-11-18", "expiry": "2027-11-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-11-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Jee Ind Das Kehar Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2026-12-05", "expiry": "2027-12-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-12-15"}, {"sponsor": "Saleh Majren Alameri", "name": "MOHAMMED ALI SABER MOUSTAFA", "gender": "Male", "nationality": "Sudan", "effective": "2026-12-10", "expiry": "2027-12-09", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-10-05"}, {"sponsor": "Saleh Majren Alameri", "name": "Ahmad Kabir Nur Ahmad Ahmad", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-04-10", "expiry": "2028-04-08", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-09-04"}, {"sponsor": "Saleh Majren Alameri", "name": "Abdu Endris Seid", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-05-06", "expiry": "2028-05-04", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-05-05"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary Ann Igadna Pablo", "gender": "Female", "nationality": "Philippines", "effective": "2026-05-22", "expiry": "2028-05-20", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "Saleh Majren Alameri", "name": "Chinu Kali Mardha", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-05-30", "expiry": "2028-05-29", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-05-29"}, {"sponsor": "Saleh Majren Alameri", "name": "Senait Abera Eshetu", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-06-04", "expiry": "2028-06-02", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "Saleh Majren Alameri", "name": "Md Kabir Md Sofee Ullah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-07-23", "expiry": "2028-07-22", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-07-22"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary Rodah Muthira Muchoki", "gender": "Female", "nationality": "Kenya", "effective": "2026-10-17", "expiry": "2028-10-16", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-10-18"}, {"sponsor": "Saleh Majren Alameri", "name": "MOHAMED FAROOK ANWAR BASHA", "gender": "Male", "nationality": "India", "effective": "2025-06-13", "expiry": "2026-06-12", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2027-05-19"}, {"sponsor": "Saleh Majren Alameri", "name": "Abuhoraira Mordus Elgeraish Ahmed", "gender": "Male", "nationality": "Sudan", "effective": "2025-11-11", "expiry": "2026-11-10", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Jee Ind Das Kehar Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2025-12-05", "expiry": "2026-12-04", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Ali Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2025-12-09", "expiry": "2026-12-08", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Mewa Ram Aaso Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-21", "expiry": "2027-01-20", "term": 1, "status": "Cancelled", "last_renewed": "", "iqama": ""}, {"sponsor": "Fahad Hamad Turky", "name": "Muktikala Pokharel Regmi", "gender": "Female", "nationality": "Nepal", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-06"}, {"sponsor": "Fahad Hamad Turky", "name": "Najula Khatoon Mazhar", "gender": "Female", "nationality": "India", "effective": "2026-03-31", "expiry": "2027-03-30", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-03-31"}, {"sponsor": "Fahad Hamad Turky", "name": "Md Abdul Jakir Miah Md Shukur Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-05-23", "expiry": "2027-05-22", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-23"}, {"sponsor": "Fahad Hamad Turky", "name": "Md Numan Miah Akbor Ali", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-06-30", "expiry": "2027-06-29", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-30"}, {"sponsor": "Fahad Hamad Turky", "name": "Jody Reyes Dela Cruz Cruz", "gender": "Male", "nationality": "Philippines", "effective": "2026-11-10", "expiry": "2027-11-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-07"}, {"sponsor": "Fahad Hamad Turky", "name": "Rahma Nalubega", "gender": "Female", "nationality": "Uganda", "effective": "2026-12-04", "expiry": "2027-12-03", "term": 1, "status": "Active", "last_renewed": "2026-12-11", "iqama": "2027-12-03"}, {"sponsor": "Fahad Hamad Turky", "name": "Renu Gurung", "gender": "Female", "nationality": "Nepal", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Cancelled", "last_renewed": "", "iqama": ""}, {"sponsor": "Khazaal Mohamed Alobeidli", "name": "Mohammed Zobayet Hossain Md Jamal", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-11-09", "expiry": "2027-11-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-11-14"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "AHMED OMRAN SAYED KOTB", "gender": "Male", "nationality": "EGYPT", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-05"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SADIYA ALI MAME", "gender": "Female", "nationality": "ETHIOPIA", "effective": "2026-02-04", "expiry": "2027-02-03", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-02-05"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "RITAH NAMIREMBE", "gender": "Female", "nationality": "UGANDA", "effective": "2026-02-05", "expiry": "2027-02-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-02-06"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SARDAR MUHAMMAD HAZRAT MUHAMMAD", "gender": "Male", "nationality": "PAKISTAN", "effective": "2026-05-21", "expiry": "2027-05-20", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "MATER MUTHANNA MOHAMMED HASAN", "gender": "Male", "nationality": "YEMEN", "effective": "2026-10-01", "expiry": "2027-09-30", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-09-07"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "GHULAM QADIR SAMAND KHAN", "gender": "Male", "nationality": "PAKISTAN", "effective": "2025-10-20", "expiry": "2026-10-19", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2027-12-22"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SAIDALIKKUTTY VALAPPIL POOKKUNHI YAKATH", "gender": "Male", "nationality": "INDIA", "effective": "2025-11-05", "expiry": "2026-11-04", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2026-11-05"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Anam Uddin Mohammed Tahir Ali", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-10-28", "expiry": "2028-10-27", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-08-03"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Dulal Ahmed Jofur Uddin", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-09-24", "expiry": "2028-09-23", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-09-27"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Kalid Awol Seid", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-11", "expiry": "2027-06-10", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-06-06"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Ansha Hussen Ebrahim", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-05-29", "expiry": "2027-05-28", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-05-22"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Rofique Ahmed Mohammed Tojoy Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2025-12-28", "expiry": "2026-12-27", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": "2026-12-09"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Rofique Ahmed Mohammed Tojoy Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-12-28", "expiry": "2027-12-27", "term": 1, "status": "Active", "last_renewed": "2026-12-24", "iqama": "2028-12-09"}];
   var home=document.getElementById('expiryHome'),fab=document.getElementById('expiryFab');
   if(!home||!fab)return;
-  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function parse(v){if(!v)return null;var p=String(v).slice(0,10).split('-');
-    return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
+    if(p.length!==3)return null;
+    var y=+p[0],m=+p[1],d=+p[2];
+    if(!(y>=1900&&y<=2200&&m>=1&&m<=12&&d>=1&&d<=31))return null;
+    var r=new Date(Date.UTC(y,m-1,d));
+    /* v3.6.8.13: strict, mirror the tool (31 Feb is not 3 Mar) */
+    return (r.getUTCFullYear()===y&&r.getUTCMonth()===m-1&&
+      r.getUTCDate()===d)?r:null}
+  function normK(s){return String(s||'').split(/\s+/).filter(Boolean).join(' ').toLowerCase()}
+  function isoD(d){return d?d.toISOString().slice(0,10):''}
+  function addY(d,n){var r=new Date(Date.UTC(d.getUTCFullYear()+n,d.getUTCMonth(),d.getUTCDate()));
+    return r.getUTCMonth()!==d.getUTCMonth()?new Date(Date.UTC(d.getUTCFullYear()+n,d.getUTCMonth(),28)):r}
+  function winDays(){var w=window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30;
+    return [7,14,30].indexOf(+w)>=0?+w:30}
   function fmt(d){var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     return String(d.getUTCDate()).padStart(2,'0')+'-'+M[d.getUTCMonth()]+'-'+d.getUTCFullYear()}
-  function dismissed(){try{return JSON.parse(localStorage.getItem('aio-expiry-dismissed'))||[]}catch(e){return[]}}
-  var ehAnimating=false,ehSessionMin=null;
+  function dismissed(){try{var v=JSON.parse(localStorage.getItem('aio-expiry-dismissed'));
+    return Array.isArray(v)?v.filter(function(x){return typeof x==='string'}):[]}catch(e){return[]}}
+  var ehAnimating=false,ehSessionMin=null,ehPending=false;
   function render(animate){
-    if(ehAnimating&&!animate)return;
+    /* v3.6.8.13: renders during min/max animation queue, not drop */
+    if(ehAnimating&&!animate){ehPending=true;return}
     var rows;try{rows=JSON.parse(localStorage.getItem('aio-expiry-data-v1'))||null}catch(e){rows=null}
     if(!Array.isArray(rows))rows=SEED;
-    else{(function(){var mk='aio-expiry-seed-merged',done=[];
+    else{rows=rows.filter(function(r){return r&&typeof r==='object'&&!Array.isArray(r)});
+     (function(){var mk='aio-expiry-seed-merged',done=[];
      try{done=JSON.parse(localStorage.getItem(mk))||[]}catch(e){}
+     if(!Array.isArray(done))done=[];
      var have={};rows.forEach(function(r){have[r.sponsor+'|'+r.name+'|'+r.expiry]=1});
      var changed=false;
      SEED.forEach(function(r){var k=r.sponsor+'|'+r.name+'|'+r.expiry;
       if(done.indexOf(k)<0){done.push(k);changed=true;
-       if(!have[k])rows.push(Object.assign({},r))}});
+       if(!have[k]){
+        /* v3.6.8.13: mirror the tool's seed correction (same
+           sponsor+name+effective updates in place) — home loads
+           first and must not pre-empt it with a duplicate */
+        var same=rows.filter(function(x){
+          return normK(x.sponsor)===normK(r.sponsor)&&
+            normK(x.name)===normK(r.name)&&
+            String(x.effective||'').slice(0,10)===r.effective});
+        if(same.length===1){same[0].expiry=r.expiry;same[0].iqama=r.iqama;
+          same[0].term=r.term;if(r.status)same[0].status=r.status;
+          if(r.last_renewed)same[0].last_renewed=r.last_renewed}
+        else rows.push(Object.assign({},r))}}});
      if(changed){try{localStorage.setItem(mk,JSON.stringify(done));
        localStorage.setItem('aio-expiry-data-v1',JSON.stringify(rows))}catch(e){}}
     })()}
@@ -2087,16 +2129,29 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     var gone=dismissed(),items=[],expired=[];
     /* a newer entry for same sponsor+name supersedes older Active ones
        (renewals delivered by seed-merge; mirror Expiry Reminder process()) */
+    /* v3.6.8.13: derive display rows like the tool's process()
+       (fillGaps, Renewed roll) on copies; stored data untouched */
+    var disp=rows.map(function(r){
+      var c=Object.assign({},r);
+      c.name=String(c.name||'');c.sponsor=String(c.sponsor||'');
+      var eff=parse(c.effective),exp=parse(c.expiry);
+      var term=+c.term||((exp&&eff)?Math.max(1,Math.round((exp-eff)/31536000000)):1);
+      if(!exp&&eff)exp=new Date(addY(eff,term).getTime()-86400000);
+      if(c.status==='Renewed'&&exp){
+        eff=new Date(exp.getTime()+86400000);
+        exp=new Date(addY(eff,term).getTime()-86400000);
+        c.status='Active'}
+      c.expiry=isoD(exp);return c});
     var latestExp={};
-    rows.forEach(function(r){
+    disp.forEach(function(r){
       if(r.status==='Cancelled'||r.status==='Superseded'||!r.expiry)return;
-      var k=String(r.sponsor||'').toLowerCase()+'|'+String(r.name||'').toLowerCase();
+      var k=normK(r.sponsor)+'|'+normK(r.name);
       if(!latestExp[k]||r.expiry>latestExp[k])latestExp[k]=r.expiry});
-    rows.forEach(function(r){
-      if(r.status==='Active'&&r.expiry&&
-         latestExp[String(r.sponsor||'').toLowerCase()+'|'+String(r.name||'').toLowerCase()]>r.expiry)return;
+    disp.forEach(function(r){
+      if((r.status==='Active'||r.status==='Expired')&&r.expiry&&
+         latestExp[normK(r.sponsor)+'|'+normK(r.name)]>r.expiry)return;
       var parts=[],exp=parse(r.expiry),iq=parse(r.iqama);
-      var win=(window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30)||30;
+      var win=winDays();
       if(r.status==='Active'&&exp){var d=Math.round((exp-today)/86400000);
         if(d>=0&&d<=win)parts.push({type:'Daman',date:exp,days:d})}
       if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'){
@@ -2112,19 +2167,37 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       if(iq&&r.status!=='Cancelled'&&r.status!=='Superseded'&&r.status!=='Renewed'){
         var em=Math.round((iq-today)/86400000);
         if(em<0)expParts.push({type:'Iqama',date:iq,days:em,ago:-em})}
+      /* v3.6.8.13: dismiss per document, not per composite row —
+         changing the window or renewing one document must not
+         resurrect the other; legacy composite keys still honoured */
+      var base=(r.sponsor||'')+'|'+r.name;
       if(expParts.length){
-        expParts.sort(function(a,b){return b.ago-a.ago});
-        var ekey='expired|'+(r.sponsor||'')+'|'+r.name+'|'+expParts.map(function(x){
+        var eLegacy='expired|'+base+'|'+expParts.map(function(x){
           return x.type+':'+x.date.toISOString().slice(0,10)}).join(',');
-        if(gone.indexOf(ekey)<0)expired.push({name:r.name,sponsor:r.sponsor,
-          parts:expParts,key:ekey,ago:expParts[0].ago});
+        if(gone.indexOf(eLegacy)<0){
+          expParts=expParts.filter(function(x){
+            return gone.indexOf('expired|'+base+'|'+x.type+':'+
+              x.date.toISOString().slice(0,10))<0});
+          if(expParts.length){
+            expParts.sort(function(a,b){return b.ago-a.ago});
+            expired.push({name:r.name,sponsor:r.sponsor,parts:expParts,
+              key:expParts.map(function(x){return 'expired|'+base+'|'+
+                x.type+':'+x.date.toISOString().slice(0,10)}).join('\n'),
+              ago:expParts[0].ago})}}
       }
       if(!parts.length)return;
-      parts.sort(function(a,b){return a.days-b.days});
-      var key=(r.sponsor||'')+'|'+r.name+'|'+parts.map(function(x){
+      var legacy=base+'|'+parts.map(function(x){
         return x.type+':'+x.date.toISOString().slice(0,10)}).join(',');
-      if(gone.indexOf(key)>=0)return;
-      items.push({name:r.name,sponsor:r.sponsor,parts:parts,key:key,min:parts[0].days});
+      if(gone.indexOf(legacy)>=0)return;
+      parts=parts.filter(function(x){
+        return gone.indexOf(base+'|'+x.type+':'+
+          x.date.toISOString().slice(0,10))<0});
+      if(!parts.length)return;
+      parts.sort(function(a,b){return a.days-b.days});
+      items.push({name:r.name,sponsor:r.sponsor,parts:parts,
+        key:parts.map(function(x){return base+'|'+x.type+':'+
+          x.date.toISOString().slice(0,10)}).join('\n'),
+        min:parts[0].days});
     });
     items.sort(function(a,b){return a.min-b.min});
     /* expired grouped by sponsor (sponsor with the longest-expired
@@ -2147,7 +2220,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     else if(startMode==='minimized')minimized=true;
     if(!items.length&&!expired.length){home.hidden=true;fab.hidden=true;
       document.body.classList.remove('aio-expiry-open');return}
-    document.getElementById('expiryCount').textContent='\u00b7 '+items.length+' people within '+((window.AIO_SETTINGS?AIO_SETTINGS.get('previewDays'):30)||30)+' days';
+    document.getElementById('expiryCount').textContent='\u00b7 '+items.length+(items.length===1?' person':' people')+' within '+winDays()+' days';
     document.getElementById('expiredCount').textContent='\u00b7 '+expired.length+(expired.length===1?' person':' people');
     document.getElementById('expiredBlock').hidden=!expired.length;
     document.getElementById('soonBlock').hidden=!items.length;
@@ -2157,8 +2230,9 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     /* badge = unique people across both tables */
     var badgePeople={};
     items.concat(expired).forEach(function(it){
-      badgePeople[String(it.sponsor||'').toLowerCase()+'|'+String(it.name).toLowerCase()]=1});
-    document.getElementById('expiryBadge').textContent=Object.keys(badgePeople).length;
+      badgePeople[normK(it.sponsor)+'|'+normK(it.name)]=1});
+    var bn=Object.keys(badgePeople).length;
+    document.getElementById('expiryBadge').textContent=bn>99?'99+':bn;
     var shown=items.slice(0,12);
     document.getElementById('expiryBody').innerHTML=shown.map(function(it){
       var renewals=it.parts.map(function(x){
@@ -2201,10 +2275,10 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
       fab.hidden=false;fab.classList.remove('eh-pop');void fab.offsetWidth;
       fab.classList.add('eh-pop');
       clearTimeout(window.__ehMinTimer);
-      window.__ehMinTimer=setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');home.style.height='';home.style.marginTop='';home.style.paddingTop='';home.style.paddingBottom='';ehAnimating=false},370);
+      window.__ehMinTimer=setTimeout(function(){home.hidden=true;home.classList.remove('eh-out');home.style.height='';home.style.marginTop='';home.style.paddingTop='';home.style.paddingBottom='';ehAnimating=false;if(ehPending){ehPending=false;render()}},370);
     }else if(animate==='max'){
       clearTimeout(window.__ehMinTimer); /* bell tap wins the race */
-      ehAnimating=true;setTimeout(function(){ehAnimating=false},380);
+      ehAnimating=true;clearTimeout(window.__ehMaxTimer);window.__ehMaxTimer=setTimeout(function(){ehAnimating=false;if(ehPending){ehPending=false;render()}},380);
       fab.hidden=false;home.hidden=false;
       home.classList.remove('eh-out');
       home.style.height='';home.style.marginTop='';
@@ -2223,7 +2297,8 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   home.addEventListener('click',function(e){ /* dismiss x in either table */
     var k=e.target.dataset&&e.target.dataset.dismiss;
     if(!k)return;
-    var gone=dismissed();if(gone.indexOf(k)<0)gone.push(k);
+    var gone=dismissed();
+    k.split('\n').forEach(function(one){if(gone.indexOf(one)<0)gone.push(one)});
     try{localStorage.setItem('aio-expiry-dismissed',JSON.stringify(gone))}catch(err){}
     var tr=e.target.closest('tr');
     if(tr){tr.style.transition='opacity .25s ease,transform .25s ease';
@@ -2232,14 +2307,17 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     else render();
   });
   addEventListener('storage',function(e){
-    if(e.key==='aio-expiry-min')ehSessionMin=null; /* other tab wins */
+    if(e.key==='aio-expiry-min')ehSessionMin=e.newValue==='1'; /* other tab wins */
     if(e.key==='aio-expiry-data-v1'||e.key==='aio-expiry-min'||
        e.key==='aio-expiry-dismissed')render()});
   addEventListener('focus',function(){render()});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
   addEventListener('aio-settings-change',function(e){
     if(!e.detail||!e.detail.key||e.detail.key==='previewDays'||e.detail.key==='previewStart'){
-      ehSessionMin=null;render()}});
+      /* v3.6.8.13: changing the window keeps the min/max choice */
+      if(!e.detail||!e.detail.key||e.detail.key==='previewStart')
+        ehSessionMin=null;
+      render()}});
   render();
 })();
 </script>
@@ -2545,6 +2623,9 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
      <div class="set-ctl"><button type="button" class="set-sw" id="setHijri" role="switch" aria-label="Hijri date"></button></div></div>
     <div class="set-row"><div class="set-lab">QR matches theme<small>WiFi QR in theme colour · off = black</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setQrTheme" role="switch" aria-label="QR matches theme"></button></div></div>
+    <div class="set-row"><div class="set-lab">Chatbot button<small>Aurora Rim (animated gradient) is the default · Frosted Glass is the glass option</small></div>
+     <div class="set-ctl"><div class="set-seg" id="setChatButton">
+      <button type="button" data-v="aurora">Aurora Rim</button><button type="button" data-v="frosted">Frosted Glass</button></div></div></div>
     <div class="set-row"><div class="set-lab">Celebrations<small>Special days: Christmas, New Year, Eid, Arabic Day &amp; more · main show on first 3 loads</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setCelebrations" role="switch" aria-label="Celebrations"></button></div></div>
     <div class="set-row" data-celeb-test><div class="set-lab">Test celebration<small>Tap again to cycle through the days</small></div>
@@ -2820,6 +2901,11 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
    S.set(key,!S.get(key));paint();if(after)after(S.get(key))});
   return paint;
  }
+ function applyChatButton(v){
+  document.documentElement.setAttribute('data-chat-button',
+   v==='frosted'?'frosted':'aurora')}
+ window.__aioApplyChatButton=applyChatButton;
+ applyChatButton(S.get('chatButton'));
  var painters=[];
  painters.push(seg('setTheme','theme',null,function(v){
   if(window.__aioSetMode)window.__aioSetMode(v);
@@ -2844,6 +2930,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
  painters.push(sw('setInvOn','invoiceOn'));
  painters.push(sw('setPrinterAsk','printerAsk'));
  painters.push(sw('setQrTheme','qrTheme'));
+ painters.push(seg('setChatButton','chatButton',null,function(v){applyChatButton(v)}));
  painters.push(sw('setShowQuran','showQuran',function(){applyTiles();renderTileRows()}));
  painters.push(sw('setPdfZip','pdfZipDefault'));
  painters.push(seg('setHomeAlign','homeAlign',null,function(){if(window.__aioApplyHomeAlign)window.__aioApplyHomeAlign()}));
@@ -3054,7 +3141,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   var a=document.createElement('a');
   try{a.href=URL.createObjectURL(blob)}
   catch(e){toast('Backup is blocked in this preview');return}
-  a.download='all-in-one-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  var bd=new Date();a.download='all-in-one-backup-'+bd.getFullYear()+'-'+String(bd.getMonth()+1).padStart(2,'0')+'-'+String(bd.getDate()).padStart(2,'0')+'.json';
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){try{URL.revokeObjectURL(a.href)}catch(e){}},2000);
   toast('Backup exported ('+Object.keys(data).length+' items)');
@@ -3063,30 +3150,56 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
  $('setRestoreFile').addEventListener('change',function(){
   var f=this.files&&this.files[0];this.value='';
   if(!f)return;
+  /* v3.6.8.8: a huge or unreadable file must say so, not hang/silence */
+  if(f.size>25*1024*1024){toast('That file is too large to be an All in One backup');return}
   var reader=new FileReader();
+  reader.onerror=function(){toast('Could not read that file — nothing was changed')};
   reader.onload=function(){
    var payload=null;
    try{payload=JSON.parse(String(reader.result||''))}catch(e){}
    if(!payload||payload.app!=='All in One'||!payload.data||
-      typeof payload.data!=='object'){
+      typeof payload.data!=='object'||Array.isArray(payload.data)){
     toast('That file is not an All in One backup');return}
-   var keys=Object.keys(payload.data).filter(function(k){
+   var eligible=Object.keys(payload.data).filter(function(k){
     return k!=='aio-channel'&&KEY_RE.test(k)&&!CACHE_RE.test(k)});
+   var keys=eligible.filter(function(k){
+    return typeof payload.data[k]==='string'});
+   var skipped=eligible.length-keys.length;
+   if(!keys.length){toast('That backup has no saved data in it — nothing was changed');return}
    confirmBox('Restore backup?',
     'This replaces this browser\u2019s saved All in One data ('+keys.length+
     ' items from '+(payload.exportedAt?String(payload.exportedAt).slice(0,10):'the backup')+
-    '). The page will reload.',
+    ')'+(skipped?'. '+skipped+' damaged item'+(skipped===1?'':'s')+' will be skipped':'')+
+    '. The page will reload.',
     function(){
      /* v3.6.5.5: pagehide save must not clobber the restore with
         the stale in-memory settings; cookie name follows backup */
      window.__aioRestoring=true;
+     /* v3.6.8.8: snapshot first; if any write fails (storage full),
+        roll back so a half-restore never eats the current data */
+     var snap={};
+     collectKeys().forEach(function(k){
+      try{snap[k]=localStorage.getItem(k)}catch(e){}});
      collectKeys().forEach(function(k){
       try{localStorage.removeItem(k)}catch(e){}});
+     var ok=true;
      keys.forEach(function(k){
-      try{localStorage.setItem(k,String(payload.data[k]))}catch(e){}});
+      try{localStorage.setItem(k,payload.data[k]);
+       if(localStorage.getItem(k)!==payload.data[k])ok=false}
+      catch(e){ok=false}});
+     if(!ok){
+      keys.forEach(function(k){
+       try{localStorage.removeItem(k)}catch(e){}});
+      Object.keys(snap).forEach(function(k){
+       try{if(snap[k]!==null)localStorage.setItem(k,snap[k])}catch(e){}});
+      window.__aioRestoring=false;
+      toast('Restore failed — storage is full. Your current data was kept.');
+      return}
      var rn='';
      try{var rs=JSON.parse(payload.data['aio-settings']||'null');
       if(rs&&rs.user&&typeof rs.user.name==='string')rn=rs.user.name}catch(e){}
+     if(!rn&&typeof payload.data['aio-user-name']==='string')
+      rn=payload.data['aio-user-name'];
      if(S.nameMirror)S.nameMirror(rn);
      location.reload();
     });
@@ -3099,9 +3212,11 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   try{dispatchEvent(new StorageEvent('storage',{key:key,newValue:newValue}))}catch(e){}
  }
  var RESETS={
-  sticky:['Clear sticky notes?','All sticky notes on this device will be deleted.',function(){
-   try{localStorage.removeItem('aio-sticky-notes')}catch(e){}
-   fireStorage('aio-sticky-notes','[]');toast('Sticky notes cleared')}],
+  sticky:['Clear sticky notes?','All sticky notes on this device will be deleted, including closed notes in history.',function(){
+   try{localStorage.removeItem('aio-sticky-notes');
+    localStorage.removeItem('aio-sticky-history')}catch(e){}
+   fireStorage('aio-sticky-notes','[]');
+   fireStorage('aio-sticky-history','[]');toast('Sticky notes cleared')}],
   expiry:['Reset expiry list?','Your expiry edits on this device will be replaced by the original seeded people.',function(){
    ['aio-expiry-data-v1','aio-expiry-dismissed','aio-expiry-seed-merged','aio-expiry-min']
     .forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
@@ -3118,6 +3233,8 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
    applyTiles();renderTileRows();refresh();toast('Tiles reset')}],
   settings:['Reset all settings?','Every setting goes back to its default. Your expiry list, notes and memo number stay.',function(){
    S.reset();
+   try{localStorage.removeItem('wq-saved');
+    localStorage.removeItem('wq-preset-v1')}catch(e){}
    try{localStorage.removeItem('aio-quran-prefs')}catch(e){}
    try{localStorage.removeItem('aio-hadith-font')}catch(e){}
    try{localStorage.removeItem('aio-pdf-naming')}catch(e){}
@@ -3417,6 +3534,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   Clock:['Clock format','12-hour or 24-hour'],
   Hijri:['Show Hijri date','Under the clock on the home screen'],
   QrTheme:['WiFi QR colour','Off = plain black QR code'],
+  ChatButton:['Chatbot button','Aurora Rim animated gradient (default) or Frosted Glass'],
   InvStart:['Reminder time','When the invoice reminder appears'],
   InvMsg:['Reminder message','The words shown in the reminder'],
   PreviewDays:['Expiring-soon list shows','How far ahead the home list looks'],
@@ -3456,7 +3574,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
     or ['#','Subheading'] flat subheading inside the page */
  var PAGES=[
   ['appearance','Basics','Appearance','How All in One looks','appearance',
-   ['Theme','UiStyle','Palette','Celebrations']],
+   ['Theme','UiStyle','Palette','ChatButton','Celebrations']],
   ['you','Basics','You','Your name, photo and greeting','you',
    ['@userHead','UserName','UserAvatarStyle','UserEmojiRow','UserGreet','UserShowAvatar']],
   ['home','Basics','Home screen','The first screen you see','home',
@@ -3579,7 +3697,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
  var items=[].slice.call(body.querySelectorAll('.'+ROW));
  ['set-user-head'].forEach(function(c){
   var el=body.querySelector('.'+c);if(el)items.push(el)});
- [$('setStickyHist'),$(P+'Tiles')].forEach(function(el){if(el)items.push(el)});
+ /* v3.6.8.13: containers not indexed (note text / tile names polluted results) */
  body.querySelectorAll('p').forEach(function(el){
   if(/backup file contains/i.test(el.textContent))items.push(el)});
  function pageOf(el){
@@ -3626,7 +3744,7 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   setTimeout(function(){
    try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
    try{dispatchEvent(new Event('resize'))}catch(e){}},90);
-  setTimeout(function(){el.classList.remove('aio-sb-hit');undoReveal()},2600)}
+  setTimeout(function(){el.classList.remove('aio-sb-hit')},2600) /* v3.6.8.13: wrap stays open until closed by hand */}
  function paintActive(){
   resultEls.forEach(function(b,i){
    b.classList.toggle('active',i===activeResult);
@@ -3648,8 +3766,13 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
    if(el.hasAttribute&&el.hasAttribute('data-celeb-test')&&
       window.AIO_CHANNEL==='main')return;
    var key=pageOf(el);if(!key)return;
-   if(el.textContent.toLowerCase().indexOf(q)>=0){
-    counts[key]=(counts[key]||0)+1;matches.push(el)}});
+   var hay=el.textContent.toLowerCase();
+   var SYN={theme:['theme','dark','light','colour','color','palette','style'],
+    color:['color','colour'],colour:['colour','color'],
+    font:['font','handwriting'],mode:['mode','dark','light']};
+   var ok=q.split(/\s+/).filter(Boolean).every(function(t){
+    return (SYN[t]||[t]).some(function(a){return hay.indexOf(a)>=0})});
+   if(ok){counts[key]=(counts[key]||0)+1;matches.push(el)}});
   Object.keys(counts).forEach(function(k){
    if(!btns[k])return;btns[k].classList.add('has-hit');
    btns[k].querySelector('.aio-sb-n').textContent=counts[k]});
@@ -3845,6 +3968,13 @@ html.aio-no-anim #aioDock>*>svg{animation:none!important;transition:none!importa
   pending=false;pendingReset=false});
  resets.forEach(function(b){
   b.addEventListener('click',function(){pendingReset=true})});
+ /* v3.6.8.13: dismissing the warning by backdrop/Escape must not
+    leave a stale pending unlock for the next confirm dialog */
+ var cfm=document.getElementById('setConfirm');
+ if(cfm)cfm.addEventListener('click',function(e){
+  if(e.target===cfm){pending=false;pendingReset=false}});
+ addEventListener('keydown',function(e){
+  if(e.key==='Escape'){pending=false;pendingReset=false}});
 })();
 </script>
 <script>
@@ -3928,10 +4058,13 @@ function easterSunday(y){ /* Anonymous Gregorian computus */
  mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
  return{month:mo,day:da};
 }
+var hijriFmt=null;
 function hijriParts(date){
  try{
-  var parts=new Intl.DateTimeFormat('en-u-ca-islamic-nu-latn',
-   {day:'numeric',month:'numeric',year:'numeric'}).formatToParts(date),o={};
+  if(!hijriFmt)hijriFmt=new Intl.DateTimeFormat(
+   'en-u-ca-islamic-nu-latn',
+   {day:'numeric',month:'numeric',year:'numeric'});
+  var parts=hijriFmt.formatToParts(date),o={};
   parts.forEach(function(p){if(p.type==='day'||p.type==='month'||p.type==='year')o[p.type]=+p.value});
   return (o.day&&o.month)?o:null;
  }catch(e){return null}
@@ -4120,25 +4253,43 @@ banner.innerHTML='<span class="cb-ico" aria-hidden="true"></span>'+
  '<button type="button" class="cb-x" aria-label="Dismiss celebration">&times;</button>';
 document.body.appendChild(flash);document.body.appendChild(glow);
 document.body.appendChild(canvas);document.body.appendChild(banner);
-var bannerTimer=null,pendingBanner=null;
+var bannerTimer=null,pendingBanner=null,bannerShowing=false; /* v3.6.8.14: set synchronously; the 'on' class lands a frame later, so two greetings in one frame could still overwrite */
 function kahfOn(){var k=document.getElementById('aioKahfBanner');
  return !!(k&&k.classList.contains('on'))}
 function showBanner(ev,ms){
  /* v3.6.5.5: queue is two-way — a banner raised while the Kahf
     card is up (Celebrations toggled back on, test cycle) waits
-    for it instead of landing on top of it */
- if(kahfOn()){pendingBanner={ev:ev,ms:ms,day:dateKey(new Date())};return}
+    for it instead of landing on top of it.
+    v3.6.8.14: same queue when a banner is already showing (the
+    new greeting used to overwrite it unseen) or the screen is
+    blocked (Settings / hidden tab / tool — timer burned unseen).
+    firePending / hideBanner release it, date-checked. */
+ var so=document.getElementById('setOverlay');
+ if(kahfOn()||bannerShowing||document.hidden||
+    document.body.classList.contains('viewing')||
+    (so&&so.classList.contains('on'))){
+  pendingBanner={ev:ev,ms:ms,day:dateKey(new Date())};return}
  banner.querySelector('.cb-ico').textContent=ev.icon||'\u2726';
  var bt=banner.querySelector('.cb-title');bt.textContent=ev.title;
  if(ev.arabicNumerals)bt.setAttribute('dir','rtl');else bt.removeAttribute('dir');
  banner.querySelector('.cb-sub').textContent=ev.sub||'';
  banner.style.setProperty('--celeb-a',ev.flash[0]);
  banner.style.setProperty('--celeb-b',ev.flash[1]);
- requestAnimationFrame(function(){banner.classList.add('on')});
+ bannerShowing=true;
+ requestAnimationFrame(function(){if(bannerShowing)banner.classList.add('on')});
  clearTimeout(bannerTimer);
  bannerTimer=setTimeout(hideBanner,ms||6500);
 }
-function hideBanner(){banner.classList.remove('on');clearTimeout(bannerTimer);pendingBanner=null}
+function hideBanner(clearPending){
+ bannerShowing=false;
+ banner.classList.remove('on');clearTimeout(bannerTimer);
+ if(clearPending){pendingBanner=null;return}
+ /* v3.6.8.14: a queued greeting follows the one just dismissed/
+    timed out — unless stale, behind Kahf, or screen blocked
+    (firePending then retries it) */
+ if(pendingBanner&&!kahfOn()){
+  if(pendingBanner.day!==dateKey(new Date()))pendingBanner=null;
+  else{var p=pendingBanner;pendingBanner=null;showBanner(p.ev,p.ms)}}}
 addEventListener('aio-kahf-hidden',function(){
  /* v3.6.5.11: a banner queued behind the Kahf card must not fire
     stale — not after midnight (Christmas on Boxing Day), and not
@@ -4147,7 +4298,7 @@ addEventListener('aio-kahf-hidden',function(){
  if(pendingBanner.day!==dateKey(new Date())){pendingBanner=null;return}
  if(document.body.classList.contains('viewing'))return;
  var p=pendingBanner;pendingBanner=null;showBanner(p.ev,p.ms)});
-banner.addEventListener('click',hideBanner);
+banner.addEventListener('click',function(){hideBanner()}); /* v3.6.8.14: not hideBanner directly — the click event would read as clearPending */
 
 /* ---------- particles ---------- */
 var ctx=canvas.getContext('2d'),parts=[],raf=null,spawnUntil=0,ambientEv=null;
@@ -4265,9 +4416,10 @@ function play(ev,main){
   if(ev.gentle)cap=Math.floor(cap*.45); /* gentle days: softer show */
   if(ev.mode==='burst'){
    burst(ev,canvas.width*.5,canvas.height*.34,cap*.55);
-   setTimeout(function(){burst(ev,canvas.width*.22,canvas.height*.28,cap*.35)},380);
-   setTimeout(function(){burst(ev,canvas.width*.78,canvas.height*.28,cap*.35)},760);
-   setTimeout(function(){burst(ev,canvas.width*.5,canvas.height*.2,cap*.4)},1250);
+   /* v3.6.8.13: burst spawns obey toggle/animations-off like fall */
+   setTimeout(function(){if(enabled()&&!animOff())burst(ev,canvas.width*.22,canvas.height*.28,cap*.35)},380);
+   setTimeout(function(){if(enabled()&&!animOff())burst(ev,canvas.width*.78,canvas.height*.28,cap*.35)},760);
+   setTimeout(function(){if(enabled()&&!animOff())burst(ev,canvas.width*.5,canvas.height*.2,cap*.4)},1250);
   }else{
    spawnFall(ev,cap,false);
    setTimeout(function(){if(enabled()&&!animOff())spawnFall(ev,Math.floor(cap*.55),false)},650);
@@ -4276,7 +4428,8 @@ function play(ev,main){
   spawnUntil=performance.now()+2600;
   ensureLoop();
   /* settle into subtle ambient after the main moment */
-  setTimeout(function(){if(enabled())startAmbient(ev)},7500);
+  setTimeout(function(){var real=detect(new Date());
+   if(enabled()&&real&&real.id===ev.id)startAmbient(ev)},7500);
  }else{startAmbient(ev);
   if(ev.id==='friday'&&main!==undefined&&arguments[1])showBanner(ev,4500)}
 }
@@ -4380,13 +4533,15 @@ function activate2027(incoming,preview){
  paint2027();
  clearInterval(ui2027.timer);ui2027.timer=setInterval(paint2027,1000);
 }
-function exit2027(){
- if(!ui2027.preview&&ui2027.incoming)lsSet('aio-2027-exit',String(ui2027.incoming));
+function exit2027(manual){
+ /* v3.6.8.13: only a deliberate Exit persists; toggling
+    Celebrations off must not exit the 2027 UI for the year */
+ if(manual===true&&!ui2027.preview&&ui2027.incoming)lsSet('aio-2027-exit',String(ui2027.incoming));
  ui2027.active=false;ui2027.preview=false;
  clearInterval(ui2027.timer);
  document.documentElement.classList.remove('aio-2027');
 }
-exitBtn.addEventListener('click',exit2027);
+exitBtn.addEventListener('click',function(){exit2027(true)});
 function check2027(){
  var now=new Date(),inc=specialWindow(now);
  if(inc&&enabled()&&lsGet('aio-2027-exit')!==String(inc)){
@@ -4424,8 +4579,19 @@ document.body.appendChild(rmWrap);
 var rmBtn=rmWrap.querySelector('#aioRamadanBtn');
 function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
 function addDays(d,n){var t=startOfDay(d);t.setDate(t.getDate()+n);return t}
+var rmInfoCache={key:null,val:null};
 function ramadanInfo(date){
  date=startOfDay(date||new Date());
+ /* v3.6.8.9: cached per day — the search below walks up to a
+    year of Hijri conversions and renderRamadan(true) runs on
+    every settings change */
+ var ck=dateKey(date);
+ if(rmInfoCache.key===ck)return rmInfoCache.val;
+ var val=ramadanInfoScan(date);
+ rmInfoCache={key:ck,val:val};
+ return val;
+}
+function ramadanInfoScan(date){
  var hj=hijriParts(date);
  if(!hj)return null;
  if(hj.month===9)return{state:'in',day:hj.day,hijriYear:hj.year,
@@ -4654,7 +4820,7 @@ function closeSettings(){
 var TEST_CYCLE=['christmas','arabicDay','environment','eidFitr','ramadan','adhaCountdown','newYear',
  'uaeDay','islamicNewYear','mawlid','friday','israMiraj','easter','labourDay',
  'womensDay','teachersDay','bookDay','halloween'];
-var testIdx=0;
+var testIdx=0,testToken=0;
 function paintTestBtn(){
  var b=$('setCelebTest');if(!b)return;
  var ev=EVENTS[TEST_CYCLE[testIdx]]||EVENTS.dhuHijjah;
@@ -4667,24 +4833,35 @@ function paintTestBtn(){
 function testCelebration(){
  if(window.AIO_CHANNEL==='main')return;
  closeSettings();
+ var myTest=++testToken;
  var id=TEST_CYCLE[testIdx],ev=EVENTS[id]||EVENTS.dhuHijjah;
  testIdx=(testIdx+1)%TEST_CYCLE.length;paintTestBtn();
  edgeTestUntil=Date.now()+9000; /* day-color edges preview */
  effectTestUntil=Date.now()+9000;effectTestEv=ev;
  if(id==='ramadan'){ /* preview the Maghrib line under the clock */
   mgPreviewSim=null;mgPreviewUntil=Date.now()+9200;renderMaghrib();
-  setTimeout(function(){mgPreviewUntil=0;mgPreviewSim=null;
-   renderMaghrib()},9300);
+  setTimeout(function(){if(myTest!==testToken)return;
+   mgPreviewUntil=0;mgPreviewSim=null;renderMaghrib()},9300);
  }
  if(id==='adhaCountdown'){ /* preview the countdown icon too */
   rmPreviewInfo=nextAdhaInfo(new Date());
   rmPreviewUntil=Date.now()+9200;renderRamadan(true);
-  setTimeout(function(){rmPreviewUntil=0;rmPreviewInfo=null;
-   renderRamadan(true)},9300);
+  setTimeout(function(){if(myTest!==testToken)return;
+   rmPreviewUntil=0;rmPreviewInfo=null;renderRamadan(true)},9300);
  }
  refreshDayEffects();
  setTimeout(function(){play(ev,true);
-  setTimeout(function(){refreshEdges();refreshDayEffects()},9200)},260);
+  setTimeout(function(){
+   if(myTest!==testToken)return; /* a newer test owns the stage */
+   refreshEdges();refreshDayEffects();
+   /* v3.6.8.9: the preview's ambient particles used to keep
+      falling as the test day forever; hand back to the real day */
+   stopAmbient();
+   if(enabled()&&!animOff()){
+    var real=detect(new Date());
+    if(real)startAmbient(real);
+   }
+  },9200)},260);
 }
 function testChristmas(){testIdx=0;paintTestBtn();testCelebration()}
 function preview2027(){
@@ -4708,7 +4885,7 @@ function syncCelebSettings(){
  var en=enabled(),ao=animOff();
  if(en!==prevEnabled){
   prevEnabled=en;prevAnimOff=ao;
-  if(!en){pendingCeleb=null;stopAmbient();hideBanner();
+  if(!en){pendingCeleb=null;stopAmbient();hideBanner(true);
    edgeTestUntil=0;effectTestUntil=0;effectTestEv=null;
    rmPreviewUntil=0;rmPreviewInfo=null;mgPreviewUntil=0;mgPreviewSim=null;renderMaghrib();clearEdges();
    refreshDayEffects();renderRamadan(true);
@@ -4739,6 +4916,13 @@ addEventListener('storage',function(e){
 /* test / preview requested from a tool's Settings */
 addEventListener('message',function(e){
  if(!e.data||e.data.type!=='aio-celebrate')return;
+ /* v3.6.8.13: test keys never act on main, and only a tool frame
+    inside the viewer may ask — check before touching the viewer */
+ if(window.AIO_CHANNEL==='main')return;
+ var fromTool=false;
+ document.querySelectorAll('.viewer iframe').forEach(function(f){
+  if(f.contentWindow&&e.source===f.contentWindow)fromTool=true});
+ if(!fromTool)return;
  var v=document.querySelector('.viewer');
  if(v)v.classList.remove('on');
  document.body.classList.remove('viewing');
@@ -4752,6 +4936,10 @@ addEventListener('message',function(e){
 var booted=false,lastCelebKey=null,pendingCeleb=null;
 function celebKey(now,ev){return dateKey(now)+':'+(ev?ev.id:'none')}
 function viewingTool(){return document.body.classList.contains('viewing')}
+function celebBlocked(){ /* v3.6.8.13: greeting must not burn unseen
+   behind Settings (z90 over banner) or in a hidden tab */
+ var o=$('setOverlay');
+ return viewingTool()||document.hidden||!!(o&&o.classList.contains('on'))}
 function presentCeleb(ev,now){
  if(ev.ambientOnly){startAmbient(ev);
   /* Friday greeting shows static with animations off, like
@@ -4768,10 +4956,10 @@ function deferCeleb(ev,now){
  pendingCeleb={key:celebKey(now,ev),ev:ev};applyEdges(ev);
 }
 function firePending(){
- if(pendingBanner&&!viewingTool()&&!kahfOn()&&enabled()){
+ if(pendingBanner&&!celebBlocked()&&!kahfOn()&&enabled()){
   if(pendingBanner.day!==dateKey(new Date()))pendingBanner=null;
   else{var pb=pendingBanner;pendingBanner=null;showBanner(pb.ev,pb.ms)}}
- if(!pendingCeleb||viewingTool()||!enabled())return;
+ if(!pendingCeleb||celebBlocked()||!enabled())return;
  var now=new Date(),ev=detect(now);
  if(celebKey(now,ev)!==pendingCeleb.key){pendingCeleb=null;return}
  var p=pendingCeleb;pendingCeleb=null;presentCeleb(p.ev,now);
@@ -4784,7 +4972,7 @@ function boot(fromToggle){
  if(booted&&!fromToggle)return;
  booted=true;
  if(!ev)return;
- if(viewingTool()){deferCeleb(ev,now);return}
+ if(celebBlocked()){deferCeleb(ev,now);return}
  pendingCeleb=null;presentCeleb(ev,now);
 }
 /* v3.5.0.5: eve (5 PM) and midnight transitions fire without a
@@ -4795,10 +4983,10 @@ function recheckCelebration(){
  var now=new Date(),ev=detect(now),key=celebKey(now,ev);
  if(key===lastCelebKey){firePending();return}
  lastCelebKey=key;booted=true;
- stopAmbient();hideBanner();refreshEdges();refreshDayEffects();
+ stopAmbient();hideBanner(true);refreshEdges();refreshDayEffects();
  pendingCeleb=null;
  if(!ev)return;
- if(viewingTool()){deferCeleb(ev,now);return}
+ if(celebBlocked()){deferCeleb(ev,now);return}
  presentCeleb(ev,now);
 }
 function scheduleCelebBoundary(){
@@ -4828,6 +5016,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){che
 addEventListener('hashchange',function(){setTimeout(firePending,60)});
 try{new MutationObserver(function(){firePending()})
  .observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
+try{var so=$('setOverlay');if(so)new MutationObserver(function(){firePending()})
+ .observe(so,{attributes:true,attributeFilter:['class']})}catch(e){}
 
 window.AIO_CELEBRATION={detect:detect,play:play,test:testChristmas,testCycle:testCelebration,
  toArabicDigits:toArabicDigits,refreshDayEffects:refreshDayEffects,
@@ -4867,7 +5057,11 @@ banner.innerHTML='<span class="cb-ico" aria-hidden="true">\u263E</span>'
 document.body.appendChild(banner);
 var shownFor=null,tries=0;
 function eligible(now){
- return now.getDay()===5&&quranShown()
+ /* v3.6.8.14: not behind Settings or in a hidden tab either —
+    shownFor would burn the one Friday popup unseen */
+ var so=document.getElementById('setOverlay');
+ return now.getDay()===5&&quranShown()&&!document.hidden
+  &&!(so&&so.classList.contains('on'))
   &&lsGet('aio-quran-kahf-dismissed')!==dateKey(now)
   &&!document.body.classList.contains('viewing');
 }
@@ -4925,6 +5119,9 @@ addEventListener('storage',function(e){
 /* Show Quran toggled in this same document (home Settings): the
    popup must obey at once, not up to 20s later */
 addEventListener('aio-settings-change',maybeShow);
+try{var so2=document.getElementById('setOverlay');
+ if(so2)new MutationObserver(function(){maybeShow()})
+  .observe(so2,{attributes:true,attributeFilter:['class']})}catch(e){}
 window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  state:function(){return{shownFor:shownFor,
   on:banner.classList.contains('on')}}};
@@ -4946,34 +5143,65 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
  transform:none!important;margin:0!important;background:transparent!important;
  opacity:1!important;visibility:visible!important;animation:none!important;
  transition:color .25s ease!important;transition-delay:0s!important}
+/* v3.6.8.4 chatbot shell: Aurora Rim is the default, Frosted
+   Glass via Settings -> Appearance. The aurora gradient now
+   flows indefinitely (one smooth turn, transform-only so it
+   stays cheap) and lives inside the button too: a rotating
+   conic layer shows full-strength as the rim and as a soft
+   wash through the translucent inner disc, behind the logo.
+   Logo animation (quarter-turn, filled square, press spring,
+   ripple) is exactly as before in both shells. */
+@keyframes aioAuroraFlow{to{transform:rotate(360deg)}}
 #aioChatBtn .aio-chat-disc{position:relative;flex:none;width:60px;height:60px;pointer-events:auto;border-radius:50%;
  display:grid;place-items:center;overflow:hidden;isolation:isolate;
- border:1px solid var(--edge);
- background:linear-gradient(145deg,var(--card1),var(--card2)),var(--bg1);
- /* slight bevel: soft highlight top-left inner edge, shadow rim
-    bottom-right, gently raised, never glossy */
- box-shadow:inset 2px 2px 3px rgba(255,255,255,.28),inset -3px -3px 5px rgba(0,0,0,.28),
-  inset 0 1px 0 rgba(255,255,255,.20),0 12px 30px var(--sh),0 0 16px -4px var(--edgeglow,transparent);
- transition:background .25s ease,border-color .25s ease,box-shadow .3s ease,
+ border:0;background:var(--bg2);
+ box-shadow:0 12px 30px -12px var(--sh),0 0 16px -6px var(--edgeglow,transparent);
+ transition:background .3s ease,border-color .3s ease,box-shadow .32s ease,
   transform .38s cubic-bezier(.34,1.45,.64,1);
  will-change:transform}
+#aioChatBtn .aio-chat-disc::before{content:"";position:absolute;inset:-45%;z-index:0;
+ border-radius:50%;pointer-events:none;
+ background:conic-gradient(from 210deg,#5b8def,#9c5fd0,#e06a9a,#f2b04e,#5b8def);
+ animation:aioAuroraFlow 9s linear infinite;will-change:transform;
+ transition:filter .32s ease}
+#aioChatBtn .aio-chat-disc::after{content:"";position:absolute;inset:2px;z-index:1;
+ border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.20),transparent 46%),
+  color-mix(in srgb,var(--bg2) 74%,transparent);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -12px 20px rgba(0,0,0,.16)}
+html:not([data-theme="dark"]) #aioChatBtn .aio-chat-disc::after{
+ background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.35),transparent 46%),
+  color-mix(in srgb,var(--bg2) 82%,transparent)}
+body.viewing #aioChatBtn .aio-chat-disc::before{animation-play-state:paused}
 #aioChatBtn:hover .aio-chat-disc,#aioChatBtn:focus-visible .aio-chat-disc{
- background:var(--hover-bg);color:var(--hover-fg);
  transform:translateY(-3px) scale(1.06);
- box-shadow:inset 2px 2px 3px rgba(255,255,255,.32),inset -3px -3px 5px rgba(0,0,0,.28),
-  inset 0 1px 0 rgba(255,255,255,.22),0 18px 38px var(--sh),
-  0 0 26px -2px var(--edgeglow,transparent)}
+ box-shadow:0 0 30px -4px rgba(156,95,208,.65),0 18px 38px -12px var(--sh)}
+#aioChatBtn:hover .aio-chat-disc::before,#aioChatBtn:focus-visible .aio-chat-disc::before{
+ filter:saturate(1.3) brightness(1.1)}
+html[data-chat-button="frosted"] #aioChatBtn .aio-chat-disc::before,
+html[data-chat-button="frosted"] #aioChatBtn .aio-chat-disc::after{display:none}
+html[data-chat-button="frosted"] #aioChatBtn .aio-chat-disc{
+ border:1px solid var(--edge);
+ background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 55%,rgba(255,255,255,.10));
+ backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -10px 18px rgba(255,255,255,.06),
+  0 14px 32px -12px var(--sh)}
+html[data-chat-button="frosted"]:not([data-theme="dark"]) #aioChatBtn .aio-chat-disc{
+ background:linear-gradient(150deg,rgba(255,255,255,.75),rgba(255,255,255,.25) 55%,rgba(255,255,255,.5))}
+html[data-chat-button="frosted"] #aioChatBtn:hover .aio-chat-disc,
+html[data-chat-button="frosted"] #aioChatBtn:focus-visible .aio-chat-disc{
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 22px rgba(255,255,255,.22),
+  0 0 30px -4px rgba(160,170,255,.55),0 18px 38px -12px var(--sh)}
 #aioChatBtn:focus-visible{outline:none}
 #aioChatBtn:focus-visible .aio-chat-disc{
- box-shadow:inset 2px 2px 3px rgba(255,255,255,.28),inset -3px -3px 5px rgba(0,0,0,.28),
-  0 0 0 2px var(--bg1),0 0 0 4px var(--tx),0 12px 30px var(--sh)}
-#aioChatBtn .aio-chat-logo{position:relative;z-index:2;width:33px;height:33px;display:block;
+ box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--tx),0 12px 30px var(--sh)}
+#aioChatBtn .aio-chat-logo{position:relative;z-index:3;width:33px;height:33px;display:block;
  will-change:transform}
 #aioChatBtn .aio-chat-logo rect{fill:currentColor;fill-opacity:0;stroke:currentColor;
  stroke-opacity:1;stroke-width:3.2;
  transition:fill-opacity .45s ease,stroke-opacity .45s ease}
 #aioChatBtn .aio-chat-logo rect.on{fill-opacity:1;stroke-opacity:0}
-#aioChatBtn .aio-chat-ripple{position:absolute;z-index:1;border-radius:50%;pointer-events:none;
+#aioChatBtn .aio-chat-ripple{position:absolute;z-index:2;border-radius:50%;pointer-events:none;
  border:1.5px solid currentColor;opacity:0;transform:translate(-50%,-50%) scale(.12)}
 #aioChatBtn .dock-lab{visibility:hidden}
 @media(max-width:640px){
@@ -5035,6 +5263,8 @@ window.AIO_KAHF={maybeShow:maybeShow,eligible:eligible,
 #aioDock .dock-lab{line-height:16px;min-height:16px}
 #aioDock .eh-badge{top:5px}
 #aioDock .quran-fri-dot{top:12px}
+@media(max-width:420px){
+ #aioDock .dock-lab{min-height:32px}}
 @media(max-width:640px){
  #aioDock>#quranDockBtn,#aioDock>#stickyBtn,#aioDock>#expiryFab,
  #aioDock>#settingsBtn{gap:22px}
@@ -5152,16 +5382,58 @@ html.aio-no-anim .aio-chat-table-wrap{animation:none}
 #aioChatSend:hover{transform:scale(1.07)}
 #aioChatSend:active{transform:scale(.9)}
 #aioChatSend:disabled{opacity:.4;cursor:default;transform:none}
+/* v3.6.8.5: the chat text box and send button carry the same
+   animated aurora gradient as the chatbot button (Scherzo).
+   Text box: gradient border + soft aurora wash inside, over the
+   field colour so text stays readable in dark and light.
+   Send: full gradient disc. Frosted Glass shell keeps the bar
+   frosted instead; reduced motion / Animations-off still it. */
+@keyframes aioAuroraSlide{to{background-position:0 0,0 0,200% 50%}}
+#aioChatInput{border:1.5px solid transparent;
+ background:
+  linear-gradient(120deg,rgba(91,141,239,.16),rgba(156,95,208,.13),rgba(224,106,154,.13),rgba(242,176,78,.16),rgba(91,141,239,.16)) padding-box,
+  linear-gradient(color-mix(in srgb,var(--bg1) 80%,transparent),color-mix(in srgb,var(--bg1) 80%,transparent)) padding-box,
+  linear-gradient(120deg,#5b8def,#9c5fd0,#e06a9a,#f2b04e,#5b8def) border-box;
+ background-size:300% 100%,100% 100%,300% 100%;
+ animation:aioAuroraSlide 9s linear infinite}
+#aioChatInput:focus{border-color:transparent;
+ box-shadow:0 0 0 3px rgba(156,95,208,.35),0 0 22px -4px rgba(156,95,208,.65)}
+#aioChatSend{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35);
+ background:linear-gradient(120deg,#5b8def,#9c5fd0,#e06a9a,#f2b04e,#5b8def);
+ background-size:300% 100%;background-position:0 50%;
+ animation:aioAuroraSend 9s linear infinite;
+ box-shadow:0 8px 22px -8px rgba(156,95,208,.75);
+ transition:transform .18s cubic-bezier(.34,1.5,.64,1),opacity .2s,filter .25s,box-shadow .25s}
+@keyframes aioAuroraSend{to{background-position:200% 50%}}
+#aioChatSend:hover{filter:saturate(1.25) brightness(1.08);
+ box-shadow:0 0 26px -4px rgba(156,95,208,.8),0 10px 24px -8px var(--sh)}
+#aioChatSend:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+html[data-chat-button="frosted"] #aioChatInput{animation:none;
+ border:1px solid var(--edge);
+ background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 55%,rgba(255,255,255,.10));
+ backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4)}
+html[data-chat-button="frosted"]:not([data-theme="dark"]) #aioChatInput{
+ background:linear-gradient(150deg,rgba(255,255,255,.75),rgba(255,255,255,.25) 55%,rgba(255,255,255,.5))}
+html[data-chat-button="frosted"] #aioChatInput:focus{border-color:var(--tx);
+ box-shadow:0 0 0 3px var(--edgeglow,rgba(128,128,128,.25))}
+html[data-chat-button="frosted"] #aioChatSend{animation:none;
+ background:var(--hover-bg);color:var(--hover-fg);text-shadow:none;box-shadow:none}
+@media(prefers-reduced-motion:reduce){
+ #aioChatInput,#aioChatSend{animation:none}}
+#aioChatInput::placeholder{color:color-mix(in srgb,var(--tx) 55%,transparent);opacity:1}
+html.aio-no-anim #aioChatInput,html.aio-no-anim #aioChatSend{animation:none!important}
 @media(max-width:640px){
  #aioChatPanel{width:calc(100vw - 16px);border-radius:22px}
  #aioChatPanel.page{height:min(82dvh,640px)}
  .aio-chat-msg{max-width:90%;font-size:14px}}
 @media(prefers-reduced-motion:reduce){
+ #aioChatBtn .aio-chat-disc::before{animation:none}
  #aioChatBtn:hover .aio-chat-disc,#aioChatBtn:focus-visible .aio-chat-disc{transform:none}
  #aioChatPanel,#aioChatBackdrop{transition:opacity .15s ease,visibility 0s .15s}
  .aio-chat-msg{animation:none}.aio-chat-typing i{animation:none;opacity:.7}
  #aioChatBtn .aio-chat-logo rect{transition:none}}
 html.aio-no-anim #aioChatPanel{transition:opacity .15s ease}
+html.aio-no-anim #aioChatBtn .aio-chat-disc::before{animation:none!important}
 html.aio-no-anim #aioChatBtn:hover .aio-chat-disc,html.aio-no-anim #aioChatBtn:focus-visible .aio-chat-disc{transform:none}
 html.aio-no-anim .aio-chat-msg{animation:none}
 
@@ -5281,7 +5553,18 @@ function idleStart(){
 function idleStop(){idleOn=false;clearTimeout(turnTimer);clearTimeout(fillTimer)}
 document.addEventListener('visibilitychange',function(){
   if(document.hidden)idleStop();else idleStart()});
+function syncChatButton(){
+  var v='aurora';
+  try{var st=JSON.parse(localStorage.getItem('aio-settings')||'{}');
+   if(st&&st.chatButton==='frosted')v='frosted'}catch(e){}
+  document.documentElement.setAttribute('data-chat-button',v)}
+syncChatButton();
+addEventListener('storage',function(e){
+  if(e.key===null||e.key==='aio-settings')syncChatButton()});
+addEventListener('message',function(e){
+  if(e.data&&e.data.type==='aio-settings-sync')syncChatButton()});
 addEventListener('aio-settings-change',function(){
+  syncChatButton();
   if(motionOK())idleStart();else idleStop()});
 idleStart();
 /* ---------- press: sink, spring back, ripple + gradient flash ---------- */
@@ -5379,7 +5662,7 @@ var TOOLS=[
   desc:'Generates Company Daman submission PDFs. The square marks get drawn ticks (not X), values inside crowded running text are bold, and the generated text says ADDITION, not Issuance.'},
  {id:'tenancy',file:'tenancy-contract-filler.html',name:'Tenancy Contract',
   aliases:['tenancy','tenancy contract','contract','ejari','rent contract','rental contract'],
-  desc:'Prints only your entered text onto the blank A4 tenancy contract at fixed positions. Export asks Canon or HP (HP offsets down) and remembers your printer. It warns instead of dropping Observations beyond 3 contract lines, and Ctrl+P routes through the same printer choice.'},
+  desc:'Prints only your entered text onto the blank A4 tenancy contract at fixed positions. Export PDF saves the file first, then asks whether to print; printing asks Canon or HP (HP offsets down) and remembers your printer. It warns instead of dropping Observations beyond 3 contract lines or cutting off a long field, and Ctrl+P routes through the same printer choice.'},
  {id:'cv-creator',file:'cv-creator.html',name:'CV Creator',
   aliases:['cv','cv creator','resume','curriculum vitae','biodata'],
   desc:'Builds CVs from templates. “Suggest duties” generates short random duty phrases for a role (re-roll with “Another set”) and appends them without overwriting text you typed. The Look text size has a smooth sliding indicator.'},
@@ -5394,7 +5677,7 @@ var TOOLS=[
   desc:'Local-only PDF tools — files never leave this device. Merge, Compress, Images to PDF, PDF to JPG, Split, Pages, Watermark, Metadata and Sign (keys 1–9 inside). Every sub-tool handles images beside PDFs in upload order, each image one page at its original size, 1/2/4/6 items per page, and the imported list clears itself after successful work.'},
  {id:'letters',file:'letters.html',name:'Letters',
   aliases:['letters','letter','notepad','letterhead','create a notepad','salary certificate','noc','leave letter','resignation letter','warning letter','offer letter'],
-  desc:'41 ready company letters — salary and employment certificates, NOC, leave, resignation, warning, offer, bank, visa, payment and more. Pin favourites to the top, pick Simple (plainest English) or Professional, Short, Medium or Long, type only the names and details, add anything extra above the signature, then save the A4 PDF and print if you want.'},
+  desc:'41 ready company letters — salary and employment certificates, NOC, leave, resignation, warning, offer, bank, visa, payment and more. Pin favourites to the top, pick Simple (plainest English) or Professional, Short, Medium or Long, type only the names and details, add anything extra above the Thank you line, then save the A4 PDF and print if you want. The issue date sits beside Language, Size and Top margin: it defaults to today, the date of creation, can be changed with the date picker, and the Today button resets it.'},
  {id:'quran',file:'quran.html',name:'Quran',
   aliases:['quran','koran','surah','hadith'],
   desc:'Uthmani Arabic with Sahih International meanings, all 114 surahs offline. Ayahs flow across the width, tap an ayah for its meaning, resume where you left off, bookmarks and shortcuts (Ya-Sin, Al-Mulk, Al-Waqi’ah), a Friday Surah Al-Kahf section, and a Hadith library of 7 books fetched live with grades and simple summaries.'},
@@ -5417,6 +5700,7 @@ var SETTINGS=[
  ['Homepage card tilt on hover','appearance-more','Appearance, more',['tilt','3d tilt','card tilt'],'3D tilt on homepage cards only — never inside tools.'],
  ['Clock format','appearance-more','Appearance, more',['clock format','12 hour','24 hour','12-hour','24-hour'],'12-hour or 24-hour clock.'],
  ['Show Hijri date','appearance-more','Appearance, more',['hijri','islamic date'],'Shows the Hijri date under the clock.'],
+ ['Chatbot button','appearance','Appearance',['chatbot button','aurora rim','frosted glass','chat button style','button style'],'The round chatbot button in the centre of Extras. Aurora Rim is the default: its gradient flows continuously around the rim and softly inside the button. Frosted Glass is the translucent glass option. The logo animation is the same in both.'],
  ['WiFi QR colour','appearance-more','Appearance, more',['qr matches theme','qr colour','qr color','black qr'],'Off (default) keeps QR modules plain black. On tints them to match the theme.'],
  ['Reminder time','home-more','Home screen, more',['reminder time','invoice time','reminder window'],'When the invoice reminder appears and hides.'],
  ['Reminder message','home-more','Home screen, more',['reminder message','invoice message'],'The words shown in the invoice reminder.'],
@@ -5450,12 +5734,15 @@ function norm(s){
     dont:'do not',cant:'cannot',wont:'will not',pls:'please',plz:'please',
     u:'you',info:'information',application:'app',programme:'app',program:'app',
     expiries:'expiry',expiration:'expiry',expires:'expiry',expiring:'expiry',
+    expire:'expiry',expired:'expiry',please:'',kindly:'',thanks:'thanks',
     renewals:'renewal',shortcuts:'shortcut',celebrations:'celebration',
     updates:'update',versions:'version',passwords:'password',backups:'backup',
     themes:'theme',styles:'style',colours:'colour',colors:'color',
     icons:'icon',cards:'card',tools:'tool',tiles:'tile',settings:'settings',
     setting:'settings',options:'option',features:'feature',days:'day'};
-  return t.split(' ').map(function(w){return syn[w]||w}).join(' ');
+  return t.split(' ').map(function(w){
+    return Object.prototype.hasOwnProperty.call(syn,w)?syn[w]:w})
+    .filter(Boolean).join(' ');
 }
 function chatEditDist(a,b){
   var m=a.length,n=b.length,d=[],i,j;
@@ -5605,12 +5892,23 @@ function personTable(person){
 function findPerson(q){
   var rows=expiryRows();if(!rows)return null;
   var words=q.split(' ').filter(function(w){return w.length>2&&
-    ['when','does','expire','expiry','daman','iqama','what','the','for'].indexOf(w)<0});
+    ['when','does','expiry','daman','iqama','what','the','for','who',
+     'sponsor','under','with','show','list','already','soon','due',
+     'this','that','are','is'].indexOf(w)<0});
   if(!words.length)return null;
   var hits=rows.filter(function(r){
     var name=norm(r.name);
     return words.every(function(w){return name.indexOf(w)>=0})});
-  return hits.length?hits:null;
+  if(!hits.length) /* v3.6.8.6: "expiry under sponsor X" */
+    hits=rows.filter(function(r){
+      var sp=norm(r.sponsor);
+      return words.every(function(w){return sp.indexOf(w)>=0})});
+  if(hits.length){ /* v3.6.8.7: a person answer shows current
+       rows; superseded/cancelled only if that is all there is */
+    var live=hits.filter(function(r){
+      return r.status!=='Cancelled'&&r.status!=='Superseded'});
+    return live.length?live:hits}
+  return null;
 }
 function setSetting(key,value,apply){
   if(window.AIO_SETTINGS)AIO_SETTINGS.set(key,value);
@@ -5619,7 +5917,18 @@ function setSetting(key,value,apply){
 var lastTopic=null;
 function answer(text){
   var raw=String(text||'').trim(),q=norm(raw);
+  /* v3.6.8.6: polite forms mean the same command --
+     "can you open pdf tools", "please open whatsapp" */
+  q=q.replace(/^(can you|could you|will you|would you) /,'');
   if(!q)return null;
+  if(['close','bye','goodbye','close chat','that is all','thats all',
+      'nothing','cancel'].indexOf(q)>=0)
+    return{act:function(){closeChat()}};
+  if(['home','go home','back home','main screen','home screen'].indexOf(q)>=0)
+    return{act:function(){closeChat()}};
+  /* follow-up: "open it" opens whatever was last explained */
+  if(lastTopic&&/^(open it|open that|open this|go there|open)$/.test(q))
+    return{act:(function(t){return function(){openTool(t)}})(lastTopic)};
   /* --- exact external commands --- */
   if(['gemini','open gemini','google gemini','open google gemini'].indexOf(q)>=0)
     return{act:function(){openExternal('https://gemini.google.com/')}};
@@ -5637,6 +5946,136 @@ function answer(text){
   var gm=raw.match(/^(?:search\s+google\s+for|google)\s+(.+)$/i);
   if(gm&&q!=='google')return{act:function(){
     openExternal('https://www.google.com/search?q='+encodeURIComponent(gm[1]))}};
+  /* v3.6.8.6: "<service> <words>" searches that service */
+  var extQ=[
+    [/^(?:search\s+youtube\s+for|youtube)\s+(.+)$/i,
+     'https://www.youtube.com/results?search_query='],
+    [/^translate\s+(.+)$/i,
+     'https://translate.google.com/?sl=auto&tl=en&text='],
+    [/^(?:directions\s+to|maps?\s+for|where\s+is)\s+(.+)$/i,
+     'https://www.google.com/maps/search/']];
+  /* v3.6.8.7: "translate X to arabic/urdu/hindi/malayalam" */
+  var tr=raw.match(/^translate\s+(.+?)\s+(?:to|into|in)\s+(arabic|urdu|hindi|malayalam|english|tamil|bengali|tagalog)$/i);
+  if(tr){var tl={arabic:'ar',urdu:'ur',hindi:'hi',malayalam:'ml',
+      english:'en',tamil:'ta',bengali:'bn',tagalog:'tl'}[tr[2].toLowerCase()];
+    return{act:function(){openExternal(
+      'https://translate.google.com/?sl=auto&tl='+tl+
+      '&text='+encodeURIComponent(tr[1]))}}}
+  for(var eq=0;eq<extQ.length;eq++){
+    var em=raw.match(extQ[eq][0]);
+    if(em&&q.indexOf('where is the')!==0&&
+       !/\b(setting|settings|zip|button|tile|clock|theme|gemini|whatsapp|backup|version)\b/.test(q))
+      return{act:(function(u,v){return function(){
+        openExternal(u+encodeURIComponent(v))}})(extQ[eq][1],em[1])}}
+  /* --- v3.6.8.9: jump straight to a surah/ayah or a hadith ---
+     "open surah kahf", "read al-mulk", "surah 18 ayah 10",
+     "2:255", "ayah 255 of surah 2", "bukhari 1",
+     "open hadith books". The intent is handed to Quran the same
+     way the Friday Kahf popup does it, return spot kept. */
+  var SURAHS=['Al-Fatiha','Al-Baqarah','Aal-e-Imran','An-Nisa',
+   "Al-Ma'idah","Al-An'am","Al-A'raf",'Al-Anfal','At-Tawbah','Yunus',
+   'Hud','Yusuf',"Ar-Ra'd",'Ibrahim','Al-Hijr','An-Nahl','Al-Isra',
+   'Al-Kahf','Maryam','Ta-Ha','Al-Anbiya','Al-Hajj',"Al-Mu'minun",
+   'An-Nur','Al-Furqan',"Ash-Shu'ara",'An-Naml','Al-Qasas',
+   'Al-Ankabut','Ar-Rum','Luqman','As-Sajdah','Al-Ahzab','Saba',
+   'Fatir','Ya-Sin','As-Saffat','Sad','Az-Zumar','Ghafir','Fussilat',
+   'Ash-Shura','Az-Zukhruf','Ad-Dukhan','Al-Jasiyah','Al-Ahqaf',
+   'Muhammad','Al-Fath','Al-Hujurat','Qaf','Az-Zariyat','At-Tur',
+   'An-Najm','Al-Qamar','Ar-Rahman',"Al-Waqi'ah",'Al-Hadid',
+   'Al-Mujadila','Al-Hashr','Al-Mumtahanah','As-Saff',"Al-Jumu'ah",
+   'Al-Munafiqun','At-Taghabun','At-Talaq','At-Tahrim','Al-Mulk',
+   'Al-Qalam','Al-Haqqah',"Al-Ma'arij",'Nuh','Al-Jinn',
+   'Al-Muzzammil','Al-Muddaththir','Al-Qiyamah','Al-Insan',
+   'Al-Mursalat','An-Naba',"An-Nazi'at",'Abasa','At-Takwir',
+   'Al-Infitar','Al-Mutaffifin','Al-Inshiqaq','Al-Buruj','At-Tariq',
+   "Al-A'la",'Al-Ghashiyah','Al-Fajr','Al-Balad','Ash-Shams',
+   'Al-Layl','Ad-Duha','Ash-Sharh','At-Tin','Al-Alaq','Al-Qadr',
+   'Al-Bayyinah','Az-Zalzalah','Al-Adiyat',"Al-Qari'ah",
+   'At-Takathur','Al-Asr','Al-Humazah','Al-Fil','Quraysh',
+   "Al-Ma'un",'Al-Kawthar','Al-Kafirun','An-Nasr','Al-Masad',
+   'Al-Ikhlas','Al-Falaq','An-Nas'];
+  function surahKey(t){
+   return norm(t).replace(/ /g,'')
+    .replace(/^(al|an|ar|at|ash|as|ad|az)(?=.{3,})/,'')}
+  function findSurah(name){
+   var k=surahKey(name);
+   if(!k)return 0;
+   for(var i=0;i<SURAHS.length;i++)
+    if(surahKey(SURAHS[i])===k)return i+1;
+   return 0;
+  }
+  function goSurah(sn,an){
+   return{act:function(){
+    try{
+     var prev=null;
+     try{prev=JSON.parse(localStorage.getItem('aio-quran-pos')
+       ||'null')}catch(e){}
+     var intent={surah:sn,ayah:an||1,at:Date.now(),returnTo:null};
+     if(prev&&prev.surah>=1&&prev.surah<=114
+        &&Math.round(prev.surah)!==sn)
+      intent.returnTo={surah:Math.round(prev.surah),
+       ayah:Math.max(1,Math.round(prev.ayah)||1),scroll:null};
+     localStorage.setItem('aio-quran-open',JSON.stringify(intent));
+    }catch(e){}
+    openTool(TOOLS[8]);
+    setTimeout(function(){
+     try{var f=document.querySelector(
+       '.viewer iframe[data-tool="quran"]');
+      if(f&&f.contentWindow)
+       f.contentWindow.postMessage({type:'aio-quran-open'},'*')}
+     catch(e){}},350);
+   }};
+  }
+  function goHadith(book,num){
+   return{act:function(){
+    try{localStorage.setItem('aio-hadith-open',JSON.stringify(
+     {book:book,num:num||0,at:Date.now()}))}catch(e){}
+    openTool(TOOLS[8]);
+    setTimeout(function(){
+     try{var f=document.querySelector(
+       '.viewer iframe[data-tool="quran"]');
+      if(f&&f.contentWindow)
+       f.contentWindow.postMessage({type:'aio-hadith-open'},'*')}
+     catch(e){}},350);
+   }};
+  }
+  var refM=q.match(/^(?:open |read |recite |show |go to )?(?:surah )?(\d{1,3}) (\d{1,3})$/)||
+    q.match(/^(\d{1,3}) (\d{1,3})$/);
+  var colonM=raw.trim().match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})$/);
+  if(colonM&&+colonM[1]>=1&&+colonM[1]<=114&&+colonM[2]>=1)
+   return goSurah(+colonM[1],+colonM[2]);
+  var ayahOf=q.match(/^(?:open |read |recite |show )?ayah (\d{1,3}) (?:of |in )?surah (\d{1,3})$/)||
+    q.match(/^(?:open |read |recite |show )?surah (\d{1,3}) ayah (\d{1,3})$/);
+  if(ayahOf){
+   var aFirst=/ayah/.test(q.split('surah')[0]);
+   var sn2=aFirst?+ayahOf[2]:+ayahOf[1];
+   var an2=aFirst?+ayahOf[1]:+ayahOf[2];
+   if(sn2>=1&&sn2<=114&&an2>=1)return goSurah(sn2,an2);
+  }
+  var surahCmd=q.match(/^(?:open |read |recite |show |go to |take me to )(?:surah |sura )?(.+?)(?: ayah (\d{1,3}))?$/)||
+    q.match(/^surah (.+?)(?: ayah (\d{1,3}))?$/);
+  if(surahCmd){
+   var snName=surahCmd[1].trim();
+   var sn3=/^\d{1,3}$/.test(snName)?+snName:findSurah(snName);
+   if(sn3>=1&&sn3<=114)
+    return goSurah(sn3,surahCmd[2]?+surahCmd[2]:1);
+  }
+  if(['kahf','yasin','ya sin','baqarah','fatiha','ikhlas','mulk',
+      'rahman','waqiah','jumuah','maryam','yusuf'].indexOf(q)>=0){
+   var sn4=findSurah(q);if(sn4)return goSurah(sn4,1);
+  }
+  var HBOOKS={'bukhari':'bukhari','sahih bukhari':'bukhari',
+   'muslim':'muslim','sahih muslim':'muslim',
+   'abu dawud':'abudawud','abudawud':'abudawud',
+   'tirmidhi':'tirmidhi','nasai':'nasai','nasa i':'nasai',
+   'ibn majah':'ibnmajah','ibnmajah':'ibnmajah','malik':'malik',
+   'muwatta':'malik','muwatta malik':'malik'};
+  var hadM=q.match(/^(?:open |read |show )?(?:hadith )?(sahih bukhari|sahih muslim|abu dawud|ibn majah|muwatta malik|bukhari|muslim|tirmidhi|nasai|malik|muwatta)(?: (\d{1,5}))?$/);
+  if(hadM&&(hadM[2]||/^(open|read|show|hadith) /.test(q)))
+   return goHadith(HBOOKS[hadM[1]],hadM[2]?+hadM[2]:0);
+  if(['hadith books','open hadith','read hadith','hadith library',
+      'open hadith books'].indexOf(q)>=0)
+   return goHadith('all',0);
   /* --- one word naming part of the system opens it (v3.6.7.1:
      "settings" alone means All in One Settings, card names open
      their card, and so on). Exact match only, so questions like
@@ -5655,6 +6094,8 @@ function answer(text){
     colour:function(){openSettings('appearance','Colour palette')},
     color:function(){openSettings('appearance','Colour palette')},
     celebrations:function(){openSettings('appearance','Special-day celebrations')},
+    aurora:function(){openSettings('appearance','Chatbot button')},
+    frosted:function(){openSettings('appearance','Chatbot button')},
     celebration:function(){openSettings('appearance','Special-day celebrations')},
     avatar:function(){openSettings('you','Avatar style')},
     name:function(){openSettings('you','Your name')},
@@ -5706,11 +6147,22 @@ function answer(text){
     kahf:function(){openTool(TOOLS[8])},
     wifi:function(){openTool(TOOLS[9])},
     qr:function(){openTool(TOOLS[9])},
-    guest:function(){openTool(TOOLS[9])}};
+    guest:function(){openTool(TOOLS[9])},
+    notepad:function(){openTool(TOOLS[7])},
+    letterhead:function(){openTool(TOOLS[7])},
+    certificate:function(){openTool(TOOLS[7])},
+    noc:function(){openTool(TOOLS[7])}};
   if(single[q])return{act:single[q]};
+  /* v3.6.8.6: one clear typo still opens it -- "setings",
+     "qurn", "leter" (unique nearest word only, never a guess
+     between two) */
+  if(q.indexOf(' ')<0&&q.length>=5){
+    var near=Object.keys(single).filter(function(k){
+      return Math.abs(k.length-q.length)<=1&&chatEditDist(q,k)<=1});
+    if(near.length===1)return{act:single[near[0]]}}
   /* --- sticky note with text --- */
   var note=raw.match(/^(?:note|sticky(?:\s+note)?)\s*[:\-]\s*(.+)$/i)||
-           raw.match(/^(?:add|new|create)\s+(?:a\s+)?(?:sticky\s+)?note\s+(.+)$/i);
+           raw.match(/^(?:add|new|create|make|write)\s+(?:a\s+)?(?:sticky\s+)?note\s*[:\-]?\s+(.+)$/i);
   if(note)return{act:function(){
     closeChat();
     var b=document.getElementById('stickyBtn');if(b)b.click();
@@ -5747,7 +6199,8 @@ function answer(text){
         d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
     return d[m][n];
   }
-  var themeCmd=/\b(change|switch|set|apply|use|make|turn|go|put)\b/.test(q)&&
+  var themeCmd=/^(make it|turn it|go) (dark|light)$/.test(q)||
+      /\b(change|switch|set|apply|use|make|turn|go|put)\b/.test(q)&&
       /\b(theme|style|look|palette|colour|color|mode)\b/.test(q)||
     /^(change|switch|set|apply|use)\s+to\s+/.test(q)||
     /\b(theme|style|look|palette)\s+(to\s+)?[a-z]/.test(q)&&
@@ -5834,7 +6287,7 @@ function answer(text){
     var c24=q.indexOf('24')>=0;
     return{act:function(){closeChat();setSetting('clock24',c24,null)}}}
   /* --- open a tool / card --- */
-  var wantsOpen=/^(open|go to|show|launch|start)\b/.test(q)||
+  var wantsOpen=/^(open|go to|show|show me|launch|start|create|make|write|generate|fill|print|prepare|take me to|bring up|bring me|let me|i want|i need|give me|load|run|use|read|recite)\b/.test(q)||
     TOOLS.some(function(t){return t.aliases.indexOf(q)>=0});
   if(has(q,['settings'])&&wantsOpen&&!has(q,['where','how','what']))
     return{act:function(){openSettings(null,null)}};
@@ -5848,8 +6301,8 @@ function answer(text){
       else openTool(TOOLS[4])}};
   if(wantsOpen){
     for(var oi=0;oi<TOOLS.length;oi++)
-      if(has(q,TOOLS[oi].aliases))
-        return{act:(function(t){return function(){openTool(t)}})(TOOLS[oi])}}
+      if(has(q,TOOLS[oi].aliases)){lastTopic=TOOLS[oi];
+        return{act:(function(t){return function(){openTool(t)}})(TOOLS[oi])}}}
   /* PDF sub-tools open PDF Tools (tab keys 1-9 inside) */
   if(has(q,['merge','split','compress','watermark','metadata','sign pdf',
              'images to pdf','pdf to jpg','jpg to pdf'])&&wantsOpen)
@@ -5858,13 +6311,765 @@ function answer(text){
     return{act:function(){openTool(TOOLS[8])}};
   return null;
 }
+/* v3.6.8.6 new knowledge: time/date, safe maths, amount in
+   words, days until a date -- all offline, no eval */
+function chatNumWords(n){
+  var ones=['zero','one','two','three','four','five','six','seven',
+    'eight','nine','ten','eleven','twelve','thirteen','fourteen',
+    'fifteen','sixteen','seventeen','eighteen','nineteen'];
+  var tens=['','','twenty','thirty','forty','fifty','sixty',
+    'seventy','eighty','ninety'];
+  function under1000(x){
+    var out=[];
+    if(x>=100){out.push(ones[Math.floor(x/100)]+' hundred');x%=100}
+    if(x>=20){out.push(tens[Math.floor(x/10)]+
+      (x%10?'-'+ones[x%10]:''))}
+    else if(x>0||!out.length)out.push(ones[x]);
+    return out.join(' ')}
+  if(n===0)return 'zero';
+  var scales=[[1000000000,'billion'],[1000000,'million'],
+    [1000,'thousand']],out=[];
+  scales.forEach(function(sc){
+    if(n>=sc[0]){out.push(under1000(Math.floor(n/sc[0]))+' '+sc[1]);
+      n%=sc[0]}});
+  if(n>0)out.push(under1000(n));
+  return out.join(' ')}
+function chatAmountWords(v){
+  var whole=Math.floor(v),fils=Math.round((v-whole)*100);
+  if(fils===100){whole++;fils=0}
+  var out=chatNumWords(whole)+(whole===1?' dirham':' dirhams');
+  if(fils)out+=' and '+chatNumWords(fils)+(fils===1?' fils':' fils');
+  return out.charAt(0).toUpperCase()+out.slice(1)+' only'}
+function chatMath(expr){
+  var toks=String(expr).replace(/,/g,'').match(
+    /\d+(?:\.\d+)?|[-+*/()x]/g);
+  if(!toks||toks.join('')!==String(expr).replace(/[\s,]/g,''))
+    return null;
+  var i=0;
+  function peek(){return toks[i]}
+  function parseExpr(){var v=parseTerm();
+    while(peek()==='+'||peek()==='-'){
+      var op=toks[i++],r=parseTerm();v=op==='+'?v+r:v-r}
+    return v}
+  function parseTerm(){var v=parseFactor();
+    while(peek()==='*'||peek()==='/'||peek()==='x'){
+      var op=toks[i++],r=parseFactor();
+      v=op==='/'?v/r:v*r}
+    return v}
+  function parseFactor(){
+    if(peek()==='-'){i++;return -parseFactor()}
+    if(peek()==='+'){i++;return parseFactor()}
+    if(peek()==='('){i++;var v=parseExpr();
+      if(toks[i++]!==')')throw 0;return v}
+    var v=parseFloat(toks[i++]);
+    if(isNaN(v))throw 0;return v}
+  try{var v=parseExpr();
+    if(i!==toks.length||!isFinite(v))return null;
+    return Math.round(v*1000000)/1000000}catch(e){return null}}
 function writtenAnswer(text){
-  var q=norm(text);
+  var q=norm(text),rq=String(text||'').toLowerCase().trim();
   var acts=[],chips=['Help','What is expiring soon?','Open PDF Tools','Version'];
   function R(t,a,c,table,foot){return{text:t,acts:a||[],chips:c||chips,table:table||null,foot:foot||''}}
   if(/(^| )(hello|hi|hey|salam|salaam|assalamu|assalamualaikum|good morning|good afternoon|good evening)( |$)/.test(q)&&q.split(' ').length<=4)
     return R('Hello. I know All in One inside out — its tools, where every setting lives, and I can open things for you. Try “help”, or type “Gemini” / “WA” to open those.',
       [],['Help','What can you do?','What is expiring soon?','Open Quran']);
+  if(has(q,['who are you','your name','what are you'])&&
+     !has(q,['setting','where','change']))
+    return R('I am the All in One assistant — built in, offline, no external AI. I know every tool and setting here, open cards and webpages on command, watch expiries, and now also do quick maths, amounts in words, and days-until a date. Type “help” for the full list.',
+      [],['Help','What can you do?','Version']);
+  /* v3.6.8.13 new knowledge (each in at least 3 forms):
+     IBAN + Emirates ID check, USD/AED peg, percentage change,
+     sum/average of a list, day-of-week + Hijri for a date */
+  var ibanM=rq.match(/\b([a-z]{2}\d{2}(?:[ ]?[a-z0-9]{4}){2,7}(?:[ ]?[a-z0-9]{1,3})?)\b/);
+  if(ibanM&&(/iban/.test(q)||rq.replace(/[^a-z0-9]/g,'').length>=15)){
+    var iban=ibanM[1].replace(/ /g,'').toUpperCase();
+    var rearr=iban.slice(4)+iban.slice(0,4),rem=0,valid=true;
+    for(var ii=0;ii<rearr.length;ii++){
+      var ch=rearr[ii],num=(ch>='A'&&ch<='Z')?String(ch.charCodeAt(0)-55):ch;
+      for(var jj=0;jj<num.length;jj++)rem=(rem*10+(+num[jj]))%97}
+    if(iban.slice(0,2)==='AE'&&iban.length!==23)valid=false;
+    return R('IBAN '+iban.slice(0,4)+' … '+iban.slice(-4)+' ('+
+      iban.length+' characters) '+(valid&&rem===1
+      ?'passes the IBAN check digits — the format is valid. That does not prove the account exists or belongs to who you expect.'
+      :'does NOT pass the check digits — a character is wrong somewhere. UAE IBANs are 23 characters starting AE.'),
+      [],['Help'])}
+  var eidM=rq.match(/\b(784)[ -]?(\d{4})[ -]?(\d{7})[ -]?(\d)\b/)||
+           rq.match(/(?:emirates id|eid|id number)[^0-9]*(\d[\d -]{13,17}\d)/);
+  if(eidM){
+    var eid=eidM[0].replace(/\D/g,'');
+    if(eid.length===15&&eid.slice(0,3)==='784'){
+      var sum=0;
+      for(var ei=0;ei<15;ei++){var ed=+eid[14-ei];
+        if(ei%2===1){ed*=2;if(ed>9)ed-=9}sum+=ed}
+      return R('Emirates ID 784-••••-•••••••-'+eid[14]+' '+
+        (sum%10===0?'passes the check digit — format valid (784, birth year '+eid.slice(3,7)+'). It does not prove the card is genuine or current.'
+        :'does NOT pass the check digit — one digit is wrong. Format is 784-YYYY-NNNNNNN-C.'),
+        [],['Help'])}
+    return R('An Emirates ID is 15 digits: 784-YYYY-NNNNNNN-C (784, birth year, 7 digits, check digit). Type the full number and I will check it.',
+      [],['Help'])}
+  var fxM=rq.match(/how many\s+(aed|dirhams?|usd|dollars?)\s+(?:in|is)\s+(\d[\d,]*(?:\.\d+)?)\s*(usd|dollars?|aed|dirhams?|dhs)/)||
+          rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(usd|dollars?|aed|dirhams?|dhs)\s*(?:to|in|into|=)?\s*(usd|dollars?|aed|dirhams?|dhs)?/);
+  if(fxM&&/usd|dollar/.test(rq)&&/aed|dirham|dhs/.test(rq)){
+    var fxSwap=/^how many/.test(rq);
+    var fxAmt=parseFloat((fxSwap?fxM[2]:fxM[1]).replace(/,/g,''));
+    var fxFrom=fxSwap?fxM[3]:fxM[2];
+    var fxUsd=/usd|dollar/.test(fxFrom);
+    var fxRes=fxUsd?fxAmt*3.6725:fxAmt/3.6725;
+    return R(fxAmt.toLocaleString('en-US')+' '+(fxUsd?'USD':'AED')+' = '+
+      (Math.round(fxRes*100)/100).toLocaleString('en-US')+' '+
+      (fxUsd?'AED':'USD')+' at the fixed peg 1 USD = 3.6725 AED '+
+      '(banks/exchanges add their own margin).',[],['Help'])}
+  var pctM=rq.match(/(?:percentage change|percent change|change|increase|decrease|difference)(?: in percent| in percentage)?\s+from\s+(\d[\d,]*(?:\.\d+)?)\s+to\s+(\d[\d,]*(?:\.\d+)?)/)||
+           rq.match(/from\s+(\d[\d,]*(?:\.\d+)?)\s+to\s+(\d[\d,]*(?:\.\d+)?)\s+(?:what is the )?(?:percentage|percent) change/);
+  if(pctM){
+    var pFrom=parseFloat(pctM[1].replace(/,/g,'')),pTo=parseFloat(pctM[2].replace(/,/g,''));
+    if(pFrom!==0){
+      var pCh=(pTo-pFrom)/Math.abs(pFrom)*100;
+      return R('From '+pctM[1]+' to '+pctM[2]+' is '+
+        (pCh>=0?'an increase':'a decrease')+' of '+
+        (Math.round(Math.abs(pCh)*100)/100)+'% (difference '+
+        (Math.round((pTo-pFrom)*100)/100).toLocaleString('en-US')+').',
+        [],['Help'])}}
+  var listM=rq.match(/(?:sum|total|add up|average|mean) of\s+([\d][\d,\.\s]*\d)/)||
+            rq.match(/(?:sum|total|average|mean)\s+([\d][\d,\.\s]*\d)/);
+  if(listM){
+    var nums=listM[1].split(/[\s,]+/).filter(Boolean).map(Number)
+      .filter(function(x){return isFinite(x)});
+    if(nums.length>=2){
+      var lSum=nums.reduce(function(a,b){return a+b},0);
+      return R(nums.length+' numbers: total '+
+        (Math.round(lSum*100)/100).toLocaleString('en-US')+
+        ', average '+(Math.round(lSum/nums.length*100)/100)
+        .toLocaleString('en-US')+'.',[],['Help'])}}
+  var dowM=q.match(/(?:what day|which day|day of week|weekday|hijri)(?: is| was| on| for)?\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})/)||
+           q.match(/(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})\s+(?:what day|which day|weekday|hijri)/);
+  if(dowM){
+    var dMon={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,
+      apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    var dDate=new Date(Date.UTC(+dowM[3],dMon[dowM[2]],+dowM[1]));
+    if(dDate.getUTCDate()===+dowM[1]){
+      var dTxt=dDate.toLocaleDateString('en-GB',{weekday:'long',
+        day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+      if(/hijri/.test(q)){
+        try{return R(dTxt+' is '+new Intl.DateTimeFormat(
+          'en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric',
+          timeZone:'UTC'}).format(dDate)+' in Hijri (calculated; moon sighting can differ by a day).',
+          [],['Hijri date today','Help'])}catch(e){}}
+      return R(dTxt+'.',[],['Help'])}
+    return R('That date does not exist — check the day and month.',[],['Help'])}
+  /* v3.6.8.14 new knowledge (each in at least 3 forms):
+     add months/years to a date (visa expiry maths), hours
+     between two times, days in a month / leap year */
+  var addM=q.match(/(?:add|plus)\s+(\d{1,3})\s+(month|year)s?\s+(?:to|from)\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})/)||
+           q.match(/(\d{1,3})\s+(month|year)s?\s+(?:from|after)\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})/)||
+           q.match(/(?:expiry|expires|valid until|valid till)\s+(?:after\s+)?(\d{1,3})\s+(month|year)s?\s+(?:from|starting|on)\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})/);
+  if(addM){
+    var aMon={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,
+      apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    var aN=+addM[1]*(addM[2]==='year'?12:1);
+    var aBase=new Date(Date.UTC(+addM[5],aMon[addM[4]],+addM[3]));
+    if(aBase.getUTCDate()!==+addM[3])
+      return R('That start date does not exist — check the day and month.',[],['Help']);
+    var aY=aBase.getUTCFullYear()+Math.floor((aBase.getUTCMonth()+aN)/12);
+    var aMo=(aBase.getUTCMonth()+aN)%12,aDay=+addM[3];
+    var aLast=new Date(Date.UTC(aY,aMo+1,0)).getUTCDate();
+    var aClamped=aDay>aLast;aDay=Math.min(aDay,aLast);
+    var aRes=new Date(Date.UTC(aY,aMo,aDay));
+    var aFmt=function(d){return d.toLocaleDateString('en-GB',
+      {weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})};
+    return R(addM[1]+' '+addM[2]+(+addM[1]===1?'':'s')+' from '+
+      aFmt(aBase)+' is '+aFmt(aRes)+
+      (aClamped?' (clamped to the last day of that month)':'')+
+      '. For a Daman/Iqama expiry, the card usually ends one day before this anniversary.',[],['Help'])}
+  var hrsM=rq.match(/(?:hours|time|how long)\s+(?:between|from)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+(?:to|and|until|till|-)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/)||
+           rq.match(/(?:shift|duty|work)\s+(?:from\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+(?:to|until|till|-)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+  if(hrsM){
+    var toMin=function(h,m,ap){h=+h;m=+(m||0);
+      if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;
+      return h*60+m};
+    if(+hrsM[1]<=23&&+hrsM[4]<=23&&+(hrsM[2]||0)<60&&+(hrsM[5]||0)<60){
+      var hFrom=toMin(hrsM[1],hrsM[2],hrsM[3]);
+      var hTo=toMin(hrsM[4],hrsM[5],hrsM[6]||hrsM[3]);
+      var hDiff=hTo-hFrom;if(hDiff<=0)hDiff+=1440;
+      return R('That is '+Math.floor(hDiff/60)+' hour'+
+        (Math.floor(hDiff/60)===1?'':'s')+
+        (hDiff%60?' '+hDiff%60+' minutes':'')+
+        (hTo<=hFrom?' (counted past midnight)':'')+'.',[],['Help'])}}
+  var dimM=q.match(/(?:how many days?|days?)\s+in\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:\s+(\d{4}))?/)||
+           q.match(/(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+(\d{4})\s+(?:how many days?|days?)/);
+  var leapM=q.match(/(?:is\s+)?(\d{4})\s+(?:a\s+)?leap year/)||
+            q.match(/leap year\s+(?:in\s+)?(\d{4})/);
+  if(dimM||leapM){
+    var dMon2={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,
+      apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    var isLeap=function(y){return y%4===0&&(y%100!==0||y%400===0)};
+    if(leapM&&!dimM)
+      return R(leapM[1]+' is '+(isLeap(+leapM[1])
+        ?'a leap year — February has 29 days.'
+        :'not a leap year — February has 28 days.'),[],['Help']);
+    var dYear=+(dimM[2]||new Date().getFullYear());
+    var dDays=new Date(Date.UTC(dYear,dMon2[dimM[1]]+1,0)).getUTCDate();
+    var dName=new Date(Date.UTC(dYear,dMon2[dimM[1]],1))
+      .toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'});
+    return R(dName+' '+dYear+' has '+dDays+' days'+
+      (dMon2[dimM[1]]===1?(isLeap(dYear)?' ('+dYear+' is a leap year).'
+        :' ('+dYear+' is not a leap year).'):'.'),[],['Help'])}
+  /* v3.6.8.7 new knowledge (each in at least 3 forms) */
+  if(has(q,['hijri today','hijri date today','today hijri','islamic date today','what is hijri','hijri date now'])){
+    try{return R('Today in Hijri: '+new Intl.DateTimeFormat(
+      'en-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'})
+      .format(new Date())+' (device date; moon sighting can differ by a day).',
+      [],['What time is it?','Help'])}catch(e){}}
+  if(has(q,['dubai time','time in dubai','uae time','time in uae','abu dhabi time','time in abu dhabi']))
+    return R('Dubai / Abu Dhabi time now: '+new Date().toLocaleTimeString(
+      'en-GB',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Dubai'})+
+      ', '+new Date().toLocaleDateString('en-GB',{weekday:'long',
+      day:'numeric',month:'long',timeZone:'Asia/Dubai'})+'.',
+      [],['What time is it?','Help']);
+  /* v3.6.8.9 new knowledge (each in at least 3 forms):
+     Ramadan / Eid dates, Maghrib, Quran + Hadith facts */
+  var CELEB=window.AIO_CELEBRATION;
+  if(has(q,['when is ramadan','ramadan when','days until ramadan',
+      'how long until ramadan','ramadan countdown','ramadan start',
+      'ramadan begins','next ramadan','ramadan date'])&&CELEB){
+   var ri=CELEB.ramadanInfo(new Date());
+   if(ri&&ri.state==='in')
+    return R('Ramadan is here — today is day '+ri.day+' of Ramadan '
+     +ri.hijriYear+' AH. Ramadan Mubarak. The Maghrib line under '
+     +'the clock shows the azan time for Abu Dhabi from 7 AM.',
+     [],['Maghrib today?','Open Quran','Help']);
+   if(ri)
+    return R('Ramadan '+ri.hijriYear+' AH begins around '
+     +ri.start.toLocaleDateString('en-GB',{weekday:'long',
+       day:'numeric',month:'long',year:'numeric'})
+     +' — '+ri.days+' day'+(ri.days===1?'':'s')
+     +' from today (moon sighting may shift it by a day). The '
+     +'countdown icon appears top-right 30 days before.',
+     [],['Maghrib today?','Hijri date today','Help']);
+  }
+  if(has(q,['when is eid','eid when','days until eid','eid date',
+      'eid al fitr when','when is eid al fitr','eid ul fitr',
+      'eid al adha when','when is eid al adha','next eid'])&&CELEB){
+   var wantAdha=/adha/.test(q),eidDay=null,eidName='';
+   for(var ei2=0;ei2<=370;ei2++){
+    var ed=new Date();ed.setDate(ed.getDate()+ei2);
+    var eh=CELEB.hijriParts(ed);
+    if(eh&&((wantAdha&&eh.month===12&&eh.day===10)
+        ||(!wantAdha&&eh.month===10&&eh.day===1))){
+     eidDay=ed;eidName=wantAdha?'Eid al-Adha':'Eid al-Fitr';break}
+   }
+   if(eidDay){
+    var eDays=Math.round((new Date(eidDay.getFullYear(),
+      eidDay.getMonth(),eidDay.getDate())-new Date(
+      new Date().getFullYear(),new Date().getMonth(),
+      new Date().getDate()))/86400000);
+    return R(eidName+(eDays===0?' is today — Eid Mubarak!'
+      :' falls around '+eidDay.toLocaleDateString('en-GB',
+        {weekday:'long',day:'numeric',month:'long',year:'numeric'})
+       +' — '+eDays+' day'+(eDays===1?'':'s')
+       +' from today (moon sighting may shift it by a day).'),
+     [],['When is Ramadan?','Hijri date today','Help']);
+   }
+  }
+  if(has(q,['maghrib','sunset today','when is sunset',
+      'maghrib time','time to maghrib','azan time'])&&CELEB){
+   var mgNow=new Date();
+   var mgSet=CELEB.sunsetDate(mgNow,24.4539,54.3773);
+   var mgFmt=function(d){return d.toLocaleTimeString('en-GB',
+     {hour:'numeric',minute:'2-digit',timeZone:'Asia/Dubai'})};
+   if(mgSet&&mgNow<mgSet){
+    var mgLeft=Math.round((mgSet-mgNow)/60000);
+    return R('Maghrib (sunset) in Abu Dhabi today is '
+     +mgFmt(mgSet)+' UAE time — in '
+     +(mgLeft>=60?Math.floor(mgLeft/60)+'h '+(mgLeft%60)+'m'
+       :mgLeft+' minutes')
+     +'. In Ramadan that line sits under the home clock from '
+     +'7 AM until the azan.',
+     [],['When is Ramadan?','Dubai time','Help']);
+   }
+   if(mgSet){
+    var mgTom=new Date(mgNow);mgTom.setDate(mgTom.getDate()+1);
+    var mgSet2=CELEB.sunsetDate(mgTom,24.4539,54.3773);
+    return R('Maghrib in Abu Dhabi today was '+mgFmt(mgSet)
+     +' UAE time. Tomorrow it is '
+     +(mgSet2?mgFmt(mgSet2):'about the same time')+'.',
+     [],['When is Ramadan?','Dubai time','Help']);
+   }
+  }
+  if(has(q,['how many surah','number of surah','total surah',
+      'how many ayah','number of ayah','total ayah','longest surah',
+      'shortest surah','biggest surah','smallest surah']))
+   return R('The Quran has 114 surahs and 6,236 ayahs. The longest '
+    +'is Al-Baqarah (286 ayahs), the shortest Al-Kawthar (3 ayahs). '
+    +'Say “open surah kahf” or “2:255” and I will take you '
+    +'straight there.',
+    [{label:'Open Quran',fn:function(){openTool(TOOLS[8])}}],
+    ['Open surah Kahf','Help']);
+  if(has(q,['hadith book','which hadith','how many hadith',
+      'hadith collection','books of hadith','authentic hadith',
+      'sahih book']))
+   return R('The Hadith library holds 7 books: Sahih al-Bukhari, '
+    +'Sahih Muslim, Sunan Abu Dawud, Jami at-Tirmidhi, Sunan '
+    +'an-Nasa’i, Sunan Ibn Majah and Muwatta Malik — fetched live '
+    +'with grades shown (Bukhari and Muslim are the Sahih '
+    +'collections; grades in the others vary). Say “bukhari 1” to '
+    +'jump to one, or “open hadith books” to browse.',
+    [],['Open hadith books','Bukhari 1','Help']);
+  if(has(q,['friday kahf','kahf friday','why kahf','surah kahf friday',
+      'read kahf','kahf today']))
+   return R('Surah Al-Kahf (18, 110 ayahs) is the Friday surah here: '
+    +'on Fridays it sits at the top of the surah list and a '
+    +'“Recite Surah Al-Kahf” card appears on the home screen '
+    +'(once per Friday; Show Quran in Settings controls it).',
+    [],['Open surah Kahf','Help']);
+  if(has(q,['list tool','what tool','which tool','how many tool','all tool','show tool','tool list','what card','list card']))
+    return R('There are '+TOOLS.length+' tools: '+TOOLS.map(function(t){
+      return t.name}).join(', ')+'. Say a name on its own to open it, or “what does PDF Tools do?” to hear about one.',
+      [],['Help','Open PDF Tools','Version']);
+  if(has(q,['a4 size','size of a4','a4 paper','paper size','a5 size','size of a5','a3 size','size of a3']))
+    return R('Paper sizes: A3 is 297 × 420 mm, A4 is 210 × 297 mm, A5 is 148 × 210 mm. Cash Memo prints A5; Letters and Tenancy Contract are A4.',
+      [],['Open Cash Memo','Help']);
+  /* VAT 5% (UAE): "add vat 1000" / "1000 plus vat" /
+     "vat on 1000" / "1050 including vat" / "remove vat 1050" */
+  var vatIn=rq.match(/(?:remove|excluding|without|excl\.?)\s+vat\s*(?:from\s*)?(\d[\d,]*(?:\.\d+)?)/)||
+            rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:including|incl\.?|with)\s+vat/);
+  if(vatIn){var vg=parseFloat(vatIn[1].replace(/,/g,''));
+    return R(vatIn[1]+' including 5% VAT = '+(vg/1.05).toFixed(2)+
+      ' + VAT '+(vg-vg/1.05).toFixed(2)+'.',[],['Help'])}
+  var vatAdd=rq.match(/(?:add|plus)\s+vat\s*(?:to|on)?\s*(\d[\d,]*(?:\.\d+)?)/)||
+             rq.match(/vat\s+(?:on|for)\s+(\d[\d,]*(?:\.\d+)?)/)||
+             rq.match(/(\d[\d,]*(?:\.\d+)?)\s+(?:plus|\+|and)\s+vat/);
+  if(vatAdd){var vn=parseFloat(vatAdd[1].replace(/,/g,''));
+    return R(vatAdd[1]+' + 5% VAT ('+(vn*0.05).toFixed(2)+') = '+
+      (vn*1.05).toFixed(2)+'.',[],['Help','Open Cash Memo'])}
+  /* discount: "20% discount on 500" / "500 less 20%" */
+  var disc=rq.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:discount|off)\s+(?:on\s+)?(\d[\d,]*(?:\.\d+)?)/)||
+           rq.match(/(\d[\d,]*(?:\.\d+)?)\s+(?:less|minus)\s+(\d+(?:\.\d+)?)\s*(?:%|percent)/);
+  if(disc){var dbase=parseFloat((disc[2]&&rq.indexOf('discount')<0&&rq.indexOf('off')<0?disc[1]:disc[2]).replace(/,/g,''));
+    var dpct=parseFloat(rq.indexOf('discount')<0&&rq.indexOf('off')<0?disc[2]:disc[1]);
+    return R(dbase.toLocaleString('en-US')+' less '+dpct+'% = '+
+      (Math.round(dbase*(1-dpct/100)*100)/100).toLocaleString('en-US')+
+      ' (saving '+(Math.round(dbase*dpct)/100).toLocaleString('en-US')+').',
+      [],['Help'])}
+  /* half / double / triple / square root */
+  var hd=rq.match(/^(?:what is\s+)?(half|double|twice|triple|square root(?:\s+of)?|sqrt)\s+(?:of\s+)?(\d[\d,]*(?:\.\d+)?)\??$/);
+  if(hd){var hv=parseFloat(hd[2].replace(/,/g,''));
+    var hr=hd[1]==='half'?hv/2:hd[1]==='triple'?hv*3:
+      (hd[1]==='double'||hd[1]==='twice')?hv*2:Math.sqrt(hv);
+    return R(hd[1]+' of '+hd[2]+' = '+
+      (Math.round(hr*1000000)/1000000).toLocaleString('en-US')+'.',
+      [],['Help'])}
+  /* fils <-> dirhams */
+  var fils=rq.match(/(?:how many\s+)?fils\s+(?:in|is)\s+(\d[\d,]*(?:\.\d+)?)\s*(?:dirhams?|aed|dhs?)?/)||
+           rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:dirhams?|aed)\s+(?:in|to)\s+fils/);
+  if(fils)return R(fils[1]+' dirhams = '+
+    (parseFloat(fils[1].replace(/,/g,''))*100).toLocaleString('en-US')+
+    ' fils.',[],['Help']);
+  var dir=rq.match(/(\d[\d,]*(?:\.\d+)?)\s*fils\s+(?:in|to|is how many)\s*(?:dirhams?|aed)/);
+  if(dir)return R(dir[1]+' fils = '+
+    (parseFloat(dir[1].replace(/,/g,''))/100).toLocaleString('en-US')+
+    ' dirhams.',[],['Help']);
+  /* spell a number: "spell 1234" */
+  var spell=rq.match(/^spell\s+(\d[\d,]*)\??$/);
+  if(spell){var sv=parseInt(spell[1].replace(/,/g,''),10);
+    if(sv<1000000000000)return R(spell[1]+' is “'+
+      chatNumWords(sv)+'”.',[],['Help'])}
+  /* date offset: "30 days from today" / "date after 90 days" /
+     "what date in 2 weeks" / "10 days ago" */
+  var off=q.match(/^(?:what date is it\s+|date\s+)?(\d{1,4})\s+(day|week|month)s?\s+(from today|from now|later|ago|before today)$/)||
+          q.match(/^(?:date|what date)\s+(?:after|in)\s+(\d{1,4})\s+(day|week|month)s?$/);
+  if(off){var on=+off[1]*(off[2]==='week'?7:off[2]==='month'?30:1);
+    if(/ago|before/.test(off[3]||''))on=-on;
+    var od=new Date();od.setDate(od.getDate()+on);
+    return R(off[1]+' '+off[2]+(off[1]==='1'?'':'s')+
+      (on<0?' ago was ':' from today is ')+
+      od.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',
+      month:'long',year:'numeric'})+
+      (off[2]==='month'?' (counting a month as 30 days)':'')+'.',
+      [],['What is expiring soon?','Help'])}
+  /* days between two dates */
+  var bet=q.match(/days?\s+between\s+(\d{1,2})\s+([a-z]{3,9})(?:\s+(\d{4}))?\s+and\s+(\d{1,2})\s+([a-z]{3,9})(?:\s+(\d{4}))?/);
+  if(bet){var bm={january:0,jan:0,february:1,feb:1,march:2,mar:2,
+      april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    if(bm[bet[2]]!=null&&bm[bet[5]]!=null){
+      var by=new Date().getFullYear();
+      var b1=Date.UTC(bet[3]?+bet[3]:by,bm[bet[2]],+bet[1]);
+      var b2=Date.UTC(bet[6]?+bet[6]:(bet[3]?+bet[3]:by),bm[bet[5]],+bet[4]);
+      return R('That is '+Math.abs(Math.round((b2-b1)/86400000))+
+        ' days apart.',[],['Help'])}}
+  if(/^(what is the time|what time is it|time now|current time|what is the date|what date is it|date today|today date|what day is it|which day is today|day today)$/.test(q)||
+     /^(time now|date today|day today|what day today)$/.test(q)){
+    var now=new Date();
+    return R('It is '+now.toLocaleTimeString('en-GB',
+      {hour:'numeric',minute:'2-digit'})+' on '+
+      now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',
+      month:'long',year:'numeric'})+' (this device’s clock).',
+      [],['What is expiring soon?','Help'])}
+  /* amount in words: "2500 in words", "amount in words 2500.50" */
+  var aw=rq.match(/(?:amount in words|in words|words for)\s*(\d[\d,]*(?:\.\d{1,2})?)/)||
+         rq.match(/^(\d[\d,]*(?:\.\d{1,2})?)\s+in words\??$/);
+  if(aw){var amt=parseFloat(aw[1].replace(/,/g,''));
+    if(isFinite(amt)&&amt<1000000000000)
+      return R(aw[1]+' in words: '+chatAmountWords(amt)+'.',
+        [],['Help','Open Cash Memo'])}
+  /* percentage: "15% of 2000", "what is 5 percent of 800" */
+  var pc=rq.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d[\d,]*(?:\.\d+)?)/);
+  if(pc){var pv=parseFloat(pc[1])*parseFloat(pc[2].replace(/,/g,''))/100;
+    return R(pc[1]+'% of '+pc[2]+' = '+
+      (Math.round(pv*100)/100).toLocaleString('en-US')+'.',
+      [],['Help'])}
+  /* plain maths: "25+17", "what is 1200 / 4", "calculate 9 x 8" */
+  var mx=rq.replace(/^(what is|calculate|calc|compute|solve|how much is)\s+/,'')
+    .replace(/\?+$/,'').trim();
+  if(/^[\d\s.,+\-*/()x]+$/.test(mx)&&/\d\s*[-+*/x]\s*\d/.test(mx)){
+    var mv=chatMath(mx);
+    if(mv!==null)
+      return R(mx.replace(/\s+/g,' ')+' = '+
+        mv.toLocaleString('en-US')+'.',[],['Help'])}
+  /* days until a date: "how many days until 2 january 2027" */
+  var du=/working|weekday/.test(q)?null:q.match(/(?:days?\s+(?:until|till|to|before)|until)\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:\s+(\d{4}))?/);
+  if(du){
+    var months={january:0,jan:0,february:1,feb:1,march:2,mar:2,
+      april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    var t0=new Date(),today0=Date.UTC(t0.getFullYear(),
+      t0.getMonth(),t0.getDate());
+    var yr=du[3]?+du[3]:t0.getFullYear();
+    var target=Date.UTC(yr,months[du[2]],+du[1]);
+    if(!du[3]&&target<today0)
+      target=Date.UTC(yr+1,months[du[2]],+du[1]);
+    var dd=Math.round((target-today0)/86400000);
+    var tdate=new Date(target).toLocaleDateString('en-GB',
+      {day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    return R(dd===0?tdate+' is today.':
+      dd>0?dd+(dd===1?' day':' days')+' until '+tdate+'.':
+      tdate+' was '+(-dd)+((-dd)===1?' day':' days')+' ago.',
+      [],['What is expiring soon?','Help'])}
+  /* v3.6.8.8 new knowledge (each in at least 3 forms):
+     age, unit conversion, split an amount, increase by %,
+     expiry counts, next weekday */
+  var ageM=q.match(/(?:how old|age)(?: is| of| from| for)?(?: someone| a person)? born(?: on)? (\d{1,2}) ([a-z]{3,9}) (\d{4})/)||
+           q.match(/born(?: on)? (\d{1,2}) ([a-z]{3,9}) (\d{4})(?: how old| age)?/)||
+           q.match(/(?:age|how old)(?: from| on)? (\d{4}) (\d{1,2}) (\d{1,2})/);
+  if(ageM){
+    var amon={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,
+      apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    var isoForm=ageM[1].length===4;
+    var ay=isoForm?+ageM[1]:+ageM[3],
+        amo=isoForm?+ageM[2]-1:amon[ageM[2]],
+        ad=isoForm?+ageM[3]:+ageM[1];
+    if(amo!=null&&amo>=0&&amo<=11&&ad>=1&&ad<=31){
+      var nowD=new Date(),age=nowD.getFullYear()-ay;
+      var had=nowD.getMonth()>amo||
+        (nowD.getMonth()===amo&&nowD.getDate()>=ad);
+      if(!had)age--;
+      if(age>=0&&age<=130){
+        var nextB=new Date(nowD.getFullYear()+(had?1:0),amo,ad);
+        var inD=Math.round((Date.UTC(nextB.getFullYear(),
+          nextB.getMonth(),nextB.getDate())-
+          Date.UTC(nowD.getFullYear(),nowD.getMonth(),
+          nowD.getDate()))/86400000);
+        return R('Age '+age+' now. Next birthday '+
+          nextB.toLocaleDateString('en-GB',{day:'numeric',
+          month:'long',year:'numeric'})+' — in '+inD+
+          (inD===1?' day':' days')+', turning '+(age+1)+'.',
+          [],['Help'])}}}
+  var unitM=rq.match(/(?:convert\s+)?(\d[\d,]*(?:\.\d+)?)\s*(kilometres?|kilometers?|kilograms?|metres?|meters?|inches|inch|feet|foot|pounds?|miles?|cm|mm|km|kg|ft|in|lb|lbs|m)\s+(?:to|in|into)\s+(kilometres?|kilometers?|kilograms?|metres?|meters?|inches|inch|feet|foot|pounds?|miles?|cm|mm|km|kg|ft|in|lb|lbs|m)/)||
+            rq.match(/how many\s+(kilometres?|kilometers?|kilograms?|metres?|meters?|inches|inch|feet|foot|pounds?|miles?|cm|mm|km|kg|ft|lb|lbs)\s+(?:in|is)\s+(\d[\d,]*(?:\.\d+)?)\s*(kilometres?|kilometers?|kilograms?|metres?|meters?|inches|inch|feet|foot|pounds?|miles?|cm|mm|km|kg|ft|in|lb|lbs|m)/);
+  if(unitM){
+    var swapped=/^how many/.test(rq);
+    var uv=parseFloat((swapped?unitM[2]:unitM[1]).replace(/,/g,'')),
+        uFrom=swapped?unitM[3]:unitM[2],
+        uTo=swapped?unitM[1]:unitM[3];
+    var U={'mm':['length',0.001],'cm':['length',0.01],
+      'm':['length',1],'metre':['length',1],'metres':['length',1],
+      'meter':['length',1],'meters':['length',1],
+      'inch':['length',0.0254],'inches':['length',0.0254],
+      'in':['length',0.0254],'foot':['length',0.3048],
+      'feet':['length',0.3048],'ft':['length',0.3048],
+      'km':['length',1000],'kilometre':['length',1000],
+      'kilometres':['length',1000],'kilometer':['length',1000],
+      'kilometers':['length',1000],'mile':['length',1609.344],
+      'miles':['length',1609.344],
+      'kg':['weight',1],'kilogram':['weight',1],
+      'kilograms':['weight',1],'pound':['weight',0.45359237],
+      'pounds':['weight',0.45359237],'lb':['weight',0.45359237],
+      'lbs':['weight',0.45359237]};
+    if(U[uFrom]&&U[uTo]&&U[uFrom][0]===U[uTo][0]){
+      var ures=uv*U[uFrom][1]/U[uTo][1];
+      return R(uv.toLocaleString('en-US')+' '+uFrom+' = '+
+        (Math.round(ures*10000)/10000).toLocaleString('en-US')+
+        ' '+uTo+'.',[],['Help'])}}
+  var splitM=rq.match(/(?:split|share|divide)\s+(\d[\d,]*(?:\.\d+)?)\s+(?:between|among|by)\s+(\d{1,3})(?:\s+people)?/)||
+             rq.match(/(\d[\d,]*(?:\.\d+)?)\s+(?:divided|split|shared)\s+(?:between|among|by)\s+(\d{1,3})(?:\s+people)?/)||
+             rq.match(/(\d[\d,]*(?:\.\d+)?)\s+for\s+(\d{1,3})\s+people\s+each/);
+  if(splitM&&+splitM[2]>0){
+    var sAmt=parseFloat(splitM[1].replace(/,/g,'')),
+        sEach=Math.floor(sAmt/+splitM[2]*100)/100,
+        sLeft=Math.round((sAmt-sEach*+splitM[2])*100)/100;
+    return R(splitM[1]+' between '+splitM[2]+' = '+
+      sEach.toLocaleString('en-US',{minimumFractionDigits:2})+
+      ' each'+(sLeft?' (with '+sLeft.toFixed(2)+' left over)':'')+'.',
+      [],['Help'])}
+  var incM=rq.match(/(?:increase|raise|add)\s+(\d[\d,]*(?:\.\d+)?)\s+by\s+(\d+(?:\.\d+)?)\s*(?:%|percent)/)||
+           rq.match(/(\d[\d,]*(?:\.\d+)?)\s+(?:plus|increased by)\s+(\d+(?:\.\d+)?)\s*(?:%|percent)/)||
+           rq.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:increase|more)\s+on\s+(\d[\d,]*(?:\.\d+)?)/);
+  if(incM){
+    var iPctFirst=/%|percent/.test(rq.split(/\s+/).slice(0,2).join(' '));
+    var iBase=parseFloat((iPctFirst?incM[2]:incM[1]).replace(/,/g,'')),
+        iPct=parseFloat(iPctFirst?incM[1]:incM[2]);
+    return R(iBase.toLocaleString('en-US')+' + '+iPct+'% = '+
+      (Math.round(iBase*(1+iPct/100)*100)/100).toLocaleString('en-US')+
+      ' (increase of '+(Math.round(iBase*iPct)/100).toLocaleString('en-US')+').',
+      [],['Help'])}
+  if(has(q,['how many active','how many expiry','how many people','how many expired','count expiry','total people','people under sponsor','under sponsor how many'])){
+    var crows=expiryRows();
+    if(!crows)return R('The expiry list has not loaded on this device yet. Open Expiry Reminder once and ask me again.',
+      [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],['Help']);
+    var spM=q.match(/under sponsor (.+)$/)||q.match(/sponsor (.+?) how many/);
+    if(spM){
+      var spWords=spM[1].split(' ').filter(function(w){return w.length>2});
+      var spHits=crows.filter(function(r){
+        return r.status!=='Cancelled'&&r.status!=='Superseded'&&
+          spWords.every(function(w){
+            return norm(r.sponsor).indexOf(w)>=0})});
+      if(spHits.length)return R(spHits[0].sponsor+': '+
+        spHits.length+' current '+(spHits.length===1?'person':'people')+
+        ' ('+spHits.filter(function(r){return r.status==='Active'}).length+
+        ' active).',
+        [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],
+        ['What is expiring soon?','Help'])}
+    var live=crows.filter(function(r){
+      return r.status!=='Cancelled'&&r.status!=='Superseded'});
+    return R(live.length+' current people in Expiry Reminder: '+
+      live.filter(function(r){return r.status==='Active'}).length+' active, '+
+      live.filter(function(r){return r.status==='Expired'}).length+
+      ' expired. Ask “how many under sponsor …” for one sponsor.',
+      [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],
+      ['What is expiring soon?','Help'])}
+  var wdM=q.match(/(?:when is|next|how many day (?:to|until|till))\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/)||
+          q.match(/^(monday|tuesday|wednesday|thursday|friday|saturday|sunday) when$/);
+  if(wdM){
+    var wdNames=['sunday','monday','tuesday','wednesday','thursday',
+      'friday','saturday'];
+    var wdTarget=wdNames.indexOf(wdM[1]),wdNow=new Date();
+    var wdAdd=(wdTarget-wdNow.getDay()+7)%7;
+    var wdDate=new Date(wdNow.getFullYear(),wdNow.getMonth(),
+      wdNow.getDate()+wdAdd);
+    return R((wdAdd===0?'Today is ':
+      wdM[1].charAt(0).toUpperCase()+wdM[1].slice(1)+' is in '+
+      wdAdd+(wdAdd===1?' day — ':' days — '))+
+      wdDate.toLocaleDateString('en-GB',{weekday:'long',
+      day:'numeric',month:'long',year:'numeric'})+'.',
+      [],['What time is it?','Help'])}
+  /* v3.6.8.10 new knowledge (each in at least 3 forms):
+     rent maths, salary per day/hour, notice-period end,
+     working days until a date, CV import/duties help */
+  var rentM=rq.match(/(?:rent|yearly|annual)\s*(?:is\s*)?(\d[\d,]*(?:\.\d+)?)\s*(?:per year|a year|yearly|annual|\/year)?\s*(?:in|into|by|over)?\s*(\d{1,2})\s*(?:cheques?|checks?|payments?)/)||
+            rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:rent\s*)?(?:in|into|split into|divided into)\s*(\d{1,2})\s*(?:cheques?|checks?|payments?)/)||
+            rq.match(/(?:each|per|one)\s+(?:cheque|check|payment)\s+(?:for|of|on)\s+(\d[\d,]*(?:\.\d+)?)\s*(?:rent\s*)?(?:in|into|by)?\s*(\d{1,2})\s*(?:cheques?|checks?|payments?)?/);
+  if(rentM&&+rentM[2]>0&&+rentM[2]<=24){
+    var rentAmt=parseFloat(rentM[1].replace(/,/g,''));
+    return R('Rent '+rentAmt.toLocaleString('en-US')+' in '+rentM[2]+
+      ' cheques = '+(Math.round(rentAmt/+rentM[2]*100)/100)
+      .toLocaleString('en-US',{minimumFractionDigits:2})+
+      ' each. That is '+(Math.round(rentAmt/12*100)/100)
+      .toLocaleString('en-US',{minimumFractionDigits:2})+' a month.',
+      [{label:'Open Tenancy Contract',fn:function(){openTool(TOOLS[2])}}],
+      ['Help'])}
+  var rentMo=rq.match(/(?:monthly rent|rent per month|per month rent)\s*(?:for|of|on|is)?\s*(\d[\d,]*(?:\.\d+)?)/)||
+             rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:yearly|annual|per year|a year)\s+rent\s*(?:per month|monthly)?/)||
+             rq.match(/rent\s+(\d[\d,]*(?:\.\d+)?)\s*(?:per year|a year|yearly)\s*(?:per month|monthly|each month)?/);
+  if(rentMo){
+    var rmAmt=parseFloat(rentMo[1].replace(/,/g,''));
+    return R('Yearly rent '+rmAmt.toLocaleString('en-US')+' = '+
+      (Math.round(rmAmt/12*100)/100)
+      .toLocaleString('en-US',{minimumFractionDigits:2})+
+      ' a month, or '+(Math.round(rmAmt/4*100)/100)
+      .toLocaleString('en-US',{minimumFractionDigits:2})+
+      ' each in 4 cheques.',
+      [{label:'Open Tenancy Contract',fn:function(){openTool(TOOLS[2])}}],
+      ['Help'])}
+  var salM=rq.match(/(?:salary|pay)\s*(?:is\s*)?(\d[\d,]*(?:\.\d+)?)\s*(?:per month|monthly|a month)?\s*(?:per day|daily|per hour|hourly|each day|each hour)/)||
+           rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:salary|per month|monthly|a month)\s*(?:per day|daily|per hour|hourly|each day|each hour)/)||
+           rq.match(/(?:daily|per day|hourly|per hour)\s*(?:salary|pay|rate)\s*(?:for|of|on|from)?\s*(\d[\d,]*(?:\.\d+)?)/);
+  if(salM){
+    var salAmt=parseFloat(salM[1].replace(/,/g,'')),
+        salHour=/hour/.test(rq);
+    return R('Monthly salary '+salAmt.toLocaleString('en-US')+
+      ' = '+(Math.round(salAmt/30*100)/100)
+      .toLocaleString('en-US',{minimumFractionDigits:2})+
+      ' a day'+(salHour?' and '+(Math.round(salAmt/30/8*100)/100)
+      .toLocaleString('en-US',{minimumFractionDigits:2})+
+      ' an hour (8-hour day)':'')+
+      ', counting a month as 30 days.',
+      [],['Help','Open Letters'])}
+  var noticeM=q.match(/(\d{1,3})\s+day\s+notice(?:\s+period)?(?:\s+from today|\s+starting today|\s+ends?|\s+last day)?/)||
+              q.match(/notice(?:\s+period)?\s+(?:of\s+)?(\d{1,3})\s+day/)||
+              q.match(/last working day\s+(?:after|with)\s+(\d{1,3})\s+day\s+notice/);
+  if(noticeM&&+noticeM[1]>0&&+noticeM[1]<=365){
+    var nDate=new Date();nDate.setDate(nDate.getDate()+ +noticeM[1]);
+    return R(noticeM[1]+' days notice from today ends '+
+      nDate.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',
+      month:'long',year:'numeric'})+
+      ' (counting today as day zero; your contract may count differently).',
+      [{label:'Open Letters',fn:function(){openTool(TOOLS[7])}}],
+      ['Help'])}
+  var workM=q.match(/working day\s+(?:until|till|to|before)\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:\s+(\d{4}))?/)||
+            q.match(/(?:how many\s+)?(?:weekdays?|work days?)\s+(?:until|till|to)\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:\s+(\d{4}))?/);
+  if(workM){
+    var wMonths={january:0,jan:0,february:1,feb:1,march:2,mar:2,
+      april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,
+      september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,
+      december:11,dec:11};
+    var wNow=new Date(),wToday=new Date(wNow.getFullYear(),
+      wNow.getMonth(),wNow.getDate());
+    var wYr=workM[3]?+workM[3]:wNow.getFullYear();
+    var wTarget=new Date(wYr,wMonths[workM[2]],+workM[1]);
+    if(!workM[3]&&wTarget<wToday)
+      wTarget=new Date(wYr+1,wMonths[workM[2]],+workM[1]);
+    var wCount=0,wCur=new Date(wToday);
+    while(wCur<wTarget){wCur.setDate(wCur.getDate()+1);
+      if(wCur.getDay()!==0&&wCur.getDay()!==6)wCount++}
+    return R(wCount+' working day'+(wCount===1?'':'s')+
+      ' (Monday to Friday) from tomorrow until '+
+      wTarget.toLocaleDateString('en-GB',{day:'numeric',
+      month:'long',year:'numeric'})+', not counting public holidays.',
+      [],['Help'])}
+  if(has(q,['import cv','import old cv','import my cv','upload cv',
+      'read my cv','old cv','cv from pdf','cv from word',
+      'suggest duties','duties for','job duties','what duties']))
+    return R('In CV Creator: “Import” reads an old CV from PDF, Word (.docx) or text, all on this device, and fills the fields for you to check — a scanned PDF with no readable text cannot be imported. For duties, type the role and tap “Suggest duties”: short duty phrases appear, untick any that do not apply, “Another set” re-rolls, and adding never overwrites text you typed.',
+      [{label:'Open CV Creator',fn:function(){openTool(TOOLS[3])}}],
+      ['What does CV Creator do?','Help']);
+  /* v3.6.8.12 new knowledge (each in at least 3 forms):
+     Daman terms from the tools themselves, gratuity estimate,
+     sticky-note and clock-centre help */
+  if(has(q,['addition or renewal','renewal or addition',
+      'addition vs renewal','difference addition renewal',
+      'issuance or renewal','new or renewal daman']))
+    return R('In Company Daman: ADDITION (the dropdown says ISSUANCE, the generated papers say ADDITION) is for adding people, and it also makes the Endorsement Form. RENEWAL is for renewing the group policy. Domestic Daman is separate: one person, filled from their visa, for 1 or 2 years.',
+      [{label:'Open Company Daman',fn:function(){openTool(TOOLS[1])}}],
+      ['What is Daman?','Help']);
+  if(has(q,['daman document','document needed daman',
+      'what needed for daman','daman requirement',
+      'paper needed daman','daman paper needed']))
+    return R('For the tools here: Domestic Daman needs the visa file (PDF or photo) — it reads name, nationality, passport, profession, date of birth, sponsor name, sponsor Emirates ID and mobile, and asks you for anything unclear. Company Daman needs the company name, trade licence no., Daman customer no., signatory name and title, phone, and each employee’s name, Emirates ID and salary. Anything else Daman itself asks for is outside these tools.',
+      [{label:'Open Domestic Daman',fn:function(){openTool(TOOLS[0])}},
+       {label:'Open Company Daman',fn:function(){openTool(TOOLS[1])}}],
+      ['What is Daman?','Help']);
+  if(has(q,['what is daman','daman meaning','meaning of daman',
+      'daman insurance','explain daman','daman explain']))
+    return R('Daman here is the health-insurance paperwork, with two cards. Domestic Daman fills one person’s application from their visa (1 or 2 years) and saves “Firstname Lastname Daman Application.pdf”. Company Daman makes the group papers: Salary Certificate and Member List, Letter of Acceptance, Group Application Form, No VAT Letter, and an Endorsement Form for additions. Expiry Reminder tracks Daman and Iqama expiry dates.',
+      [{label:'Open Domestic Daman',fn:function(){openTool(TOOLS[0])}},
+       {label:'Open Company Daman',fn:function(){openTool(TOOLS[1])}}],
+      ['Addition or renewal?','Help']);
+  var gratM=/gratuity|end of service|eosb/.test(rq);
+  if(gratM){
+    var gSal=rq.match(/(?:basic salary|basic|salary)\s*(?:is|of)?\s*(\d[\d,]{2,}(?:\.\d+)?)/)||
+             rq.match(/(\d[\d,]{2,}(?:\.\d+)?)\s*(?:basic|salary)/)||
+             rq.match(/(?:gratuity|eosb|end of service)\D*(\d[\d,]{2,})/);
+    var gYr=rq.match(/(\d+(?:\.\d+)?)\s*(?:years?|yrs?)/);
+    var gMo=rq.match(/(\d{1,2})\s*(?:months?|mos?)/);
+    if(gSal&&(gYr||gMo)){
+      var gBasic=parseFloat(gSal[1].replace(/,/g,'')),
+          gYears=(gYr?+gYr[1]:0)+(gMo?+gMo[1]/12:0);
+      if(gBasic>0&&gYears>0&&gYears<=60){
+        if(gYears<1)
+          return R('Under 1 year of service there is usually no end-of-service gratuity yet. Estimate only — the contract and the reason for leaving can change it.',
+            [],['Help']);
+        var gDays=Math.min(gYears,5)*21+Math.max(0,gYears-5)*30;
+        var gAmt=Math.min(gBasic/30*gDays,gBasic*24);
+        return R('Estimated gratuity: '+(Math.round(gAmt*100)/100)
+          .toLocaleString('en-US',{minimumFractionDigits:2})+
+          ' for '+(Math.round(gYears*100)/100)+' years on a basic of '+
+          gBasic.toLocaleString('en-US')+' a month. Counting 21 days of basic per year for the first 5 years and 30 days a year after that, a day as basic ÷ 30, capped at 2 years of basic. Estimate only — unpaid leave, the contract and the reason for leaving can change the real figure.',
+          [{label:'Open Letters',fn:function(){openTool(TOOLS[7])}}],
+          ['Help'])}}
+    return R('Tell me the basic salary and the years, like “gratuity basic 3000 4 years” or “end of service, basic 5000, 7 years 6 months”, and I will estimate it (21 days of basic a year for the first 5 years, 30 after).',
+      [],['Help'])}
+  if(has(q,['sticky note how','how sticky','add sticky','new sticky',
+      'create sticky','make sticky','sticky note work',
+      'how note work','note how']))
+    return R('Sticky notes: tap Sticky note in Extras for a new one, or tell me “note: call the sponsor”. Notes are private to this device, the badge counts them, and closing a note archives it to Settings → Home screen, more → Sticky note history, where it can be restored. Paper colour and hover-or-click opening live there too.',
+      [],['Help','What is Extras?']);
+  if(has(q,['clock centre','clock center','clock back','big clock',
+      'make clock small','small clock','clock small','shrink clock',
+      'clock corner how','arabic clock how']))
+    return R('Drag or flick the clock: left or right shrinks the whole set flush into that top corner (flick right and it turns Arabic), and flicking back through the centre makes it big again. Cards only move up, never sideways. Keyboard: focus the clock and use ← →, Home (top-left) or End (top-right, Arabic). Settings → Home screen → Clock position does the same.',
+      [{label:'Open Clock position',fn:function(){openSettings('home','Clock position')}}],
+      ['Help']);
+  /* v3.6.8.12 new knowledge (each in at least 3 forms):
+     zakat estimate, plot/room area, area-unit conversion
+     (sq ft / sq m / acre / cent), invoice reminder timing */
+  if(/zakat/.test(rq)){
+    var zakM=rq.match(/zakat\D*(\d[\d,]*(?:\.\d+)?)/)||
+             rq.match(/(\d[\d,]*(?:\.\d+)?)\D{0,20}zakat/);
+    if(zakM){
+      var zakAmt=parseFloat(zakM[1].replace(/,/g,''));
+      if(zakAmt>0&&zakAmt<1000000000000)
+        return R('Zakat at 2.5% of '+zakAmt.toLocaleString('en-US')+
+          ' = '+(Math.round(zakAmt*0.025*100)/100)
+          .toLocaleString('en-US',{minimumFractionDigits:2})+
+          '. That is the usual rate on qualifying wealth held a full lunar year above the nisab threshold. Estimate only — what counts (cash, gold, stock, debts owed) can change the real figure.',
+          [],['Help'])}
+    return R('Zakat is usually 2.5% of qualifying wealth (cash, gold, trade goods) held a full lunar year above the nisab threshold. Tell me an amount, like “zakat on 100000” or “how much zakat for 50000 savings”, and I will work it out.',
+      [],['Help'])}
+  var arM=rq.match(/(\d[\d,]*(?:\.\d+)?)\s*(sq ?ft|square feet|sq ?m|square metres|square meters|acres?|cents?)\s+(?:to|in|into)\s+(sq ?ft|square feet|sq ?m|square metres|square meters|acres?|cents?)/)||
+          rq.match(/how many\s+(sq ?ft|square feet|sq ?m|square metres|square meters|acres?|cents?)\s+(?:in|is)\s+(\d[\d,]*(?:\.\d+)?)\s*(sq ?ft|square feet|sq ?m|square metres|square meters|acres?|cents?)/);
+  if(arM){
+    var arSwap=/^how many/.test(rq);
+    var arVal=parseFloat((arSwap?arM[2]:arM[1]).replace(/,/g,'')),
+        arFrom=arSwap?arM[3]:arM[2],arTo=arSwap?arM[1]:arM[3];
+    var AR={'sqft':1,'sq ft':1,'square feet':1,'sqm':10.7639,
+      'sq m':10.7639,'square metres':10.7639,'square meters':10.7639,
+      'acre':43560,'acres':43560,'cent':435.6,'cents':435.6};
+    if(AR[arFrom]&&AR[arTo]&&arVal>0){
+      var arRes=arVal*AR[arFrom]/AR[arTo];
+      return R(arVal.toLocaleString('en-US')+' '+arFrom+' = '+
+        (Math.round(arRes*10000)/10000).toLocaleString('en-US')+
+        ' '+arTo+'.',[],['Help'])}}
+  var areaM=rq.match(/(\d+(?:\.\d+)?)\s*(?:x|by|\u00d7)\s*(\d+(?:\.\d+)?)\s*(feet|foot|ft|metres|meters|metre|meter|m)\b/);
+  if(areaM&&/(area|plot|room|land|big|size|feet|foot|ft|metre|meter)/.test(rq)){
+    var aW=+areaM[1],aH=+areaM[2],aU=areaM[3];
+    if(aW>0&&aH>0&&aW<=100000&&aH<=100000){
+      var aSq=aW*aH,aFeet=/feet|foot|ft/.test(aU);
+      var aSqft=aFeet?aSq:aSq*10.7639,aSqm=aFeet?aSq/10.7639:aSq;
+      return R(aW+' \u00d7 '+aH+' '+aU+' = '+
+        (Math.round(aSq*100)/100).toLocaleString('en-US')+' sq '+
+        (aFeet?'ft':'m')+' ('+
+        (Math.round((aFeet?aSqm:aSqft)*100)/100)
+        .toLocaleString('en-US')+' sq '+(aFeet?'m':'ft')+
+        (aFeet?', '+(Math.round(aSqft/435.6*100)/100)+' cents':'')+
+        ').',[],['Help'])}}
+  if(has(q,['when invoice','invoice when','invoice time',
+      'time invoice','when do invoice','how long until invoice',
+      'invoice reminder when','when reminder invoice']))
+    return R('The invoice reminder capsule unrolls every day 7\u201310 PM (the window and message can be changed in Settings \u2192 Home screen). Tap it to open the invoice system; press-and-hold \u00d7 closes it for the day. Say \u201cinvoice\u201d and I will open it now.',
+      [{label:'Open invoice system',
+        fn:function(){openExternal('https://www.badrtype.ae/')}}],
+      ['Help']);
+  /* follow-ups about the last tool explained */
+  if(lastTopic&&/^(tell me more|more|more about it|and then|what else|explain more|details)$/.test(q))
+    return R(lastTopic.name+': '+lastTopic.desc,
+      [{label:'Open '+lastTopic.name,fn:(function(t){
+        return function(){openTool(t)}})(lastTopic)}],
+      ['Open it','Help']);
+  if(has(q,['how many letter','pin letter','pin a letter','letters list','which letter','letter types','types of letter']))
+    return R('Letters holds 41 company letters in 7 categories. Only 7 show at first — pinned ones first (Resignation, Leave Request and Salary Certificate are pinned by default) — and “More letters” reveals the rest, in search and categories too. Tap a card’s pin to keep it at the top.',
+      [{label:'Open Letters',fn:function(){openTool(TOOLS[7])}}],
+      ['What does Letters do?','Help']);
   if(has(q,['help','what can you do','commands','command','menu','capabilities','show commands','list commands']))
     return R('Here is what I can do:\n'+
       '• Open a card: “open PDF Tools”, or just one word — “settings”, “pdf”, “quran”, “merge”, “backup”…\n'+
@@ -5874,6 +7079,12 @@ function writtenAnswer(text){
       '• Change safe settings: “dark mode”, “soft planner style”, “clock top-left”, “animations off”, “printer HP”\n'+
       '• Expiry: “what is expiring soon?” or ask about a person by name\n'+
       '• Notes: “note: call the sponsor” creates a sticky note\n'+
+      '• Checks & money: “check IBAN AE…”, “784-1990-1234567-1”, “100 USD to AED”, “percentage change from 400 to 500”, “average of 10 20 30”, “what day is 2 January 2027”, “hijri 2 January 2027”, “add 1 year to 28 December 2026”, “hours between 9 am to 5 pm”, “days in February 2028”, “is 2028 a leap year”\n'+
+      '• Quick answers: “what time is it”, “15% of 2000”, “add VAT 1000”, “20% discount on 500”, “increase 500 by 10%”, “split 1000 between 4”, “rent 48000 in 4 cheques”, “salary 3000 per day”, “gratuity basic 3000 4 years”, “what is Daman”, “30 days notice”, “working days until 31 December”, “30 cm in inches”, “zakat on 100000”, “31 by 35 feet”, “2000 sqft to sqm”, “when is invoice”, “age born 5 May 1990”, “when is Friday”, “how many active”, “2500 in words”, “days until 2 January”, “30 days from today”, “hijri date today”, “A4 size”\n'+
+      '• More ways to ask: “take me to PDF Tools”, “translate hello to arabic”, “expiring in 10 days”, “list tools”\n'+
+      '• Searches: “youtube <words>”, “translate <words>”, “directions to <place>”\n'+
+      '• Quran & Hadith: “open surah kahf”, “2:255”, “surah 18 ayah 10”, “bukhari 1”, “when is Ramadan”, “Maghrib today”\n'+
+      '• Follow-ups: after an explanation, “open it” or “tell me more”\n'+
       '• Explain: “what does Company Daman do?”, “how do updates work?”, “version”\n'+
       'I work offline from built-in knowledge of this app — no external AI, and I never repeat passwords.',
       [{label:'Open Settings',fn:function(){openSettings(null,null)}},
@@ -5883,14 +7094,15 @@ function writtenAnswer(text){
     return R('Gemini is Google’s general AI, outside All in One. Type “Gemini” on its own and I will open it straight away.',
       [{label:'Open Gemini',fn:function(){openExternal('https://gemini.google.com/')}}],
       ['Help','Version']);
-  if(/^(what does|what is|explain|tell me about|describe|how does)\b/.test(q)&&!has(q,['soon','list','who'])){
+  if(/^(what does|what is|explain|tell me about|describe|how does)\b/.test(q)&&!has(q,['soon','list','who','password'])){
     var descTool=null,descLen=0;
     TOOLS.forEach(function(t){t.aliases.forEach(function(a){
       if(has(q,[a])&&a.length>descLen){descLen=a.length;descTool=t}})});
-    if(descTool)return R(descTool.name+': '+descTool.desc,
+    if(descTool){lastTopic=descTool;
+      return R(descTool.name+': '+descTool.desc,
       [{label:'Open '+descTool.name,fn:(function(t){
         return function(){openTool(t)}})(descTool)}],
-      ['Help','What is expiring soon?'])}
+      ['Help','What is expiring soon?'])}}
   if(has(q,['version','last update','created','when was','how old','which version','current version','build number','release date','creation date'])&&!has(q,['windows','desktop','tray','exe']))
     return R('All in One Version '+(window.AIO_VERSION||'')+
       ', last updated '+(window.AIO_UPDATED||'—')+
@@ -5926,7 +7138,7 @@ function writtenAnswer(text){
       return R('Here is what I have:',
         [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],
         ['What is expiring soon?','Help'],personTable(person))}
-    var days=has(q,['7 days','week'])?7:has(q,['14 days'])?14:30;
+    var dm=q.match(/(\d{1,3})\s+day/);var days=dm?Math.min(365,+dm[1]):has(q,['week'])?7:30;
     var sum=expirySummary(days);
     return R(sum.text,
       [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],
@@ -6127,7 +7339,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=b5ac00a6dc0a");
+    var r=await fetch(n+"?v=5b54a3d3f106");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
