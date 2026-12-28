@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.9.3';
+window.AIO_VERSION='3.6.10.0';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -6956,6 +6956,21 @@ function writtenAnswer(text){
   /* v3.6.8.12 new knowledge (each in at least 3 forms):
      Daman terms from the tools themselves, gratuity estimate,
      sticky-note and clock-centre help */
+  /* v3.6.10.0 تعهد (Tenancy Contract): deep-open intent,
+     same hand-off pattern as Fine Calculator */
+  if(has(q,['تعهد','taahud','tahud','undertaking',
+      'housing undertaking','taahud sakan','تعهد السكن',
+      'open taahud','sakan undertaking'])){
+    return R('The تعهد (housing undertaking) is inside Tenancy Contract — enter the date, name and nationality, and the Arabic letter fills itself in, ready to export as PDF or print. Everything else in the template stays the same.',
+      [{label:'Open تعهد',fn:function(){
+        try{localStorage.setItem('aio-taahud-open',
+          JSON.stringify({at:Date.now()}))}catch(e){}
+        openTool(TOOLS[2]);
+        setTimeout(function(){try{var f=document.querySelector(
+          '.viewer iframe[data-tool="tenancy"]');
+          if(f&&f.contentWindow)f.contentWindow.postMessage(
+            {type:'aio-taahud-open'},'*')}catch(e){}},350)}}],
+      ['What does Tenancy Contract do?','Help'])}
   /* v3.6.9.0 Fine Calculator (Domestic Daman): deep-open
      intent, same hand-off pattern as Quran/Hadith */
   if(has(q,['fine calculator','daman fine','calculate fine',
@@ -7097,6 +7112,7 @@ function writtenAnswer(text){
       '• Notes: “note: call the sponsor” creates a sticky note\n'+
       '• Checks & money: “check IBAN AE…”, “784-1990-1234567-1”, “100 USD to AED”, “percentage change from 400 to 500”, “average of 10 20 30”, “what day is 2 January 2027”, “hijri 2 January 2027”, “add 1 year to 28 December 2026”, “hours between 9 am to 5 pm”, “days in February 2028”, “is 2028 a leap year”\n'+
       '• Fine Calculator: “fine calculator”, “daman fine”, “renewal fine” — opens it inside Domestic Daman\n'+
+      '• تعهد: “تعهد”, “taahud”, “housing undertaking” — opens it inside Tenancy Contract\n'+
       '• Quick answers: “what time is it”, “15% of 2000”, “add VAT 1000”, “20% discount on 500”, “increase 500 by 10%”, “split 1000 between 4”, “rent 48000 in 4 cheques”, “salary 3000 per day”, “gratuity basic 3000 4 years”, “what is Daman”, “30 days notice”, “working days until 31 December”, “30 cm in inches”, “zakat on 100000”, “31 by 35 feet”, “2000 sqft to sqm”, “when is invoice”, “age born 5 May 1990”, “when is Friday”, “how many active”, “2500 in words”, “days until 2 January”, “30 days from today”, “hijri date today”, “A4 size”\n'+
       '• More ways to ask: “take me to PDF Tools”, “translate hello to arabic”, “expiring in 10 days”, “list tools”\n'+
       '• Searches: “youtube <words>”, “translate <words>”, “directions to <place>”\n'+
@@ -7354,9 +7370,9 @@ window.AIO_CHAT={open:openChat,close:closeChat,submit:submit,
 <script>
 window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
-  var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt'];
+  var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt', 'data/part-6.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=583fd35ddce9");
+    var r=await fetch(n+"?v=203cf4952ccf");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
