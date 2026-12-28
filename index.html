@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.10.0';
+window.AIO_VERSION='3.6.10.2';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -5290,6 +5290,50 @@ html[data-chat-button="frosted"] #aioChatBtn:focus-visible .aio-chat-disc{
  #aioDock>.aio-rippling::before,#aioDock>.aio-rippling>svg{animation:none}}
 html.aio-no-anim #aioDock>.aio-rippling::before,
 html.aio-no-anim #aioDock>.aio-rippling>svg{animation:none!important}
+/* v3.6.10.1 (Scherzo): the home Settings gear is EXACTLY the
+   gear inside the tools (#aioSetGear), not the other way round.
+   Same glyph already; now also same 24px icon in the 52px disc,
+   same gradient disc + shadow, same colour, same 45deg hover
+   turn, same per-style treatment. Extras layout untouched:
+   disc size/centre, label baseline (gap +1px compensates the
+   2px smaller icon), disc+name-only selection. */
+#aioDock>#settingsBtn{gap:24px}
+#aioDock>#settingsBtn::before{
+ background:linear-gradient(145deg,var(--card1,rgba(255,255,255,.08)),var(--card2,rgba(255,255,255,.04)));
+ border:1px solid var(--edge,rgba(255,255,255,.16));
+ box-shadow:0 10px 28px rgba(0,0,0,.28)}
+#aioDock>#settingsBtn>svg{width:24px;height:24px;margin-top:22px;
+ stroke-width:1.9;transition:transform .35s ease,color .25s ease}
+/* v3.6.10.2 (Scherzo): keep the Extras hover background colour
+   change on the home gear — disc fills with --hover-bg and the
+   gear inverts to --hover-fg, exactly as before 3.6.10.1 and
+   exactly like the neighbouring Extras discs, in every style.
+   Rest state stays the tool gear (gradient disc, 24px); the
+   45deg hover turn stays too. */
+#aioDock>#settingsBtn:hover::before,
+#aioDock>#settingsBtn:focus-visible::before{
+ background:var(--hover-bg);border-color:transparent}
+#aioDock>#settingsBtn:hover>svg,
+#aioDock>#settingsBtn:focus-visible>svg{
+ color:var(--hover-fg);transform:rotate(45deg)}
+#aioDock>#settingsBtn:active::before{transform:translateX(-50%)}
+#aioDock>#settingsBtn:focus-visible::before{
+ outline:2px solid var(--accent,#888);outline-offset:2px}
+/* per-style: follow the tool gear, not the dock family */
+:root[data-ui="planner"] #aioDock>#settingsBtn>svg{stroke-width:1.9}
+:root[data-ui="mauve"] #aioDock>#settingsBtn>svg{filter:none}
+:root[data-ui="mauve"] #aioDock>#settingsBtn::before{
+ box-shadow:0 0 18px rgba(213,120,200,.45)}
+:root[data-ui="gradient"] #aioDock>#settingsBtn>svg{
+ stroke:currentColor;color:#7c5cd6}
+:root[data-ui="gradient"] #aioDock>#settingsBtn:hover>svg,
+:root[data-ui="gradient"] #aioDock>#settingsBtn:focus-visible>svg{color:var(--hover-fg)}
+@media(max-width:640px){
+ #aioDock>#settingsBtn{gap:23px}
+ #aioDock>#settingsBtn>svg{width:22px;height:22px;margin-top:21px}}
+@media(prefers-reduced-motion:reduce){
+ #aioDock>#settingsBtn>svg{transition:none}}
+html.aio-no-anim #aioDock>#settingsBtn>svg{transition:none!important}
 /* ---- chat overlay: blurred background, bar above the button,
    expanding upward into a messaging page ---- */
 #aioChatBackdrop{position:fixed;inset:0;z-index:88;visibility:hidden;opacity:0;pointer-events:none;
