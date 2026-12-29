@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.11.6';
+window.AIO_VERSION='3.6.12.2';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -46,7 +46,7 @@ window.AIO_SETTINGS=(function(){
     tilesHidden:[],tilesOrder:[],
     printer:'canon',printerAsk:true,
     memoFont:'MemoHand',memoFontScale:'1',
-    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,chatButton:'aurora',showQuran:true,celebrations:true,pdfZipDefault:false,homeAlign:'center',
+    wifiSsid:'dlink-guest',wifiPass:'',qrTheme:false,chatButton:'aurora',showQuran:true,extrasBlurAlways:true,celebrations:true,pdfZipDefault:false,homeAlign:'center',
     /* v3.3.0 User: name null = not set yet (device-derived default
        shown); '' = user cleared it on purpose. Greeting name opt-in. */
     user:{name:null,photo:'',avatarStyle:'person',emoji:'\u{1F600}',
@@ -141,7 +141,14 @@ window.AIO_SETTINGS=(function(){
   addEventListener('pagehide',function(){save()});
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden')save()});
-  function notify(k){try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{key:k,settings:all()}}))}catch(e){}}
+  /* v3.6.12.1: gradual blur behind Extras always on by
+     default; Settings choice can return it to preview-only.
+     Class on <html> so it is set before first paint. */
+  function applyExtrasBlur(){
+    var v=get('extrasBlurAlways');
+    document.documentElement.classList.toggle(
+      'aio-extras-blur-always',v!==false&&v!=='preview')}
+  function notify(k){applyExtrasBlur();try{dispatchEvent(new CustomEvent('aio-settings-change',{detail:{key:k,settings:all()}}))}catch(e){}}
   function reset(){cur={};try{localStorage.removeItem('aio-settings')}catch(e){}nameMirror('');notify(null)}
   /* fresh device: seed theme/palette from the saved defaults once;
      an existing remembered choice always wins */
@@ -172,6 +179,7 @@ window.AIO_SETTINGS=(function(){
     return v;
   }
   applyUiStyle(get('uiStyle'));
+  applyExtrasBlur();
   return{get:get,set:set,setMany:setMany,all:all,reset:reset,defaults:DEFAULTS,applyUiStyle:applyUiStyle,uiStyles:UI_STYLES,nameMirror:nameMirror};
 })();
 </script>
@@ -454,6 +462,30 @@ border-bottom:1px solid var(--edge);background:var(--card1)}
 .eh-days.amber{background:rgba(245,158,11,.18);color:#b45309}
 :root[data-theme="dark"] .eh-days.amber{color:#fbbf24}
 .eh-more{color:var(--mut);font-size:12px;margin:10px 2px 0}
+/* v3.6.12.2: home preview tables match the redesigned Expiry
+   Reminder table (frosted panel, soft dividers, pill days) */
+.eh-wrap{overflow:auto;border-radius:18px;border:1px solid var(--edge);
+ background:linear-gradient(145deg,var(--card1),var(--card2));
+ box-shadow:inset 0 1px 0 var(--edge)}
+.eh-table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;
+ font-variant-numeric:lining-nums tabular-nums}
+.eh-table th{text-align:left;padding:10px 12px;white-space:nowrap;
+ font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;
+ color:var(--mut);background:linear-gradient(var(--card1),var(--card1)),var(--bg1);
+ border-bottom:1px solid var(--edge)}
+.eh-table td{padding:10px 12px;color:var(--tx);vertical-align:middle;
+ border-bottom:1px solid color-mix(in srgb,var(--edge) 55%,transparent);
+ transition:background-color .25s ease}
+.eh-table tbody tr:hover td{background:var(--card1)}
+.eh-days{border:1px solid var(--edge);background:var(--card1);color:var(--mut)}
+.eh-days.red{border-color:rgba(220,38,38,.45)}
+.eh-days.amber{border-color:rgba(245,158,11,.5)}
+:root[data-theme="dark"] .eh-days.red{color:#f87171}
+.eh-type{background:var(--card1);color:var(--mut)}
+.eh-min:hover,.eh-x:hover{transform:none}
+@media(max-width:420px){.eh-table td{padding:9px 8px;overflow-wrap:anywhere}
+ .eh-table th{padding:9px 8px}}
+
 #expiryFab{position:relative;z-index:60;
 width:52px;height:52px;border-radius:50%;border:1px solid var(--edge);background:var(--card1);
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);cursor:pointer;
@@ -2145,7 +2177,7 @@ html.aio-no-anim #aioDock>.aio-rippling>.qi-wrap{animation:none!important}
 <script>
 /* expiry soon table on home screen (data shared with Expiry Reminder) */
 (function(){
-  var SEED=[{"sponsor": "Saleh Majren Alameri", "name": "Salimah Macalanggan Dirampatan", "gender": "Female", "nationality": "Philippines", "effective": "2026-02-24", "expiry": "2026-12-24", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-12-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Esmael Muhamed Wakeyo", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Jemal Nebi Shano", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Mohamed Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Mohammed Amir Reyaz Ahmad", "gender": "Male", "nationality": "India", "effective": "2026-01-07", "expiry": "2027-01-06", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-04"}, {"sponsor": "Saleh Majren Alameri", "name": "Eva Nyambura Mbuthia", "gender": "Female", "nationality": "Kenya", "effective": "2026-01-16", "expiry": "2027-01-15", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Najeebullah Malak Muhammad", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-16", "expiry": "2027-01-15", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-25"}, {"sponsor": "Saleh Majren Alameri", "name": "Hamza Said Rawan Said Rawan", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-09-09"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary June Constancio Quiatchon", "gender": "Female", "nationality": "Philippines", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-10-26"}, {"sponsor": "Saleh Majren Alameri", "name": "Maricon Rabara Catilod", "gender": "Female", "nationality": "Philippines", "effective": "2026-01-24", "expiry": "2027-01-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-26"}, {"sponsor": "Saleh Majren Alameri", "name": "Muhammad Khair Din Allah Din Allah", "gender": "Male", "nationality": "Pakistan", "effective": "2026-02-23", "expiry": "2027-02-22", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Asif Nadeem Sagheer Ahmad Ahmad", "gender": "Male", "nationality": "Pakistan", "effective": "2026-02-24", "expiry": "2027-02-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Abd El Kader Abdella Ould Ely Abdella", "gender": "Male", "nationality": "Mauritania", "effective": "2026-03-06", "expiry": "2027-03-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-11"}, {"sponsor": "Saleh Majren Alameri", "name": "Yeba Ely Hemed", "gender": "Male", "nationality": "Mauritania", "effective": "2026-03-06", "expiry": "2027-03-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-11"}, {"sponsor": "Saleh Majren Alameri", "name": "Arbab Ali Nabi Bux Brohi Bux", "gender": "Male", "nationality": "Pakistan", "effective": "2026-03-13", "expiry": "2027-03-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-17"}, {"sponsor": "Saleh Majren Alameri", "name": "Charles Boakye", "gender": "Male", "nationality": "Ghana", "effective": "2026-03-13", "expiry": "2027-03-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-03-17"}, {"sponsor": "Saleh Majren Alameri", "name": "Nerissa Punzalan Dela Cruz", "gender": "Female", "nationality": "Philippines", "effective": "2026-05-30", "expiry": "2027-05-29", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Ali Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2026-12-09", "expiry": "2027-12-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-02"}, {"sponsor": "Saleh Majren Alameri", "name": "Abdley Shemsu Sunemo", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-13", "expiry": "2027-06-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-15"}, {"sponsor": "Saleh Majren Alameri", "name": "Nuredin Ashim Ahmed", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-20", "expiry": "2027-06-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-22"}, {"sponsor": "Saleh Majren Alameri", "name": "Sidiya Sidi Boubacar", "gender": "Male", "nationality": "Mauritania", "effective": "2026-11-03", "expiry": "2027-11-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-08-12"}, {"sponsor": "Saleh Majren Alameri", "name": "Abuhoraira Mordus Elgeraish Ahmed", "gender": "Male", "nationality": "Sudan", "effective": "2026-11-11", "expiry": "2027-11-10", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-11-12"}, {"sponsor": "Saleh Majren Alameri", "name": "jamshair ali muhammad ali", "gender": "Male", "nationality": "Pakistan", "effective": "2026-11-18", "expiry": "2027-11-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-11-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Jee Ind Das Kehar Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2026-12-05", "expiry": "2027-12-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-12-15"}, {"sponsor": "Saleh Majren Alameri", "name": "MOHAMMED ALI SABER MOUSTAFA", "gender": "Male", "nationality": "Sudan", "effective": "2026-12-10", "expiry": "2027-12-09", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-10-05"}, {"sponsor": "Saleh Majren Alameri", "name": "Ahmad Kabir Nur Ahmad Ahmad", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-04-10", "expiry": "2028-04-08", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-09-04"}, {"sponsor": "Saleh Majren Alameri", "name": "Abdu Endris Seid", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-05-06", "expiry": "2028-05-04", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-05-05"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary Ann Igadna Pablo", "gender": "Female", "nationality": "Philippines", "effective": "2026-05-22", "expiry": "2028-05-20", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "Saleh Majren Alameri", "name": "Chinu Kali Mardha", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-05-30", "expiry": "2028-05-29", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-05-29"}, {"sponsor": "Saleh Majren Alameri", "name": "Senait Abera Eshetu", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-06-04", "expiry": "2028-06-02", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "Saleh Majren Alameri", "name": "Md Kabir Md Sofee Ullah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-07-23", "expiry": "2028-07-22", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-07-22"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary Rodah Muthira Muchoki", "gender": "Female", "nationality": "Kenya", "effective": "2026-10-17", "expiry": "2028-10-16", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-10-18"}, {"sponsor": "Saleh Majren Alameri", "name": "MOHAMED FAROOK ANWAR BASHA", "gender": "Male", "nationality": "India", "effective": "2025-06-13", "expiry": "2026-06-12", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2027-05-19"}, {"sponsor": "Saleh Majren Alameri", "name": "Abuhoraira Mordus Elgeraish Ahmed", "gender": "Male", "nationality": "Sudan", "effective": "2025-11-11", "expiry": "2026-11-10", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Jee Ind Das Kehar Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2025-12-05", "expiry": "2026-12-04", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Ali Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2025-12-09", "expiry": "2026-12-08", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Mewa Ram Aaso Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-21", "expiry": "2027-01-20", "term": 1, "status": "Cancelled", "last_renewed": "", "iqama": ""}, {"sponsor": "Fahad Hamad Turky", "name": "Muktikala Pokharel Regmi", "gender": "Female", "nationality": "Nepal", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-06"}, {"sponsor": "Fahad Hamad Turky", "name": "Najula Khatoon Mazhar", "gender": "Female", "nationality": "India", "effective": "2026-03-31", "expiry": "2027-03-30", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-03-31"}, {"sponsor": "Fahad Hamad Turky", "name": "Md Abdul Jakir Miah Md Shukur Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-05-23", "expiry": "2027-05-22", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-23"}, {"sponsor": "Fahad Hamad Turky", "name": "Md Numan Miah Akbor Ali", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-06-30", "expiry": "2027-06-29", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-30"}, {"sponsor": "Fahad Hamad Turky", "name": "Jody Reyes Dela Cruz Cruz", "gender": "Male", "nationality": "Philippines", "effective": "2026-11-10", "expiry": "2027-11-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-07"}, {"sponsor": "Fahad Hamad Turky", "name": "Rahma Nalubega", "gender": "Female", "nationality": "Uganda", "effective": "2026-12-04", "expiry": "2027-12-03", "term": 1, "status": "Active", "last_renewed": "2026-12-11", "iqama": "2027-12-03"}, {"sponsor": "Fahad Hamad Turky", "name": "Renu Gurung", "gender": "Female", "nationality": "Nepal", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Cancelled", "last_renewed": "", "iqama": ""}, {"sponsor": "Khazaal Mohamed Alobeidli", "name": "Mohammed Zobayet Hossain Md Jamal", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-11-09", "expiry": "2027-11-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-11-14"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "AHMED OMRAN SAYED KOTB", "gender": "Male", "nationality": "EGYPT", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-05"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SADIYA ALI MAME", "gender": "Female", "nationality": "ETHIOPIA", "effective": "2026-02-04", "expiry": "2027-02-03", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-02-05"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "RITAH NAMIREMBE", "gender": "Female", "nationality": "UGANDA", "effective": "2026-02-05", "expiry": "2027-02-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-02-06"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SARDAR MUHAMMAD HAZRAT MUHAMMAD", "gender": "Male", "nationality": "PAKISTAN", "effective": "2026-05-21", "expiry": "2027-05-20", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "MATER MUTHANNA MOHAMMED HASAN", "gender": "Male", "nationality": "YEMEN", "effective": "2026-10-01", "expiry": "2027-09-30", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-09-07"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "GHULAM QADIR SAMAND KHAN", "gender": "Male", "nationality": "PAKISTAN", "effective": "2025-10-20", "expiry": "2026-10-19", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2027-12-22"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SAIDALIKKUTTY VALAPPIL POOKKUNHI YAKATH", "gender": "Male", "nationality": "INDIA", "effective": "2025-11-05", "expiry": "2026-11-04", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2026-11-05"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Anam Uddin Mohammed Tahir Ali", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-10-28", "expiry": "2028-10-27", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-08-03"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Dulal Ahmed Jofur Uddin", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-09-24", "expiry": "2028-09-23", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-09-27"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Kalid Awol Seid", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-11", "expiry": "2027-06-10", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-06-06"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Ansha Hussen Ebrahim", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-05-29", "expiry": "2027-05-28", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-05-22"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Rofique Ahmed Mohammed Tojoy Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2025-12-28", "expiry": "2026-12-27", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": "2026-12-09"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Rofique Ahmed Mohammed Tojoy Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-12-28", "expiry": "2027-12-27", "term": 1, "status": "Active", "last_renewed": "2026-12-24", "iqama": "2028-12-09"}];
+  var SEED=[{"sponsor": "Saleh Majren Alameri", "name": "Salimah Macalanggan Dirampatan", "gender": "Female", "nationality": "Philippines", "effective": "2026-02-24", "expiry": "2026-12-24", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-12-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Esmael Muhamed Wakeyo", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Jemal Nebi Shano", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Mohamed Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2026-01-03", "expiry": "2027-01-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-06"}, {"sponsor": "Saleh Majren Alameri", "name": "Mohammed Amir Reyaz Ahmad", "gender": "Male", "nationality": "India", "effective": "2026-01-07", "expiry": "2027-01-06", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-04"}, {"sponsor": "Saleh Majren Alameri", "name": "Eva Nyambura Mbuthia", "gender": "Female", "nationality": "Kenya", "effective": "2026-01-16", "expiry": "2027-01-15", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Najeebullah Malak Muhammad", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-16", "expiry": "2027-01-15", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-25"}, {"sponsor": "Saleh Majren Alameri", "name": "Hamza Said Rawan Said Rawan", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-09-09"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary June Constancio Quiatchon", "gender": "Female", "nationality": "Philippines", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-10-26"}, {"sponsor": "Saleh Majren Alameri", "name": "Maricon Rabara Catilod", "gender": "Female", "nationality": "Philippines", "effective": "2026-01-24", "expiry": "2027-01-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-26"}, {"sponsor": "Saleh Majren Alameri", "name": "Muhammad Khair Din Allah Din Allah", "gender": "Male", "nationality": "Pakistan", "effective": "2026-02-23", "expiry": "2027-02-22", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Asif Nadeem Sagheer Ahmad Ahmad", "gender": "Male", "nationality": "Pakistan", "effective": "2026-02-24", "expiry": "2027-02-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-24"}, {"sponsor": "Saleh Majren Alameri", "name": "Abd El Kader Abdella Ould Ely Abdella", "gender": "Male", "nationality": "Mauritania", "effective": "2026-03-06", "expiry": "2027-03-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-11"}, {"sponsor": "Saleh Majren Alameri", "name": "Yeba Ely Hemed", "gender": "Male", "nationality": "Mauritania", "effective": "2026-03-06", "expiry": "2027-03-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-11"}, {"sponsor": "Saleh Majren Alameri", "name": "Arbab Ali Nabi Bux Brohi Bux", "gender": "Male", "nationality": "Pakistan", "effective": "2026-03-13", "expiry": "2027-03-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-17"}, {"sponsor": "Saleh Majren Alameri", "name": "Charles Boakye", "gender": "Male", "nationality": "Ghana", "effective": "2026-03-13", "expiry": "2027-03-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-03-17"}, {"sponsor": "Saleh Majren Alameri", "name": "Nerissa Punzalan Dela Cruz", "gender": "Female", "nationality": "Philippines", "effective": "2026-05-30", "expiry": "2027-05-29", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Ali Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2026-12-09", "expiry": "2027-12-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-02"}, {"sponsor": "Saleh Majren Alameri", "name": "Abdley Shemsu Sunemo", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-13", "expiry": "2027-06-12", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-15"}, {"sponsor": "Saleh Majren Alameri", "name": "Nuredin Ashim Ahmed", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-20", "expiry": "2027-06-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-06-22"}, {"sponsor": "Saleh Majren Alameri", "name": "Sidiya Sidi Boubacar", "gender": "Male", "nationality": "Mauritania", "effective": "2026-11-03", "expiry": "2027-11-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-08-12"}, {"sponsor": "Saleh Majren Alameri", "name": "Abuhoraira Mordus Elgeraish Ahmed", "gender": "Male", "nationality": "Sudan", "effective": "2026-11-11", "expiry": "2027-11-10", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-11-12"}, {"sponsor": "Saleh Majren Alameri", "name": "jamshair ali muhammad ali", "gender": "Male", "nationality": "Pakistan", "effective": "2026-11-18", "expiry": "2027-11-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-11-18"}, {"sponsor": "Saleh Majren Alameri", "name": "Jee Ind Das Kehar Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2026-12-05", "expiry": "2027-12-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-12-15"}, {"sponsor": "Saleh Majren Alameri", "name": "MOHAMMED ALI SABER MOUSTAFA", "gender": "Male", "nationality": "Sudan", "effective": "2026-12-10", "expiry": "2027-12-09", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-10-05"}, {"sponsor": "Saleh Majren Alameri", "name": "Ahmad Kabir Nur Ahmad Ahmad", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-04-10", "expiry": "2028-04-08", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-09-04"}, {"sponsor": "Saleh Majren Alameri", "name": "Abdu Endris Seid", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-05-06", "expiry": "2028-05-04", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-05-05"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary Ann Igadna Pablo", "gender": "Female", "nationality": "Philippines", "effective": "2026-05-22", "expiry": "2028-05-20", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "Saleh Majren Alameri", "name": "Chinu Kali Mardha", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-05-30", "expiry": "2028-05-29", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-05-29"}, {"sponsor": "Saleh Majren Alameri", "name": "Senait Abera Eshetu", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-06-04", "expiry": "2028-06-02", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "Saleh Majren Alameri", "name": "Md Kabir Md Sofee Ullah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-07-23", "expiry": "2028-07-22", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-07-22"}, {"sponsor": "Saleh Majren Alameri", "name": "Mary Rodah Muthira Muchoki", "gender": "Female", "nationality": "Kenya", "effective": "2026-10-17", "expiry": "2028-10-16", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-10-18"}, {"sponsor": "Saleh Majren Alameri", "name": "MOHAMED FAROOK ANWAR BASHA", "gender": "Male", "nationality": "India", "effective": "2025-06-13", "expiry": "2026-06-12", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2027-05-19"}, {"sponsor": "Saleh Majren Alameri", "name": "Abuhoraira Mordus Elgeraish Ahmed", "gender": "Male", "nationality": "Sudan", "effective": "2025-11-11", "expiry": "2026-11-10", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Jee Ind Das Kehar Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2025-12-05", "expiry": "2026-12-04", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Ali Osman Ali Hassan", "gender": "Male", "nationality": "Sudan", "effective": "2025-12-09", "expiry": "2026-12-08", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": ""}, {"sponsor": "Saleh Majren Alameri", "name": "Mewa Ram Aaso Ram", "gender": "Male", "nationality": "Pakistan", "effective": "2026-01-21", "expiry": "2027-01-20", "term": 1, "status": "Cancelled", "last_renewed": "", "iqama": ""}, {"sponsor": "Fahad Hamad Turky", "name": "Muktikala Pokharel Regmi", "gender": "Female", "nationality": "Nepal", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-06"}, {"sponsor": "Fahad Hamad Turky", "name": "Najula Khatoon Mazhar", "gender": "Female", "nationality": "India", "effective": "2026-03-31", "expiry": "2027-03-30", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-03-31"}, {"sponsor": "Fahad Hamad Turky", "name": "Md Abdul Jakir Miah Md Shukur Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-05-23", "expiry": "2027-05-22", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-23"}, {"sponsor": "Fahad Hamad Turky", "name": "Md Numan Miah Akbor Ali", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-06-30", "expiry": "2027-06-29", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-30"}, {"sponsor": "Fahad Hamad Turky", "name": "Jody Reyes Dela Cruz Cruz", "gender": "Male", "nationality": "Philippines", "effective": "2026-11-10", "expiry": "2027-11-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-05-07"}, {"sponsor": "Fahad Hamad Turky", "name": "Rahma Nalubega", "gender": "Female", "nationality": "Uganda", "effective": "2026-12-04", "expiry": "2027-12-03", "term": 1, "status": "Active", "last_renewed": "2026-12-11", "iqama": "2027-12-03"}, {"sponsor": "Fahad Hamad Turky", "name": "Renu Gurung", "gender": "Female", "nationality": "Nepal", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Cancelled", "last_renewed": "", "iqama": ""}, {"sponsor": "Khazaal Mohamed Alobeidli", "name": "Mohammed Zobayet Hossain Md Jamal", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-11-09", "expiry": "2027-11-08", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-11-14"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "AHMED OMRAN SAYED KOTB", "gender": "Male", "nationality": "EGYPT", "effective": "2026-01-06", "expiry": "2027-01-05", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-05"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SADIYA ALI MAME", "gender": "Female", "nationality": "ETHIOPIA", "effective": "2026-02-04", "expiry": "2027-02-03", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-02-05"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "RITAH NAMIREMBE", "gender": "Female", "nationality": "UGANDA", "effective": "2026-02-05", "expiry": "2027-02-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-02-06"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SARDAR MUHAMMAD HAZRAT MUHAMMAD", "gender": "Male", "nationality": "PAKISTAN", "effective": "2026-05-21", "expiry": "2027-05-20", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-06-03"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "MATER MUTHANNA MOHAMMED HASAN", "gender": "Male", "nationality": "YEMEN", "effective": "2026-10-01", "expiry": "2027-09-30", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-09-07"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "GHULAM QADIR SAMAND KHAN", "gender": "Male", "nationality": "PAKISTAN", "effective": "2025-10-20", "expiry": "2026-10-19", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2027-12-22"}, {"sponsor": "AHMED ABDULLA SALEH ALMANSOORI", "name": "SAIDALIKKUTTY VALAPPIL POOKKUNHI YAKATH", "gender": "Male", "nationality": "INDIA", "effective": "2025-11-05", "expiry": "2026-11-04", "term": 1, "status": "Expired", "last_renewed": "", "iqama": "2026-11-05"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Anam Uddin Mohammed Tahir Ali", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-10-28", "expiry": "2028-10-27", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-08-03"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Dulal Ahmed Jofur Uddin", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-09-24", "expiry": "2028-09-23", "term": 2, "status": "Active", "last_renewed": "", "iqama": "2028-09-27"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Kalid Awol Seid", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-06-11", "expiry": "2027-06-10", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-06-06"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Ansha Hussen Ebrahim", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-05-29", "expiry": "2027-05-28", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-05-22"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Rofique Ahmed Mohammed Tojoy Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2025-12-28", "expiry": "2026-12-27", "term": 1, "status": "Superseded", "last_renewed": "", "iqama": "2026-12-09"}, {"sponsor": "EBRAHIM ABDULLA KHADIM ALOBEIDLI", "name": "Rofique Ahmed Mohammed Tojoy Miah", "gender": "Male", "nationality": "Bangladesh", "effective": "2026-12-28", "expiry": "2027-12-27", "term": 1, "status": "Active", "last_renewed": "2026-12-24", "iqama": "2028-12-09"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Jaswant Singh Narpat Singh", "gender": "Male", "nationality": "India", "effective": "2026-11-24", "expiry": "2027-11-23", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-01-14"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Shambhu Singh Chandra Singh", "gender": "Male", "nationality": "India", "effective": "", "expiry": "", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-03-05"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Umar Bilal Umar Zamin", "gender": "Male", "nationality": "Pakistan", "effective": "2026-08-28", "expiry": "2027-08-27", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2027-09-16"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Geofrey Nyombi", "gender": "Male", "nationality": "Uganda", "effective": "", "expiry": "", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-01-29"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Abay Debiso Abdela", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-02-05", "expiry": "2027-02-04", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-07"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Yairo Oluka", "gender": "Male", "nationality": "Uganda", "effective": "2026-01-20", "expiry": "2027-01-19", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-02-07"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Narpat Ram Gayad Ram", "gender": "Male", "nationality": "India", "effective": "2026-04-22", "expiry": "2027-04-21", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-04-20"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Noureddine Khoutar", "gender": "Male", "nationality": "Morocco", "effective": "", "expiry": "", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-07-02"}, {"sponsor": "Ahmed Abdulla Salem Bintooq Alhosani", "name": "Rashid Hussen Hayato", "gender": "Male", "nationality": "Ethiopia", "effective": "2026-09-03", "expiry": "2027-09-02", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-09-05"}, {"sponsor": "ABDUL RAHMAN SALEH EIDHA AL MENHALI c/o Saji Driver", "name": "Zemzem Muhammed Siraj", "gender": "Female", "nationality": "Ethiopia", "effective": "2027-01-30", "expiry": "2028-01-29", "term": 1, "status": "Active", "last_renewed": "2026-12-29", "iqama": "2028-12-28"}, {"sponsor": "ABDUL RAHMAN SALEH EIDHA AL MENHALI c/o Saji Driver", "name": "Alem Yimer Ahmed", "gender": "Female", "nationality": "Ethiopia", "effective": "2026-07-28", "expiry": "2027-07-27", "term": 1, "status": "Active", "last_renewed": "", "iqama": "2028-07-28"}];
   var home=document.getElementById('expiryHome'),fab=document.getElementById('expiryFab');
   if(!home||!fab)return;
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -2827,6 +2859,9 @@ html.aio-no-anim #aioDock>.aio-rippling>.qi-wrap{animation:none!important}
     <div id="setStickyHist"></div>
     <div class="set-row"><div class="set-lab">Show Quran<small>Quran in the shortcut row below the cards · off hides it completely</small></div>
      <div class="set-ctl"><button type="button" class="set-sw" id="setShowQuran" role="switch" aria-label="Show Quran"></button></div></div>
+    <div class="set-row"><div class="set-lab">Blur behind Extras<small>Gradual blur behind the shortcut row · Always, or only while the expiring-soon preview is open</small></div>
+     <div class="set-ctl"><div class="set-seg" id="setExtrasBlur" role="group" aria-label="Blur behind Extras">
+      <button type="button" data-v="always">Always</button><button type="button" data-v="preview">Preview only</button></div></div></div>
     <div class="set-row"><div class="set-lab">Tiles<small>Reorder or hide · WiFi QR always last</small></div></div>
     <div id="setTiles"></div>
    </section>
@@ -3117,6 +3152,13 @@ html.aio-no-anim #aioDock>.aio-rippling>.qi-wrap{animation:none!important}
  painters.push(sw('setQrTheme','qrTheme'));
  painters.push(seg('setChatButton','chatButton',null,function(v){applyChatButton(v)}));
  painters.push(sw('setShowQuran','showQuran',function(){applyTiles();renderTileRows()}));
+ painters.push(seg('setExtrasBlur','extrasBlurAlways',function(v){return v==='always'}));
+ (function(){var box=$('setExtrasBlur');
+  painters[painters.length-1]=function(){
+   var on=S.get('extrasBlurAlways')!==false&&S.get('extrasBlurAlways')!=='preview';
+   box.querySelectorAll('button').forEach(function(b){
+    b.classList.toggle('sel',(b.dataset.v==='always')===on)})};
+ })();
  painters.push(sw('setPdfZip','pdfZipDefault'));
  painters.push(seg('setHomeAlign','homeAlign',null,function(){if(window.__aioApplyHomeAlign)window.__aioApplyHomeAlign()}));
 
@@ -3420,7 +3462,7 @@ html.aio-no-anim #aioDock>.aio-rippling>.qi-wrap{animation:none!important}
    fireStorage('aio-sticky-notes','[]');
    fireStorage('aio-sticky-history','[]');toast('Sticky notes cleared')}],
   expiry:['Reset expiry list?','Your expiry edits on this device will be replaced by the original seeded people.',function(){
-   ['aio-expiry-data-v1','aio-expiry-dismissed','aio-expiry-seed-merged','aio-expiry-min']
+   ['aio-expiry-data-v1','aio-expiry-dismissed','aio-expiry-seed-merged','aio-expiry-min','aio-expiry-sponsor-min-v1']
     .forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
    fireStorage('aio-expiry-data-v1',null);
    try{dispatchEvent(new CustomEvent('aio-data-change'))}catch(e){}
@@ -3735,6 +3777,7 @@ html.aio-no-anim #aioDock>.aio-rippling>.qi-wrap{animation:none!important}
   HomeAlign:['Clock position','Top-left, centre or top-right · or drag / flick the clock'],
   InvOn:['Invoice reminder','Evening reminder on the home screen'],
   ShowQuran:['Show Quran','Quran in the shortcut row below the cards · off hides it completely'],
+  ExtrasBlur:['Blur behind Extras','Gradual blur behind the shortcut row · Always (default), or only while the expiring-soon preview is open'],
   Anim:['Smooth animations','Gentle movement when things open and close'],
   Tilt:['Homepage card tilt on hover','Homepage cards only · never inside tools'],
   Clock:['Clock format','12-hour or 24-hour'],
@@ -3784,7 +3827,7 @@ html.aio-no-anim #aioDock>.aio-rippling>.qi-wrap{animation:none!important}
   ['you','Basics','You','Your name, photo and greeting','you',
    ['@userHead','UserName','UserAvatarStyle','UserEmojiRow','UserGreet','UserShowAvatar']],
   ['home','Basics','Home screen','The first screen you see','home',
-   ['HomeAlign','InvOn','ShowQuran']],
+   ['HomeAlign','InvOn','ShowQuran','ExtrasBlur']],
   ['appearance-more','Advanced','Appearance, more','Movement, clock and colours — only if you need it','spark',
    ['Anim','Tilt','Clock','Hijri','QrTheme','CelebTest']],
   ['home-more','Advanced','Home screen, more','Reminder, expiry list, notes and tiles','grid',
@@ -5824,8 +5867,9 @@ main{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))!important;
   bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
 @media print{#aioChatBackdrop,#aioChatBtn{display:none!important}}
 
-/* v3.6.7.7 gradual blur behind Extras, only while the
-   expiring-soon preview is open (Scherzo: legibility where the
+/* v3.6.7.7 gradual blur behind Extras; v3.6.12.1 always on
+   by default, Settings choice back to preview-only (Scherzo:
+   legibility where the
    preview scrolls behind the pinned row; stretched to the whole
    page horizontally, no side cut-off). A masked backdrop layer
    spanning the full viewport width: gradual vertically only --
@@ -5848,7 +5892,8 @@ main{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))!important;
  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42%,#000 100%);
  mask-image:linear-gradient(180deg,transparent 0,#000 42%,#000 100%);
  transition:opacity .35s ease,visibility 0s linear .35s}
-body.aio-expiry-open:not(.viewing) #aioDock::before{
+body.aio-expiry-open:not(.viewing) #aioDock::before,
+html.aio-extras-blur-always body:not(.viewing) #aioDock::before{
  opacity:1;visibility:visible;transition:opacity .35s ease}
 #aioDock>*{z-index:1}
 @media(max-width:640px){
@@ -5856,9 +5901,11 @@ body.aio-expiry-open:not(.viewing) #aioDock::before{
   backdrop-filter:blur(14px) saturate(1.12);
   -webkit-backdrop-filter:blur(14px) saturate(1.12)}}
 @media(prefers-reduced-motion:reduce){
- #aioDock::before,body.aio-expiry-open:not(.viewing) #aioDock::before{transition:none}}
+ #aioDock::before,body.aio-expiry-open:not(.viewing) #aioDock::before,
+ html.aio-extras-blur-always body:not(.viewing) #aioDock::before{transition:none}}
 html.aio-no-anim #aioDock::before,
-html.aio-no-anim body.aio-expiry-open:not(.viewing) #aioDock::before{transition:none!important}
+html.aio-no-anim body.aio-expiry-open:not(.viewing) #aioDock::before,
+html.aio-no-anim.aio-extras-blur-always body:not(.viewing) #aioDock::before{transition:none!important}
 #expiredBlock{margin-bottom:18px}
 #expiredBlock[hidden],#soonBlock[hidden]{display:none}
 .eh-days.ago{white-space:nowrap}
@@ -6031,7 +6078,7 @@ var TOOLS=[
   desc:'Fills Domestic Daman application forms from a visa. Long names wrap complete inside their boxes, never truncated. Saves as “Firstname Lastname Daman Application.pdf”, then shows a follow-up copy card with the employee and employer names.'},
  {id:'daman-submission',file:'daman-submission-generator.html',name:'Company Daman',
   aliases:['company daman','daman submission','submission','submission generator','corporate daman','daman addition','addition'],
-  desc:'Generates Company Daman submission PDFs. The square marks get drawn ticks (not X), values inside crowded running text are bold, and the generated text says ADDITION, not Issuance.'},
+  desc:'Generates Company Daman submission PDFs. “Clear Entries” beside Generate asks first, then wipes the company, signatory and employee rows back to defaults.  The square marks get drawn ticks (not X), values inside crowded running text are bold, and the generated text says ADDITION, not Issuance.'},
  {id:'tenancy',file:'tenancy-contract-filler.html',name:'Tenancy Contract',
   aliases:['tenancy','tenancy contract','contract','ejari','rent contract','rental contract'],
   desc:'Prints only your entered text onto the blank A4 tenancy contract at fixed positions. Export PDF saves the file first, then asks whether to print; printing asks Canon or HP (HP offsets down) and remembers your printer. It warns instead of dropping Observations beyond 3 contract lines or cutting off a long field, and Ctrl+P routes through the same printer choice.'},
@@ -6040,7 +6087,7 @@ var TOOLS=[
   desc:'Builds CVs from templates. “Suggest duties” generates short random duty phrases for a role (re-roll with “Another set”) and appends them without overwriting text you typed. The Look text size has a smooth sliding indicator.'},
  {id:'expiry-reminder',file:'expiry-reminder.html',name:'Expiry Reminder',
   aliases:['expiry','expiry reminder','iqama','renewals','expiring'],
-  desc:'Tracks Daman and Iqama expiries by sponsor. Renewed entries roll their dates, Active past expiry becomes Expired, and a newer entry for the same sponsor and name supersedes the older one. The home preview shows an “Already expired” table above “Expiring soon” (next 0–30 days).'},
+  desc:'Tracks Daman and Iqama expiries by sponsor. Renewed entries roll their dates, Active past expiry becomes Expired, and a newer entry for the same sponsor and name supersedes the older one. The home preview shows an “Already expired” table above “Expiring soon” (next 0–30 days). Each sponsor heading has an “Expiry PDF” button: one PDF per sponsor with Daman and Iqama tables (expired or within 30 days) in English and Arabic.'},
  {id:'cash-memo',file:'cash-memo.html',name:'Cash Memo',
   aliases:['cash memo','memo','receipt','cash receipt'],
   desc:'An A5 replica of the Al Rahba Palace Typing Services cash memo. Black design, red memo number counting up per browser, blue-ink handwriting with 5 fonts (Caveat is the default), and the total in words includes fils. It zooms out on screen to fit; print stays A5.'},
@@ -6068,6 +6115,7 @@ var SETTINGS=[
  ['Clock position','home','Home screen',['clock position','clock corner','move clock','arabic clock'],'Top-left, centre or top-right — or drag/flick the clock itself. Flicking right turns the clock set Arabic; cards only move up, never sideways.'],
  ['Invoice reminder','home','Home screen',['invoice reminder','do invoice'],'The evening “Do invoice :” capsule (7–10 PM by default). It opens the invoice system, and press-and-hold its × for “Close for the day”.'],
  ['Show Quran','home','Home screen',['show quran','hide quran'],'Controls the Quran icon in Extras. Off hides it completely, blocks #quran and stops the Friday Kahf popup.'],
+ ['Blur behind Extras','home','Home screen',['extras blur','blur behind extras','blur behind the extras','shortcut row blur','dock blur'],'The gradual blur behind the Extras shortcut row. Always (the default) keeps it on; Preview only shows it just while the expiring-soon preview is open. Say “turn off extras blur” for preview-only, or “always blur behind extras” to bring it back.'],
  ['Smooth animations','appearance-more','Appearance, more',['animations','motion','reduce motion'],'Gentle movement when things open and close. Off makes transitions instant.'],
  ['Homepage card tilt on hover','appearance-more','Appearance, more',['tilt','3d tilt','card tilt'],'3D tilt on homepage cards only — never inside tools.'],
  ['Clock format','appearance-more','Appearance, more',['clock format','12 hour','24 hour','12-hour','24-hour'],'12-hour or 24-hour clock.'],
@@ -6730,6 +6778,14 @@ function answer(text){
     return{act:function(){closeChat();
       setSetting('homeAlign',align,function(){
         if(window.__aioApplyHomeAlign)window.__aioApplyHomeAlign()})}}}
+  /* v3.6.12.1: Extras blur Always / Preview only. Guarded:
+     questions, negations and either/or never change it. */
+  if(!setGuard&&has(q,['extras blur','blur behind extras',
+       'blur behind the extras','shortcut blur','dock blur'])&&
+     /\b(always|preview only|only when|only while|turn|on|off|enable|disable|stop|keep)\b/.test(q)){
+    var ebOn=!/\b(off|disable|stop|preview only|only when|only while)\b/.test(q);
+    return{confirm:'Done — blur behind Extras: '+(ebOn?'Always':'Preview only')+'.',
+      act:function(){setSetting('extrasBlurAlways',ebOn,null)}}}
   var toggles=[
     [['animations','animation'],'animations',function(v){
       document.documentElement.classList.toggle('aio-no-anim',!v)}],
@@ -8118,11 +8174,70 @@ function writtenAnswer(text){
     return R('PDF Tools names exports AIO-{Tool}-{x} by default — AIO-Merge-1, AIO-Merge-2, AIO-Split-1… — counting up separately for each sub-tool on every successful export, remembered on this device. A custom pattern in the Output naming box ({name} {tool} {page} {pages} {n} {date}) still wins exactly as typed. Numbering is not restarted by a Settings reset, so old and new files never share a name; PDF Tools itself has a “Restart numbering” link beside the naming box if you really want to start again from 1.',
       [{label:'Open PDF Tools',fn:function(){openTool(TOOLS[6])}}],
       ['Where is the ZIP setting?','What does PDF Tools do?','Help']);
-  if(has(q,['export complete','download complete popup',
+  if(has(q,['export complete','pdf exported','download complete popup',
       'blur popup','popup after export','turn off export popup',
-      'export popup','download popup']))
-    return R('That centred “Export complete” blur is the confirmation that an export or download finished — it shows for under a second, never blocks clicks, and never appears for Print or Copy, or when an export fails. There is no switch for it yet; it follows your Animations setting and reduced-motion.',
+      'export popup','download popup','pdf expired']))
+    return R('That centred blur is the confirmation that an export finished — it reads “PDF Exported” when the file is a PDF and “Export complete” for anything else (CSV, DOCX, PNG, ZIP). It shows for under a second, never blocks clicks, and never appears for Print or Copy, or when an export fails. There is no switch for it yet; it follows your Animations setting and reduced-motion.',
       [],['PDF naming','Help']);
+  if(has(q,['extras blur','blur behind extras','blur behind the extras',
+      'blur behind shortcut','shortcut row blur','why is it blurred',
+      'blur at the bottom','bottom blur']))
+    return R('That soft gradual blur sits behind Extras, the shortcut row at the bottom of the home screen, so the icons stay readable over whatever scrolls behind them. It is always on by default. Settings \u2192 Home screen \u2192 Blur behind Extras can set it to Preview only, so it appears just while the expiring-soon preview is open — or say \u201cturn off extras blur\u201d here, and \u201calways blur behind extras\u201d to bring it back.',
+      [{label:'Open Blur behind Extras setting',fn:function(){openSettings('home','Blur behind Extras')}}],
+      ['What is Extras?','Help']);
+  /* v3.6.12.0: Clear Entries (both Daman tools) + sponsor
+     expiry PDF, each in several forms */
+  if(has(q,['clear entries','clear company daman','clear the form',
+      'reset company daman','clear employees','start again daman',
+      'clear domestic daman','empty the form']))
+    return R('Both Daman tools have a “Clear Entries” button beside the main action. It asks “Are you sure?” first — Cancel keeps everything, Clear wipes the entered details back to defaults (Company Daman: company, signatory and employee rows; Domestic Daman: the visa, warning and copy panel, gender and policy reset, template kept). It is disabled while a job is generating, so nothing clears mid-job.',
+      [{label:'Open Company Daman',fn:function(){openTool(TOOLS[1])}},
+       {label:'Open Domestic Daman',fn:function(){openTool(TOOLS[0])}}],
+      ['What does Company Daman do?','Help']);
+  /* v3.6.12.2: minimize/maximize sponsor lists in Expiry
+     Reminder. Commands deep-open with the action; questions and
+     negations only get the explanation, never act. */
+  var sponGuard=/^(where|how|why|what|which|when|who|is|are|can|could|should|do|does|did)\b/.test(q)||
+    /\b(do not|never|not)\b/.test(q);
+  var sponMinCmd=!sponGuard&&q.match(
+    /^(?:please )?(minimize|minimise|collapse|hide|maximize|maximise|expand|show) (.+)$/);
+  if(sponMinCmd){
+    var sponToMin=/^(minimize|minimise|collapse|hide)$/.test(sponMinCmd[1]);
+    var sponRest=sponMinCmd[2].replace(/\b(sponsors?|lists?|people|expiry reminder)\b/g,'')
+      .replace(/\s+/g,' ').trim();
+    var sponAll=/^all$/.test(sponRest)||sponRest==='';
+    var sponKnown=/\b(saleh|fahad|khazaal|ebrahim|bintooq|almansoori|alobeidli|saji|abdul rahman|ahmed abdulla)\b/.test(sponRest);
+    if(sponAll||sponKnown){
+      var sponAct=sponAll?(sponToMin?'all-min':'all-max'):(sponToMin?'min':'max');
+      var sponName=sponAll?'all sponsor lists':sponRest;
+      return R('Opening Expiry Reminder and '+(sponToMin?'minimizing ':'maximizing ')+
+        sponName+'. Each sponsor heading also has its own chevron button beside Expiry PDF, and the choice is remembered on this device.',
+        [{label:'Open Expiry Reminder',fn:(function(act,name){return function(){
+          var payload={at:Date.now(),action:act,sponsor:name};
+          try{localStorage.setItem('aio-expiry-sponsor-open',
+            JSON.stringify(payload))}catch(e){}
+          openTool(TOOLS[4]);
+          setTimeout(function(){try{var f=document.querySelector(
+            '.viewer iframe[data-tool="expiry-reminder"]');
+            if(f&&f.contentWindow)f.contentWindow.postMessage(
+              Object.assign({type:'aio-expiry-sponsor'},payload),'*')}catch(e){}},350)}})(sponAct,sponRest)}],
+        ['What is expiring soon?','Help'])}}
+  if(has(q,['minimize sponsor','maximize sponsor','collapse sponsor',
+      'expand sponsor','sponsor minimize','sponsor collapse',
+      'hide sponsor list','chevron sponsor','minimize the list',
+      'collapse the list','expand all sponsors','collapse all sponsors'])||
+     (has(q,['minimize','minimise','collapse','maximize','maximise','expand'])&&
+      has(q,['saleh','fahad','khazaal','ebrahim','bintooq','saji','sponsor'])))
+    return R('Every sponsor heading in Expiry Reminder has a small chevron button beside its Expiry PDF button. Tap it to minimize that sponsor\u2019s people list; tap again to maximize. The heading, count and Expiry PDF button stay visible, and your choice is remembered on this device. Searching or filtering temporarily expands sponsors so matches are never hidden. You can also ask me: \u201cminimize Saleh\u201d, \u201cexpand all sponsors\u201d or \u201ccollapse all\u201d.',
+      [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],
+      ['What is expiring soon?','Help']);
+  if(has(q,['sponsor pdf','expiry pdf','pdf for sponsor',
+      'expiring pdf','renewal pdf','daman iqama pdf',
+      'list for sponsor','sponsor list pdf','expiry list pdf'])||
+     (has(q,['pdf'])&&has(q,['saleh','sponsor']))){
+    return R('In Expiry Reminder, every sponsor heading has an “Expiry PDF” button — one PDF for that one sponsor. It has two sections, Daman and Iqama, each a table of the people already expired or expiring within 30 days, with the expiry date and days left or days ago, in English and Arabic. It saves straight away as “Expiry - {sponsor}.pdf”.',
+      [{label:'Open Expiry Reminder',fn:function(){openTool(TOOLS[4])}}],
+      ['What is expiring soon?','Help'])}
   if(has(q,['quran icon','closed book','book closed',
       'why is the quran book','quran book closed']))
     return R('The Quran icon in Extras rests as a closed book and opens while you hover or focus it — tap or click it to open the Quran. On touch screens there is no hover, so it opens straight into the Quran.',
@@ -8331,7 +8446,7 @@ function writtenAnswer(text){
       [{label:'Open About App',fn:function(){openSettings('about',null)}}],
       ['How do updates work?','What is new?','Help']);
   if(has(q,['what is new','new feature','changelog','latest changes','recent changes','new stuff','latest feature']))
-    return R('Newest: the Fine Calculator and CS fine warning inside Domestic Daman, the تعهد housing undertaking inside Tenancy Contract, an “Export complete” popup after every export, PDF Tools files named AIO-{Tool}-{x} counting up per sub-tool, and the Quran Extras icon as a closed book that opens on hover. Before that: Letters — 41 company letters in Simple or Professional, Short, Medium or Long, with pinning to the top — and me, the centre Extras button. Recent work also brought: Extras icon motions (gear turns, bell rings, sticky unrolls, Quran opens), the horizontal Extras row, Quran ayahs flowing across the width, PDF Tools auto-clearing its imported list after successful work, tilt on homepage cards only, Settings search results inside the popup, About App with creation/update dates, and the transparent 4-cube app logo.',
+    return R('Newest: a sponsor Expiry PDF in Expiry Reminder (one PDF per sponsor, Daman and Iqama tables in English and Arabic), Clear Entries in Company Daman, and the export popup reading “PDF Exported” for PDFs. Before that: the Fine Calculator and CS fine warning inside Domestic Daman, the تعهد housing undertaking inside Tenancy Contract, an export popup after every export, PDF Tools files named AIO-{Tool}-{x} counting up per sub-tool, and the Quran Extras icon as a closed book that opens on hover. Before that: Letters — 41 company letters in Simple or Professional, Short, Medium or Long, with pinning to the top — and me, the centre Extras button. Recent work also brought: Extras icon motions (gear turns, bell rings, sticky unrolls, Quran opens), the horizontal Extras row, Quran ayahs flowing across the width, PDF Tools auto-clearing its imported list after successful work, tilt on homepage cards only, Settings search results inside the popup, About App with creation/update dates, and the transparent 4-cube app logo.',
       [],['Version','How do updates work?','Help']);
   if(has(q,['update','upgrade','new version','how to update','get latest','check for update'])&&
      !has(q,['last update','cv','resume'])&&
@@ -8567,7 +8682,8 @@ window.AIO_CHAT={open:openChat,close:closeChat,submit:submit,
    (any a[download] with a blob:/data: href — Fill PDF, generated
    submission links, Tenancy/تعهد/Cash Memo/Letters exports, notepad
    PDF/DOCX, Expiry CSV, PDF Tools jobs, WiFi QR PNG, Settings backup)
-   shows "Export complete" centred over a blurred backdrop for under
+   shows "PDF Exported" for a PDF (else "Export complete") centred
+   over a blurred backdrop for under
    a second. Non-blocking, never steals focus, restarts instead of
    stacking (multi-file jobs show one). Print-only and Copy never
    trigger it; failed/blocked exports never reach a download click. */
@@ -8591,11 +8707,20 @@ window.AIO_CHAT={open:openChat,close:closeChat,submit:submit,
  var st=document.createElement('style');st.textContent=css;
  (document.head||document.documentElement).appendChild(st);
  var el=null,t1=0,t2=0;
- function show(){
+ function show(name,href){
   if(!el){el=document.createElement('div');el.id='aioExportDone';
    el.setAttribute('aria-hidden','true');
    el.innerHTML='<div class="aio-ed-txt">Export complete</div>';
    document.body.appendChild(el);}
+  /* v3.6.12.0: a PDF export reads "PDF Exported" (Scherzo);
+     every other export keeps "Export complete". In a mixed
+     multi-file job the PDF wording wins while the popup is up. */
+  var isPdf=/\.pdf$/i.test(String(name||'').trim())||
+   /^data:application\/pdf[;,]/i.test(String(href||''));
+  var txt=el.querySelector('.aio-ed-txt');
+  if(txt&&!(el.classList.contains('on')&&!isPdf&&
+     txt.textContent==='PDF Exported'))
+   txt.textContent=isPdf?'PDF Exported':'Export complete';
   clearTimeout(t1);clearTimeout(t2);
   var still=document.documentElement.classList.contains('aio-no-anim')||
    (window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -8613,13 +8738,15 @@ window.AIO_CHAT={open:openChat,close:closeChat,submit:submit,
   var href=this.getAttribute('href')||'';
   var r=origClick.apply(this,arguments);
   if(this.hasAttribute('download')&&
-     (href.indexOf('blob:')===0||href.indexOf('data:')===0))show();
+     (href.indexOf('blob:')===0||href.indexOf('data:')===0))
+   show(this.getAttribute('download'),href);
   return r};
  document.addEventListener('click',function(e){
   var a=e.target&&e.target.closest?e.target.closest('a[download]'):null;
   if(!a)return;
   var href=a.getAttribute('href')||'';
-  if(href.indexOf('blob:')===0||href.indexOf('data:')===0)show();
+  if(href.indexOf('blob:')===0||href.indexOf('data:')===0)
+   show(a.getAttribute('download'),href);
  },true);
 })();
 </script>
@@ -8628,7 +8755,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt', 'data/part-6.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=ddb922b17488");
+    var r=await fetch(n+"?v=6b0a57e21041");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
