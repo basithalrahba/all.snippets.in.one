@@ -22,7 +22,7 @@
    Defaults below exactly match the pre-settings behaviour, so
    nothing changes until Scherzo changes a setting.
    ============================================================ */
-window.AIO_VERSION='3.6.13.1';
+window.AIO_VERSION='3.6.14.0';
 /* Last-updated date for Settings > About App (YYYY-MM-DD).
    Bump this together with AIO_VERSION on every release, and keep
    UPDATED in build-settings.py in step. */
@@ -6133,7 +6133,7 @@ var TOOLS=[
   desc:'An A5 replica of the Al Rahba Palace Typing Services cash memo. Black design, red memo number counting up per browser, blue-ink handwriting with 5 fonts (Caveat is the default), and the total in words includes fils. It zooms out on screen to fit; print stays A5.'},
  {id:'pdf-tools',file:'pdf-tools.html',name:'PDF Tools',
   aliases:['pdf','pdf tools','merge pdf','split pdf','compress pdf','sign pdf','merge files','split files','add watermark','sign document','images to pdf','pdf to jpg','convert pdf to jpg','pdf pages','watermark pdf'],
-  desc:'Local-only PDF tools — files never leave this device. Merge, Compress, Images to PDF, PDF to JPG, Split, Pages, Watermark, Metadata and Sign (keys 1–9 inside). Every sub-tool handles images beside PDFs in upload order, each image one page at its original size, 1/2/4/6 items per page (2-in-1 side by side or top and bottom), and the imported list clears itself after successful work. Smooth animations throughout — previews glide in, out and into place, and every list is a designed glass dropdown.'},
+  desc:'Local-only PDF tools — files never leave this device. Merge, Compress, Images to PDF, PDF to JPG, Split, Pages, Watermark, Metadata and Sign (keys 1–9 inside). Every sub-tool handles images beside PDFs in upload order, each image one page at its original size, 1/2/4/6 items per page (2-in-1 side by side or top and bottom), and the imported list clears itself after successful work. Smooth animations throughout — previews glide in, out and into place, and every list is a designed glass dropdown. Every sub-tool can work on All pages or Selected pages typed like 1, 3, 6, 9, 14-17.'},
  {id:'letters',file:'letters.html',name:'Letters',
   aliases:['letters','letter','notepad','letterhead','create a notepad','salary certificate','noc','noc letter','bank letter','visa letter','employment certificate','experience certificate','bank certificate','resignation','resignation letter','leave letter','warning letter','offer letter'],
   desc:'41 ready company letters — salary and employment certificates, NOC, leave, resignation, warning, offer, bank, visa, payment and more. Pin favourites to the top, pick Simple (plainest English) or Professional, Short, Medium or Long, type only the names and details, add anything extra above the Thank you line, then save the A4 PDF and print if you want. The issue date sits beside Language, Size and Top margin: it defaults to today, the date of creation, can be changed with the date picker, and the Today button resets it.'},
@@ -8206,6 +8206,12 @@ function writtenAnswer(text){
     return R('CS means Change Status. When you upload a CS visa in Domestic Daman, All in One reads the red date inside the blue ICP seal — that is the CS date — and warns you if a fine is running: how much, which day you are on, and when it next increases. The date in the warning stays editable if it was read wrong, and it fills the Fine Calculator for you. A plain visa with no seal gets no warning.',
       [{label:'Open Domestic Daman',fn:function(){openTool(TOOLS[0])}}],
       ['Fine calculator','What is Daman?','Help']);
+  if(has(q,['selected pages','choose pages','select pages','page selection',
+      'specific pages','only some pages','pages 1 3','1,3,6','14-17',
+      'page range in pdf','which pages','certain pages']))
+    return R('Every PDF Tools sub-tool now has a Pages choice: All pages, or Selected pages where you type exactly which pages, like 1, 3, 6, 9, 14-17. Page numbers apply to each file — an image counts as page 1, so it is left out if 1 is not chosen. Merge, Compress, PDF to JPG, Split and Metadata work on the chosen pages only; Watermark and Sign keep every page but only mark the chosen ones; Images to PDF and Pages use positions in the list. Duplicates are ignored, and a page that does not exist is named plainly before anything runs.',
+      [{label:'Open PDF Tools',fn:function(){openTool(TOOLS[6])}}],
+      ['What does PDF Tools do?','2 in 1 top and bottom','Help']);
   if(has(q,['2 in 1','2-in-1','two in one','top and bottom',
       'side by side','stacked pages','2 per page','two per page',
       'items per page']))
@@ -8492,7 +8498,7 @@ function writtenAnswer(text){
       [{label:'Open About App',fn:function(){openSettings('about',null)}}],
       ['How do updates work?','What is new?','Help']);
   if(has(q,['what is new','new feature','changelog','latest changes','recent changes','new stuff','latest feature']))
-    return R('Newest: PDF Tools 2-in-1 can be top and bottom as well as side by side, and the تعهد button in Tenancy Contract is fixed. Before that: a sponsor Expiry PDF in Expiry Reminder (one PDF per sponsor, Daman and Iqama tables in English and Arabic), Clear Entries in Company Daman, and the export popup reading “PDF Exported” for PDFs. Before that: the Fine Calculator and CS fine warning inside Domestic Daman, the تعهد housing undertaking inside Tenancy Contract, an export popup after every export, PDF Tools files named AIO-{Tool}-{x} counting up per sub-tool, and the Quran Extras icon as a closed book that opens on hover. Before that: Letters — 41 company letters in Simple or Professional, Short, Medium or Long, with pinning to the top — and me, the centre Extras button. Recent work also brought: Extras icon motions (gear turns, bell rings, sticky unrolls, Quran opens), the horizontal Extras row, Quran ayahs flowing across the width, PDF Tools auto-clearing its imported list after successful work, tilt on homepage cards only, Settings search results inside the popup, About App with creation/update dates, and the transparent 4-cube app logo.',
+    return R('Newest: PDF Tools can now work on Selected pages in every sub-tool — type them like 1, 3, 6, 9, 14-17. Before that: PDF Tools 2-in-1 can be top and bottom as well as side by side, and the تعهد button in Tenancy Contract is fixed. Before that: a sponsor Expiry PDF in Expiry Reminder (one PDF per sponsor, Daman and Iqama tables in English and Arabic), Clear Entries in Company Daman, and the export popup reading “PDF Exported” for PDFs. Before that: the Fine Calculator and CS fine warning inside Domestic Daman, the تعهد housing undertaking inside Tenancy Contract, an export popup after every export, PDF Tools files named AIO-{Tool}-{x} counting up per sub-tool, and the Quran Extras icon as a closed book that opens on hover. Before that: Letters — 41 company letters in Simple or Professional, Short, Medium or Long, with pinning to the top — and me, the centre Extras button. Recent work also brought: Extras icon motions (gear turns, bell rings, sticky unrolls, Quran opens), the horizontal Extras row, Quran ayahs flowing across the width, PDF Tools auto-clearing its imported list after successful work, tilt on homepage cards only, Settings search results inside the popup, About App with creation/update dates, and the transparent 4-cube app logo.',
       [],['Version','How do updates work?','Help']);
   if(has(q,['update','upgrade','new version','how to update','get latest','check for update'])&&
      !has(q,['last update','cv','resume'])&&
@@ -8801,7 +8807,7 @@ window.EMBEDDED_TOOLS={};
 window.__aioToolsReady=(async function(){
   var names=['data/part-1.txt', 'data/part-2.txt', 'data/part-3.txt', 'data/part-4.txt', 'data/part-5.txt', 'data/part-6.txt'];
   var texts=await Promise.all(names.map(async function(n){
-    var r=await fetch(n+"?v=a5bfdd61ca7c");
+    var r=await fetch(n+"?v=bf6e98e2ab3a");
     if(!r.ok)throw new Error("Could not load "+n);
     return r.text();
   }));
